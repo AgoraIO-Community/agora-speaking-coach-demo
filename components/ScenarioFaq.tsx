@@ -24,7 +24,7 @@ const questions = [
   {
     question: 'How does the voice pipeline work?',
     answer:
-      'Your browser joins an Agora RTC channel. A Gemini Live speech-to-speech model joins the same channel, listens to your audio and replies with audio. There is no separate speech-to-text, text model or text-to-speech step.',
+      'Your browser joins an Agora RTC channel with a voice agent. Agora speech recognition, limited to English and your practice language, turns your speech into text; a text model writes the coach\'s English reply; Gemini text-to-speech reads it aloud. Practice-language words never go inside the English reply: the model sends them separately through a "speak" tool, so they are spoken on their own in that language and appear in the transcript in native script.',
   },
   {
     question: 'How do I change lesson?',

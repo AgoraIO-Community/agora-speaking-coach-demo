@@ -14,7 +14,7 @@ import { Button } from './ui/button';
 import type { ScenarioPresentation } from '@/lib/presentation';
 import { latencySummary, type InspectionSnapshot } from '@/lib/inspection';
 import { SIGNAL_COPY } from '@/lib/agent-signal';
-import { RUNTIME_PROFILE, resolveGeminiVoice } from '@/lib/runtime-profile';
+import { DEFAULT_LLM_PROVIDER, LLM_PROVIDERS, RUNTIME_PROFILE, recognitionLanguages, resolveTtsVoice } from '@/lib/runtime-profile';
 import { getPracticeLanguage, type PracticeLanguage } from '@/lib/lessons';
 
 export const formatLatency = (value: number | null) =>
@@ -146,15 +146,25 @@ export function ScenarioInspector({
             <h3>Configured pipeline</h3>
             <dl className="demo-inspector-facts">
               <div>
-                <dt>Speech-to-speech model</dt>
+                <dt>Speech recognition</dt>
                 <dd>
-                  {RUNTIME_PROFILE.mllm.provider}
-                  <small>{RUNTIME_PROFILE.mllm.model}</small>
+                  {RUNTIME_PROFILE.stt.provider}
+                  <small>{recognitionLanguages(getPracticeLanguage(language).recognitionLocale).join(', ')}</small>
+                </dd>
+              </div>
+              <div>
+                <dt>Coach model</dt>
+                <dd>
+                  {LLM_PROVIDERS[DEFAULT_LLM_PROVIDER].label}
+                  <small>{LLM_PROVIDERS[DEFAULT_LLM_PROVIDER].model} by default; the server may select another provider</small>
                 </dd>
               </div>
               <div>
                 <dt>Voice</dt>
-                <dd>{resolveGeminiVoice(getPracticeLanguage(language).voice)}</dd>
+                <dd>
+                  {RUNTIME_PROFILE.tts.provider} · {resolveTtsVoice(getPracticeLanguage(language).voice)}
+                  <small>{RUNTIME_PROFILE.tts.model}; practice-language text through the {RUNTIME_PROFILE.speakTool.name} tool</small>
+                </dd>
               </div>
               <div>
                 <dt>Written recap</dt>

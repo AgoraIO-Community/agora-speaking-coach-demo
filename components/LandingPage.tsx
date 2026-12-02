@@ -398,6 +398,7 @@ export default function LandingPage() {
       setAgoraData({
         ...responseData,
         agentId: agentData?.agent_id,
+        speechToken: agentData?.speech_token,
         startedAt: Date.now(),
       });
       setShowConversation(true);
@@ -467,7 +468,7 @@ export default function LandingPage() {
         // RTC and the toolkit leave before the same uid rejoins.
         setArchive((previous) => [...previous, { selection: current, messages: snapshot, mode: currentMode }]);
         setInspection((previous) => ({ ...previous, messages: [] }));
-        setAgoraData((previous) => (previous ? { ...previous, agentId: undefined } : previous));
+        setAgoraData((previous) => (previous ? { ...previous, agentId: undefined, speechToken: undefined } : previous));
         setAgentJoinError(false);
         setActivity({ state: 'connecting', micEnabled: false });
         setHoldSession(true);
@@ -483,7 +484,7 @@ export default function LandingPage() {
             ),
             new Promise((resolve) => setTimeout(resolve, SWITCH_SETTLE_MS)),
           ]);
-          setAgoraData((previous) => (previous ? { ...previous, agentId: agent.agent_id } : previous));
+          setAgoraData((previous) => (previous ? { ...previous, agentId: agent.agent_id, speechToken: agent.speech_token } : previous));
           setProgressToken(agent.progress_token ?? null);
           setReviewCue(
             nextMode === 'practice' &&

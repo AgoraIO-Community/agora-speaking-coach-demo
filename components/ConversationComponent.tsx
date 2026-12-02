@@ -49,6 +49,10 @@ import {
   type TurnMeasurement,
 } from '@/lib/inspection';
 import { QuickstartTranscriptPanel } from './QuickstartTranscriptPanel';
+import { mergeSpokenLines, type SpokenLine } from '@/lib/spoken-lines';
+
+/** How often the browser asks for new speak-tool lines while a coach is running. */
+const SPOKEN_LINES_POLL_MS = 1500;
 import type { ConversationComponentProps } from '@/types/conversation';
 
 // Cap the displayed issues list to avoid overwhelming the UI during a cascade of errors.
@@ -479,12 +483,50 @@ export default function ConversationComponent({
   // Completed (END + INTERRUPTED) messages shown as history.
   // INTERRUPTED must be included — if the agent's first turn is cut off,
   // messageList stays empty and the first interrupted turn is never shown.
-  const messageList = useMemo(() => getMessageList(transcript), [transcript]);
+  const rtmMessageList = useMemo(() => getMessageList(transcript), [transcript]);
 
   const currentInProgressMessage = useMemo(() => {
     // The live partial turn renders separately from the completed history list.
     return getCurrentInProgressMessage(transcript);
   }, [transcript]);
+
+  // Lines the coach said through the speak tool. Agora does not document a
+  // transcript event for speak broadcasts, so the server records them and they
+  // are merged in as coach turns unless the RTM transcript already shows them
+  // (lib/spoken-lines.ts). They then count for cards like any coach turn.
+  const [spokenLines, setSpokenLines] = useState<SpokenLine[]>([]);
+  const { channel: speechChannel, speechToken, agentId: speechAgentId } = agoraData;
+  useEffect(() => {
+    if (!speechToken || !speechAgentId) return;
+    let cancelled = false;
+    let after = 0;
+    const poll = async () => {
+      try {
+        const response = await fetch(`/api/coach-speak?channel=${encodeURIComponent(speechChannel)}&after=${after}`, {
+          headers: { Authorization: `Bearer ${speechToken}` },
+          cache: 'no-store',
+        });
+        if (!response.ok || cancelled) return;
+        const { lines } = (await response.json()) as { lines?: SpokenLine[] };
+        if (!Array.isArray(lines) || lines.length === 0 || cancelled) return;
+        after = Math.max(after, ...lines.map((line) => line.seq));
+        setSpokenLines((previous) => [...previous, ...lines.filter((line) => !previous.some((known) => known.seq === line.seq))]);
+      } catch {
+        // Transient network failure: the next poll retries.
+      }
+    };
+    void poll();
+    const timer = setInterval(poll, SPOKEN_LINES_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [speechChannel, speechToken, speechAgentId]);
+
+  const messageList = useMemo(
+    () => mergeSpokenLines(rtmMessageList, spokenLines, Number(agentUID), speechAgentId, currentInProgressMessage),
+    [rtmMessageList, spokenLines, agentUID, speechAgentId, currentInProgressMessage],
+  );
 
   // Publish local mic once the track exists; usePublish waits for RTC connection.
   usePublish([localMicrophoneTrack]);

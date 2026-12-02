@@ -293,7 +293,7 @@ export function createTermMatcher(terms: readonly Term[], locale: string): (tran
 // --- Near-miss ("close") matching for completed learner turns ---
 //
 // A beginner's accent can make the recognizer spell a phrase phonetically
-// ("Me llamo" → "Megamo", "Miyamo"). The owner's rule: if it sounds close
+// ("Me llamo" → "Megamo", "Miyamo"). The rule: if it sounds close
 // enough to be understood, it counts, and the UI says so honestly ("close").
 // Applied ONLY to completed learner turns (never coach turns, never streaming
 // text), ONLY to expressions written in Latin or Greek letters (plus the

@@ -27,7 +27,7 @@ try {
   const tracked = git('ls-files', '-z').split('\0').filter(Boolean);
   const selected = tracked.filter(file => {
     const parts = file.split('/');
-    return (rootFiles.has(file) || roots.has(parts[0]) || workflows.has(file) || file === 'docs/recipe-cover.webp') &&
+    return (rootFiles.has(file) || roots.has(parts[0]) || workflows.has(file) || ['docs/recipe-cover.webp', 'docs/curriculum-sources.md', 'docs/demo-walkthrough.md'].includes(file)) &&
       !file.startsWith('scripts/npm/') &&
       !parts.some(part => /^(?:\.env(?:\.|$)|node_modules$|\.git$|\.next(?:-|$)|\.vercel$|\.pnpm-store$|\.scenario-data$|evidence$|coverage$|__screenshots__$)/i.test(part)) &&
       !/\.(?:log|tgz|tsbuildinfo|woff2?|ttf|otf)$/i.test(file);

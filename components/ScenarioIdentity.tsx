@@ -1,96 +1,69 @@
 'use client';
 
 import Image from 'next/image';
-import { ArrowUpRight } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { Activity, ArrowUpRight, CircleHelp, Code2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { DialogTrigger } from './ui/dialog';
-import type { PracticeLanguage } from '@/lib/lessons';
-import { LessonGuide } from './LessonPreview';
 import type { ScenarioPresentation } from '@/lib/presentation';
 
 export function ScenarioIdentity({
   scenario,
-  language,
   onInspect,
+  onBuild,
 }: {
   scenario: ScenarioPresentation;
-  language: PracticeLanguage;
   onInspect: () => void;
+  /** Opens the developer guide (the app's single Build entry). */
+  onBuild?: React.MouseEventHandler<HTMLButtonElement>;
 }) {
-  const headerRef = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const header = headerRef.current;
-    const shell = header?.closest<HTMLElement>('.demo-shell');
-    if (!header || !shell) return;
-    const update = () =>
-      shell.style.setProperty(
-        '--demo-header-bottom',
-        `${Math.ceil(header.getBoundingClientRect().bottom + window.scrollY)}px`,
-      );
-    const observer = new ResizeObserver(update);
-    observer.observe(header);
-    update();
-    return () => {
-      observer.disconnect();
-      shell.style.removeProperty('--demo-header-bottom');
-    };
-  }, []);
   return (
-    <header ref={headerRef} className="demo-header">
+    <header className="app-header">
       <a className="demo-skip" href="#main-content">
         Skip to main content
       </a>
-      <div className="demo-brand-group">
+      <div className="brand">
         <a
-          className="demo-brand"
+          className="brand-logo"
           href="https://www.agora.io/en/"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Agora website (opens in a new tab)"
         >
-          <Image
-            src="/agora-logo.svg"
-            alt="Agora"
-            width={92}
-            height={32}
-            priority
-          />
+          <Image src="/agora-logo.svg" alt="Agora" width={70} height={24} priority />
         </a>
-        <div className="demo-identity">
+        <span className="brand-divider" aria-hidden="true" />
+        <div className="brand-identity">
           <h1>{scenario.name}</h1>
           <p>{scenario.purpose}</p>
         </div>
       </div>
-      <nav className="demo-header-actions" aria-label="Demo tools">
+      <nav className="header-actions" aria-label="Demo tools">
         <DialogTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Open FAQ"
-            title="FAQ"
-          >
-            <span className="demo-tool-label">FAQ</span>
+          <Button variant="ghost" size="sm" aria-label="Open FAQ" title="FAQ">
+            <CircleHelp data-icon="inline-start" />
+            <span className="header-action-label">FAQ</span>
           </Button>
         </DialogTrigger>
-        <LessonGuide language={language} />
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onInspect}
-          aria-label="Open Inspector"
-          title="Inspector"
-        >
-          <span className="demo-tool-label">Inspector</span>
+        <Button variant="ghost" size="sm" onClick={onInspect} aria-label="Open Inspector" title="Inspector">
+          <Activity data-icon="inline-start" />
+          <span className="header-action-label">Inspector</span>
         </Button>
-        <Button asChild size="sm" variant="outline">
+        {onBuild ? (
+          <Button variant="ghost" size="sm" onClick={onBuild} aria-label="Open Build guide" title="Build">
+            <Code2 data-icon="inline-start" />
+            <span className="header-action-label">Build</span>
+          </Button>
+        ) : null}
+        <Button asChild variant="ghost" size="sm">
           <a
             href="https://recipes.agora.io/recipes/agora-speaking-coach-demo"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="View Recipe (opens in a new tab)"
+            title="View Recipe"
           >
-            View Recipe <ArrowUpRight aria-hidden="true" data-icon="inline-end" />
+            <ArrowUpRight data-icon="inline-start" aria-hidden="true" />
+            <span className="header-action-label">View Recipe</span>
           </a>
         </Button>
       </nav>

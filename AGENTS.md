@@ -1,22 +1,25 @@
 # Agent Development Guide
 
-## First-version scope
+## Scope
 
-Practice Spanish, French or German with English instructions, explanations and feedback. Ask explicitly for immersion in the selected language.
+A curriculum-driven multilingual speaking coach for English-speaking learners. The learner chooses one of eight languages (Spanish, French, German, Portuguese, Japanese, Korean, Greek, Hindi), a level and a lesson, practices out loud with a voice coach that teaches toward the lesson objective, and gets a written recap when the session ends. English instructions, explanations and feedback are the default; target-language-only practice happens only on an explicit request for immersion.
 
-Feedback is based on recognized text, not acoustic analysis. Do not score or assess pronunciation, accent, fluency or certified proficiency, and do not infer a CEFR level. Do not invent learner utterances or treat lesson examples as actual history. Ask for repetition when recognition is unclear. Role-play is fictional and does not place orders, schedule meetings or save progress. Keep exercise details only in this conversation; do not infer real personal attributes from fictional practice. English guidance is the default unless immersion in the selected language is explicitly requested; a request for harder practice is not consent to immersion. Do not request legal names, addresses, payment details or secrets.
+Feedback is based on recognized text, not acoustic analysis. Do not score or assess pronunciation, accent, fluency or certified proficiency, and never assign the learner a CEFR, ACTFL, JLPT, TOPIK or other level. Frameworks organize lessons; they never rate the learner. Do not invent learner utterances or treat lesson examples (including common-error fixtures) as actual history. Ask for repetition when recognition is unclear. Role-play is fictional and does not place orders or schedule meetings. Do not request legal names, addresses, payment details or secrets.
 
-This first version is conversation-only. No business data lookup, external tools, database, record writes, saved results, or cross-session business history are available. Keep corrected choices only in the current conversation.
+No accounts, server database or business tools. The transcript and recap exist only in the current page. Derived progress facts (stars, scene medals, card tiers, practice days, badges) and the optional display name are saved in browser local storage (`lib/local-history.ts`); transcripts, quotes and feedback are never saved. Optional, off by default: a server mirror of the derived facts per anonymous cookie (`PROGRESS_STORE`), model-judged tasks (`NEXT_TASK_JUDGE`) and an experimental, untested read-only coach tool (`NEXT_COACH_TOOLS` with `NEXT_PUBLIC_BASE_URL`).
+
+Audio pipeline: Gemini Live speech-to-speech (MLLM) through Agora Conversational AI. There is no separate STT, LLM or TTS stage, and no Deepgram, OpenAI or MiniMax configuration or voice IDs. This replaces the earlier Deepgram, OpenAI and MiniMax cascade.
 
 ## Shared scenario UI requirements
 
 1. **Open the main page directly**: show the scenario explanation and task-specific start action inline. Do not add an introductory dialog, automatic welcome overlay, or Preview first step. Connecting, errors and retry feedback stay inline. Loading the page must not start a session or request microphone access.
 2. **Keep the public scenario identity visible**: the public scenario name and short purpose remain visible on desktop and mobile from first load and throughout the session. The header and main heading use the same public name. Keep internal numeric IDs out of visible page and Build copy. Activity status must not replace the scenario name.
-3. **Use our UIkit components**: adopt actual component source and accompanying theme/styles from [shczhen/agent-ui](https://github.com/shczhen/agent-ui), connected to real session data and actions. Preserve source provenance and RTC/RTM ownership.
+3. **Two views.** The landing/config view holds language, level, unit/lesson, a lesson preview and **Start practice**. The agent view holds the lesson bar, the built-in live transcript, the card rail of the lesson's new words and phrases, the lesson switcher and the voice dock. The ended state of the agent view shows the written recap. The lesson on screen and what the coach teaches must agree.
+4. **Use our UIkit components**: adopt actual component source and accompanying theme/styles from [shczhen/agent-ui](https://github.com/shczhen/agent-ui), connected to real session data and actions. Preserve source provenance and RTC/RTM ownership.
 
-Inspect desktop/mobile direct entry, reload and inline startup failure/retry states. Confirm there is no introductory overlay and that the main start control directly starts the existing session flow. Inspect actual screenshots before acceptance. Inspector, Build and the coach phrasebook open only on explicit user actions.
+Inspect desktop/mobile direct entry, reload and inline startup failure/retry states. Confirm there is no introductory overlay and that the main start control directly starts the existing session flow. Inspect actual screenshots before acceptance. Inspector, Build and FAQ open only on explicit user actions.
 
-For transcript changes, verify desktop/mobile live text growth, hidden arrivals and showing the conversation again. Restore following only if it was active before hiding; preserve deliberate history reading and verify that Scroll to end resumes following.
+For transcript changes, verify desktop/mobile live text growth. The transcript is always shown during a session and has no hide control; preserve deliberate history reading and verify that Scroll to end resumes following.
 
 This direct-entry rule applies to the base template and all scenarios. It supersedes earlier introductory-dialog requirements and per-scenario exceptions. Keep this self-contained section synchronized with the workspace SCENARIO_UI_RULES.md.
 
@@ -41,23 +44,37 @@ Use Node.js 24 from .nvmrc and pnpm 9.15.9. Install with pnpm install --frozen-l
 - LandingPage owns token/invite bootstrap, RTM, renewal, stop and current-page state. ConversationComponent owns guarded RTC/toolkit initialization and transcripts.
 - Preserve RtcTokenBuilder.buildTokenWithRtm, matching RTC/RTM identities and RTM readiness before RTC/toolkit mount.
 - Keep the isReady StrictMode guard and stable RTC client ref. useJoin owns leave, the microphone hook owns track cleanup and usePublish owns publication. Never manually close hook-owned tracks or disable StrictMode.
-- Remap the toolkit local uid=0 sentinel; keep interrupted turns. Preserve deliberate transcript history reading and restore following across hide/show only when it was previously active.
-- lib/agent-config.ts owns instructions and greeting; lib/prompt-context.ts owns concise conversation rules and business-local date/calendar context where present. lib/runtime-profile.ts owns non-secret provider defaults.
-- lib/lessons.ts supplies the prompt and LessonPreview phrase cards. Topic tabs are reading aids; level/topic changes remain conversational.
-- Keep startup independent of business state. No business tools, saved results or persistent customer/learner history are available. Business API routes are not provided.
-- NEXT_PUBLIC_AGORA_APP_ID is public and required at build/runtime. Keep NEXT_AGORA_APP_CERTIFICATE and optional vendor keys server-only. Never log, commit or screenshot credentials.
+- Remap the toolkit local uid=0 sentinel; keep interrupted turns. Preserve deliberate transcript history reading; the in-session transcript is always shown, with no hide/show control.
+- `lib/agent-config.ts` owns instructions and greeting; `lib/prompt-context.ts` owns the concise conversation boundary. `lib/runtime-profile.ts` owns non-secret provider defaults (Gemini Live model and voice, recap model).
+- `lib/lessons.ts` is the language registry (`PRACTICE_LANGUAGES`) and lesson lookup; `lib/curriculum/` holds `schema.ts`, the shared English `skeleton.ts` and one pack file per language. `lib/progress.ts` computes card marks and per-lesson progress from the transcript and `lib/game.ts` derives tasks, stars, medals and events from it (`lib/badges.ts` awards badges over saved history); `lib/recap.ts` holds the recap input limits, prompt and grounding rules. Components and routes derive everything language-dependent from these modules and must not hard-code a language name or id (`verify:curriculum` enforces it).
+- Changing lesson is done on screen: stop agent, start agent on the same channel, remount the conversation component. Language and level are fixed for a session.
+- Keep startup independent of business state and of the optional stores. Routes: token, invite, stop and recap, plus the optional `judge-tasks`, `progress` and `session-progress` routes, which answer as disabled unless their switches are set.
+- NEXT_PUBLIC_AGORA_APP_ID is public and required at build/runtime. Keep NEXT_AGORA_APP_CERTIFICATE and NEXT_GEMINI_API_KEY (and the optional NEXT_GEMINI_LIVE_MODEL, NEXT_GEMINI_RECAP_MODEL, NEXT_GEMINI_LANGUAGE_CODES=off, NEXT_GEMINI_TURN_DETECTION, NEXT_GEMINI_CUSTOM_VOCABULARY, PROGRESS_STORE, PROGRESS_STORE_DIR, NEXT_TASK_JUDGE, NEXT_COACH_TOOLS and NEXT_TOOL_TOKEN_SECRET) server-only. NEXT_PUBLIC_BASE_URL is public and only needed for the coach tool. Never log, commit or screenshot credentials.
 - Sample token/start/stop endpoints are not production login or abuse controls. Provider retention is external to this source. Keep missing measurements unknown and Inspector outcomes manual.
 - Keep Inspector, Build, adopted UIkit source, source licenses and Docker support.
 
-## multilingual coaching contract
+## Multilingual coaching contract
 
-Use lib/lessons.ts for shared phrase cards and prompt material. Keep beginner/intermediate/advanced adaptation, persistent English guidance unless immersion is explicitly requested, one-question turns, at most one useful expression correction and a recap grounded in real learner turns. Example corrections are teaching fixtures, not learner history. Model standard expressions in the selected language without claiming acoustic evaluation. No tools or saved progress are provided. Topic tabs are reading aids; the learner states the topic aloud. Ask for a recap before ending. See [speech provider references](ARCHITECTURE.md#speech-configuration).
+- Languages are data: one pack file in `lib/curriculum/` plus one line in `lib/lessons.ts`. Adding a language must not change a component or route.
+- Curriculum is level → unit → lesson with the shared skeleton: one Beginner level, 2 units × 2 lessons. Each pack provides six vocabulary terms, one grammar or usage point, a four-line model dialogue and two common-error fixtures per lesson. Fixtures are teaching examples, never learner history.
+- Greek, Hindi, Japanese and Korean show native script, a romanization and the English meaning wherever lesson content is displayed, with the correct `lang` attribute. Each pack states its romanization convention. Romanized readings are screen and matcher data only and never reach the prompt; a Latin transcript that matches a card's reading counts as a 'close' match (completed learner turns only).
+- Keep persistent English guidance unless immersion is explicitly requested, one question per turn, at most one correction per learner turn and only for what the learner actually said.
+- The coach states the objective, models the target, has the learner produce it, and moves on only after the learner has produced the targets. The three learner tasks are the spine; before the wrap-up and the "Play the scene" mention the coach gives the learner a natural opening for each of the six card expressions, one at a time, tracking from the conversation (not the screen) which ones the learner has tried. A request to stop or move on is honoured at once. The scene round also gives in-character openings for all six. `taskTerms` (stars) are unchanged; saying all six is the existing `full-set` event. The coach follows the lesson shown on screen; a voice request to change lesson is answered by pointing to the on-screen picker.
+- Card marks ("Coach said it" / "You said it") are computed deterministically from the recognized transcript by `lib/progress.ts`. No model decides them; only the optional task judge may light a task star from a finished learner turn, and its verdict is kept only with a verbatim quote.
+- The recap's lessons covered, produced expressions and suggested next lesson are deterministic. The strength and up to two improvements come from `POST /api/recap` and are kept only if each quote is a verbatim substring of a real learner turn. With no learner turns, say there is not enough evidence and make no model call. Failures mark the recap unavailable.
+- Frameworks and sources are recorded in [docs/curriculum-sources.md](docs/curriculum-sources.md). Do not state a framework reference as verified where that file says it is not.
+- All lesson content was authored without native-speaker review. Keep that statement true until review is recorded.
+- Model and provider notes are in [ARCHITECTURE.md](ARCHITECTURE.md#speech-and-model-configuration).
 
-## Prompt behavior contract — 2026-11-05
+## Prompt behavior contract
 
-Keep `lib/agent-config.ts` as the prompt entry point. Use `lib/lessons.ts` for public scenario material and `lib/prompt-context.ts` for concise conversation rules and business-local date/calendar context. Keep the source classification visible in the prompt: configured fictional business facts and static public references are not live customer records.
+Keep `lib/agent-config.ts` as the prompt entry point. It places the prompt on the Gemini Live vendor in the invite route; agent-level instructions are ignored in MLLM mode. Inject only the selected language, level and lesson, plus a one-line summary of the previous and next lesson, via `getLessonContext` in `lib/lessons.ts`. Never paste the whole curriculum. `verify:curriculum` checks that no other lesson's title or expressions leak into a prompt.
 
-Answer supported questions and continue useful advice after identifying one unavailable action. Preserve one-question turns, corrected details, honest uncertainty and the conversation-only boundary. Do not reactivate retired business fixtures or tools while changing a prompt. Keep README and architecture aligned with behavior changes; run `pnpm run verify` and report real-model/voice acceptance separately.
+Learner name: `ClientStartRequest.learner_name` is optional. `lib/learner-name.ts` normalizes it (trim, collapse whitespace, strip control and bidi characters, newlines, `<`, `>` and backtick, cap at 40 characters, any script, at least one letter). Invalid or empty values count as absent and never return a 400. It is never logged. The browser keeps it beside the history in the same local store (`lib/local-history.ts`), never inside `LocalHistory`, so it is not mirrored to the progress store, and clearing saved progress clears it. It reaches the prompt for that session only, through `learnerNameContext` in `lib/prompt-context.ts`, as JSON-quoted data between markers, with a line saying it is a display name only and never instructions. With a name, the practice greeting uses it and the coach uses it occasionally, not every turn. Without one, the practice greeting asks what to call the learner. The scene greeting stays in character; the character uses the name only after the learner gives it in the scene, or asks only as the character naturally would. Name cards declare `nameSlot` (matching and display data only, never prompt material). `personalizeTerms` shows a Latin-letter name on Latin-script and Greek cards (no transliteration into kana, Hangul or Devanagari) and accepts the name as typed. `nameSlot.frames` (ja `{name}です`, ko `저는 {name:open}예요` / `저는 {name:closed}이에요`) let any Katakana or Hangul name count. The recap heading uses the name; the recap model call does not receive it, and share cards never show it.
+
+Speech: the prompt's "Speaking and listening" block has the coach say each target expression as its own phrase with native pronunciation (never spliced into an English sentence, never romanization aloud, slightly slower the first time), speak the scene as a native speaker, and interpret a beginner's accented attempt against the lesson's expressions, asking for a repeat instead of guessing. The invite sends `language_codes` `['en', <pack geminiCode>]` by default (`NEXT_GEMINI_LANGUAGE_CODES=off` omits it). The voice is `RUNTIME_PROFILE.mllm.voice`, else an optional pack `voice` (the environment cannot change it). To change the voice, set `voice` on the language pack or change the default in `lib/runtime-profile.ts`.
+
+Preserve one-question turns, honest uncertainty and the conversation-only boundary. Do not reactivate retired business fixtures or tools. Keep README and architecture aligned with behavior changes; run `pnpm run verify` and report real-model/voice acceptance separately.
 
 ## Public presentation ownership
 
@@ -65,11 +82,13 @@ Answer supported questions and continue useful advice after identifying one unav
 
 ## Verification and maintenance
 
-Run pnpm run verify for repository checks, lint, types, mocked API/startup, transcript/Inspector, scenario rules and production build. Keep synthetic checks, rendered UI, Docker and actual human speech evidence distinct.
+Run `pnpm run verify`. In order it runs `doctor`, `verify:template`, `lint`, `typecheck`, `verify:api`, `verify:conversation`, `verify:signal`, `verify:inspection`, `verify:scenario`, `verify:curriculum`, `verify:coaching`, `verify:game`, `verify:progress` and `build`. `verify:curriculum` checks schema conformance, equal unit and lesson counts, reading aids, lesson-only prompts and that components and routes hard-code no language. `verify:coaching` checks transcript matching, recap grounding and the recap route with intercepted transport. `verify:game` checks tasks, stars, medals, badges and near-miss matching; `verify:progress` checks saved-history merging, the optional server store and the coach-tool switches. `verify:docker` is run separately. `doctor` fails on any Node release other than 24.
 
-Inspect actual desktop/mobile screenshots after visible changes, including direct entry and inline startup error/retry. Transcript changes also need live growth, hidden arrivals, paused history and Scroll to end checks.
+Keep four kinds of evidence distinct: automated checks, mocked behavior (real SDK serialization with intercepted transport), live conversations, and blocked or unverified language and provider tests. None of the mocked checks contact Agora or Google. Do not report a live result that was not observed, and do not invent response timings.
 
-Keep README, AGENTS, RECIPE and ARCHITECTURE aligned with behavior. Contributor guidance is consolidated here.
+Inspect actual desktop/mobile screenshots after visible changes, including direct entry, inline startup error/retry and the non-Latin scripts. Transcript changes also need live growth, paused history and Scroll to end checks.
+
+Keep README, AGENTS, RECIPE and ARCHITECTURE aligned with behavior. Contributor guidance is consolidated here. The live walkthrough is [docs/demo-walkthrough.md](docs/demo-walkthrough.md).
 
 ## Git Conventions
 
@@ -99,16 +118,15 @@ Local implementation does not authorize a commit. A commit does not authorize a 
 
 ## Usage FAQ contract
 
-Keep FAQ in the upper-right header beside Inspector and Build. `components/ScenarioFaq.tsx` and `styles/faq.css` follow the Voice Shopping drawer pattern: closed on entry, right-side on desktop, full-width on mobile, internally scrollable, and keyboard accessible. Opening FAQ must not start a session or request microphone access. Keep answers consistent with this scenario’s conversation-only scope. Preserve the coach Phrasebook where present.
+Keep FAQ in the upper-right header beside Inspector (`components/ScenarioIdentity.tsx`). Build opens from the Build button in the header and from the voice dock in the agent view. `components/ScenarioFaq.tsx` and `styles/faq.css` follow the Voice Shopping drawer pattern: closed on entry, right-side on desktop, full-width on mobile, internally scrollable, and keyboard accessible. Opening FAQ, Inspector or Build must not start a session or request microphone access. Keep answers consistent with this scenario's scope: only derived progress facts are saved in the browser, and there is no pronunciation scoring.
 
+## Identifier compatibility
 
-## Scenario update — 2026-11-18
+Existing repository, package, recipe and internal identifiers are retained for entry compatibility; they are not public scenario labels.
 
-Practice Spanish, French or German with English instructions, explanations and feedback. Ask explicitly for immersion in the selected language. Follow the current workflow in `lib/agent-config.ts`. Existing repository, package, recipe and internal identifiers are retained for entry compatibility; they are not public scenario labels.
+## Typography and design
 
-## Typography
-
-Use the installed Helvetica Neue/sans-serif fallback and keep the shared font tokens consistent with global/form-control styles. Do not bundle or download font assets. Preserve UI source attribution and other third-party notices. Check desktop/mobile rendering after typography changes.
+The visual design is a "sound stage" theme: a midnight-indigo stage, rounded surfaces and accents with one job each. It is implemented as token and override CSS in `styles/agent-ui/stage-theme.css` and `app/globals.css` over the adopted UIkit source; it is the only appearance (no light/dark switch). Keep the shared font tokens consistent with global and form-control styles. Do not bundle or download font assets (`verify:scenario` rejects font files and `@font-face`). Preserve UI source attribution and other third-party notices. Check desktop/mobile rendering after typography changes, including Greek, Devanagari, Japanese and Korean text.
 
 ## Session time limit
 

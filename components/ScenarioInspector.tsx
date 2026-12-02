@@ -14,7 +14,8 @@ import { Button } from './ui/button';
 import type { ScenarioPresentation } from '@/lib/presentation';
 import { latencySummary, type InspectionSnapshot } from '@/lib/inspection';
 import { SIGNAL_COPY } from '@/lib/agent-signal';
-import { RUNTIME_PROFILE } from '@/lib/runtime-profile';
+import { RUNTIME_PROFILE, resolveGeminiVoice } from '@/lib/runtime-profile';
+import { getPracticeLanguage, type PracticeLanguage } from '@/lib/lessons';
 
 export const formatLatency = (value: number | null) =>
   value === null
@@ -29,6 +30,7 @@ const time = (value: number) =>
 
 export function ScenarioInspector({
   scenario,
+  language,
   snapshot,
   outcome,
   onOutcomeChange,
@@ -36,6 +38,7 @@ export function ScenarioInspector({
   onOpenChange,
 }: {
   scenario: ScenarioPresentation;
+  language: PracticeLanguage;
   snapshot: InspectionSnapshot;
   outcome: string;
   onOutcomeChange: (value: string) => void;
@@ -143,30 +146,27 @@ export function ScenarioInspector({
             <h3>Configured pipeline</h3>
             <dl className="demo-inspector-facts">
               <div>
-                <dt>Speech recognition</dt>
+                <dt>Speech-to-speech model</dt>
                 <dd>
-                  {RUNTIME_PROFILE.recognition.provider}
-                  <small>{RUNTIME_PROFILE.recognition.model}</small>
+                  {RUNTIME_PROFILE.mllm.provider}
+                  <small>{RUNTIME_PROFILE.mllm.model}</small>
                 </dd>
               </div>
               <div>
-                <dt>Language model</dt>
-                <dd>
-                  {RUNTIME_PROFILE.reasoning.provider}
-                  <small>{RUNTIME_PROFILE.reasoning.model}</small>
-                </dd>
+                <dt>Voice</dt>
+                <dd>{resolveGeminiVoice(getPracticeLanguage(language).voice)}</dd>
               </div>
               <div>
-                <dt>Speech synthesis</dt>
+                <dt>Written recap</dt>
                 <dd>
-                  {RUNTIME_PROFILE.synthesis.provider}
-                  <small>{RUNTIME_PROFILE.synthesis.model}</small>
+                  {RUNTIME_PROFILE.recap.provider}
+                  <small>{RUNTIME_PROFILE.recap.model}</small>
                 </dd>
               </div>
             </dl>
             <p className="demo-note">
               Configuration shared with the server. This does not indicate that
-              a stage is currently active.
+              a model is currently active.
             </p>
             <h3>Did it help?</h3>
             <label className="demo-field-label" htmlFor="session-outcome">

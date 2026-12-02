@@ -106,18 +106,27 @@ type ConversationErrorCardProps = {
   issue: ConnectionIssue;
 };
 
+// Agent errors arrive as "<module>: <vendor message>" (module llm, asr, tts, ...).
+function getIssueModule(issue: ConnectionIssue): string | null {
+  const name = issue.message.match(/^\s*([a-z_]+)\s*:/i)?.[1]?.toLowerCase();
+  return name && name !== 'unknown' && name !== 'sal' ? name.toUpperCase() : null;
+}
+
 export function ConversationErrorCard({ issue }: ConversationErrorCardProps) {
   const normalizedMessage = getNormalizedMessage(issue);
   const showNormalizedMessage = normalizedMessage !== issue.message;
   const cta = getCta(issue);
   const transportCode = String(issue.code);
-  const showRaw = issue.message !== normalizedMessage;
+  const moduleName = getIssueModule(issue);
+  // Always show the agent's own message (module + vendor text): the code alone
+  // does not say which provider failed or why.
+  const showRaw = issue.message.trim().length > 0;
 
   return (
     // Compact diagnostic card: headline for quick triage, optional CTA, raw payload for deeper debugging.
     <div className="rounded border border-destructive/30 bg-destructive/10 px-2 py-1.5 text-xs">
       <div className="font-medium text-destructive">
-        Conversation AI Engine Error: {transportCode}
+        Conversation AI Engine Error: {transportCode}{moduleName && ` (${moduleName})`}
       </div>
       {showNormalizedMessage && <div className="text-foreground">{normalizedMessage}</div>}
       {cta && <div className="text-[11px] text-destructive/90">{cta}</div>}

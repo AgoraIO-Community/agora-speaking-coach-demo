@@ -27,7 +27,7 @@ try {
   const tracked = git('ls-files', '-z').split('\0').filter(Boolean);
   const selected = tracked.filter(file => {
     const parts = file.split('/');
-    return (rootFiles.has(file) || roots.has(parts[0]) || workflows.has(file) || file === 'docs/recipe-cover.webp') &&
+    return (rootFiles.has(file) || roots.has(parts[0]) || workflows.has(file) || ['docs/recipe-cover.webp', 'docs/curriculum-sources.md', 'docs/demo-walkthrough.md'].includes(file)) &&
       !file.startsWith('scripts/npm/') &&
       !parts.some(part => /^(?:\.env(?:\.|$)|node_modules$|\.git$|\.next(?:-|$)|\.vercel$|\.pnpm-store$|\.scenario-data$|evidence$|coverage$|__screenshots__$)/i.test(part)) &&
       !/\.(?:log|tgz|tsbuildinfo|woff2?|ttf|otf)$/i.test(file);
@@ -80,7 +80,7 @@ try {
       repository: pkg.repository, homepage: pkg.homepage, bugs: pkg.bugs,
       publishConfig: { access: 'public', registry: 'https://registry.npmjs.org/' },
     }, null, 2) + '\n');
-    await fs.writeFile(path.join(staging, 'README.md'), `# ${pkg.name}\n\nCreate a complete editable Next.js Multilingual Speaking Coach demo for Spanish, French and German practice with English guidance. Requires Node.js 24 and pnpm 9.15.9.\n\n\`\`\`bash\nnpx ${pkg.name}@${pkg.version} my-app\ncd my-app\npnpm install --frozen-lockfile\ncp env.local.example .env.local\n# Fill in your own Agora credentials.\npnpm dev\n\`\`\`\n\nThe destination must be new or empty. Creation does not install dependencies, initialize Git or configure credentials. The template is bundled; generation makes no network requests. This is a project generator, not an SDK.\n\nRead the generated README for capabilities, third-party notices and scenario-specific conversation limits. Keep server credentials private.\n\nSource: ${pkg.homepage.replace(/#readme$/, '')}/tree/${sourceCommit}\n\n${sourceDirty ? 'Local preview includes uncommitted source; not a release snapshot.' : 'Built from a clean source checkout.'} File hashes are recorded in template-manifest.json.\n`);
+    await fs.writeFile(path.join(staging, 'README.md'), `# ${pkg.name}\n\nCreate a complete editable Next.js Multilingual Speaking Coach demo: curriculum-driven speaking practice in eight languages with English guidance, using Gemini Live through Agora. Requires Node.js 24 and pnpm 9.15.9.\n\n\`\`\`bash\nnpx ${pkg.name}@${pkg.version} my-app\ncd my-app\npnpm install --frozen-lockfile\ncp env.local.example .env.local\n# Fill in your own Agora credentials and a Google AI Studio key (NEXT_GEMINI_API_KEY).\npnpm dev\n\`\`\`\n\nThe destination must be new or empty. Creation does not install dependencies, initialize Git or configure credentials. The template is bundled; generation makes no network requests. This is a project generator, not an SDK.\n\nRead the generated README for capabilities, third-party notices and scenario-specific conversation limits. Keep server credentials private.\n\nSource: ${pkg.homepage.replace(/#readme$/, '')}/tree/${sourceCommit}\n\n${sourceDirty ? 'Local preview includes uncommitted source; not a release snapshot.' : 'Built from a clean source checkout.'} File hashes are recorded in template-manifest.json.\n`);
     const result = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--cache', path.join(output, '.npm-cache'), '--pack-destination', output], { cwd: staging, encoding: 'utf8' }));
     console.log(path.join(output, result[0].filename));
   } finally {

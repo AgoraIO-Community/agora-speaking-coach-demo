@@ -1,7 +1,7 @@
 {
   "name": "agora-speaking-coach-demo",
   "version": "0.1.5",
-  "description": "Practice Spanish, French or German with English guidance. Ask for immersion when you want it.",
+  "description": "Curriculum-driven multilingual speaking coach for English-speaking learners: eight languages, structured lessons, Gemini Live voice practice through Agora and a written recap.",
   "private": true,
   "engines": {
     "node": "24.x"
@@ -17,8 +17,12 @@
     "typecheck": "tsc --noEmit",
     "verify:signal": "node --import tsx scripts/verify-signal-states.ts",
     "verify:inspection": "node --import tsx scripts/verify-inspection.ts",
-    "verify": "pnpm run doctor && pnpm run verify:template && pnpm run lint && pnpm run typecheck && pnpm run verify:api && pnpm run verify:conversation && pnpm run verify:signal && pnpm run verify:inspection && pnpm run verify:scenario && pnpm run build",
+    "verify": "pnpm run doctor && pnpm run verify:template && pnpm run lint && pnpm run typecheck && pnpm run verify:api && pnpm run verify:conversation && pnpm run verify:signal && pnpm run verify:inspection && pnpm run verify:scenario && pnpm run verify:curriculum && pnpm run verify:coaching && pnpm run verify:game && pnpm run verify:progress && pnpm run build",
     "verify:scenario": "node --import tsx scripts/verify-scenario.ts",
+    "verify:curriculum": "node --import tsx scripts/verify-curriculum.ts",
+    "verify:coaching": "node --import tsx scripts/verify-coaching.ts",
+    "verify:game": "node --import tsx scripts/verify-game.ts",
+    "verify:progress": "node --import tsx scripts/verify-progress.ts",
     "verify:template": "node scripts/verify-template.mjs",
     "verify:docker": "node scripts/verify-docker.mjs",
     "verify:conversation": "node --import tsx scripts/verify-conversation-only.ts",

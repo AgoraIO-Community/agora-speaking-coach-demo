@@ -2,6 +2,7 @@
 
 import { ConversationPanel } from './agent-ui/conversation-panel';
 import type { VoiceState } from './status';
+import { HighlightedText, useLessonTerms } from './lesson-ui';
 import { getScenarioPresentation } from '@/lib/presentation';
 
 type TranscriptMessage = {
@@ -15,7 +16,6 @@ type Props = {
   currentInProgressMessage: TranscriptMessage | null;
   agentUID: string;
   state?: VoiceState;
-  hidden?: boolean;
 };
 
 export function QuickstartTranscriptPanel({
@@ -23,8 +23,8 @@ export function QuickstartTranscriptPanel({
   currentInProgressMessage,
   agentUID,
   state = 'ready',
-  hidden,
 }: Props) {
+  const lessonTerms = useLessonTerms();
   const messages = currentInProgressMessage
     ? [...messageList, currentInProgressMessage]
     : messageList;
@@ -34,8 +34,13 @@ export function QuickstartTranscriptPanel({
       name={getScenarioPresentation().name}
       pending={!!currentInProgressMessage}
       voiceState={state}
-      hidden={hidden}
       className="demo-conversation"
+      emptyText="Say hello to start — your coach will guide you."
+      renderText={
+        lessonTerms
+          ? (text) => <HighlightedText text={text} terms={lessonTerms.terms} language={lessonTerms.language} />
+          : undefined
+      }
       messages={messages.map((message) => ({
         id: `${message.uid}-${message.turn_id ?? message.createdAt ?? 'current'}`,
         role: String(message.uid) === agentUID ? 'agent' : 'user',

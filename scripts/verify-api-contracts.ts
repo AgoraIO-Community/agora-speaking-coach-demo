@@ -2,6 +2,8 @@ import { createRequire } from 'node:module';
 import { AgoraClient, Agent } from 'agora-agents';
 import { RtcTokenBuilder } from 'agora-token';
 import { NextRequest } from 'next/server';
+import { getLesson, getPracticeLanguage, type LessonSelection } from '../lib/lessons';
+import { getScenarioConfig, getScenarioPrompt } from '../lib/agent-config';
 
 function assert(condition: unknown, message: string): asserts condition {
   if (!condition) {
@@ -15,6 +17,10 @@ function getJson(response: Response) {
 
 process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
 process.env.NEXT_AGORA_APP_CERTIFICATE = 'fedcba9876543210fedcba9876543210';
+process.env.NEXT_GEMINI_API_KEY = 'synthetic-gemini-key';
+delete process.env.NEXT_GEMINI_LIVE_MODEL;
+delete process.env.NEXT_GEMINI_TURN_DETECTION;
+delete process.env.NEXT_GEMINI_LANGUAGE_CODES;
 
 async function verifyGenerateAgoraTokenRoute() {
   const { GET: generateAgoraToken } =
@@ -147,6 +153,9 @@ async function verifyInviteAgentSuccess() {
       body: JSON.stringify({
         requester_id: 'user-4321',
         channel_name: 'test-channel',
+        practice_language: 'el',
+        level: 'beginner',
+        lesson_id: 'greetings',
       }),
       method: 'POST',
     });
@@ -280,14 +289,16 @@ async function verifyRealTokenLifetimes() {
   const clientResponse = await GET(new NextRequest('http://localhost/api/generate-agora-token?uid=4321&channel=expiry-regression'));
   inspect('browser', (await getJson(clientResponse)).token);
   const originalFetch = globalThis.fetch;
+  const joins: { name: string; properties: Record<string, unknown> }[] = [];
   globalThis.fetch = async (input, init) => {
     const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url).pathname;
     const authorization = new Headers(init?.headers).get('Authorization');
     assert(typeof authorization === 'string' && authorization.startsWith('agora token='), 'SDK request must use server-only Agora token auth');
     inspect(path.endsWith('/join') ? 'start-rest' : 'stop-rest', authorization.slice('agora token='.length));
     if (path.endsWith('/join')) {
-      const body = JSON.parse(String(init?.body)) as { properties: { token: string } };
+      const body = JSON.parse(String(init?.body)) as { name: string; properties: Record<string, unknown> & { token: string } };
       inspect('agent-rtc-rtm', body.properties.token);
+      joins.push(body);
       return Response.json({ agent_id: 'expiry-regression-agent', state: 'RUNNING' });
     }
     assert(path.endsWith('/leave'), 'Unexpected SDK network request in offline expiry regression: ' + path);
@@ -296,9 +307,20 @@ async function verifyRealTokenLifetimes() {
   try {
     const { POST: invite } = await import('../app/api/invite-agent/route');
     const response = await invite(new NextRequest('http://localhost/api/invite-agent', {
-      method: 'POST', body: JSON.stringify({ requester_id: '4321', channel_name: 'expiry-regression' }),
+      method: 'POST', body: JSON.stringify({ requester_id: '4321', channel_name: 'expiry-regression', practice_language: 'es', level: 'beginner', lesson_id: 'greetings' }),
     }));
     assert(response.status === 200, 'Real SDK start serialization should succeed with an intercepted transport');
+    // Choosing another lesson on screen restarts the agent on the same channel.
+    for (const [practice_language, lesson_id, channel_name] of [
+      ['es', 'ordering', 'expiry-regression'],
+      ['el', 'where-you-live', 'greek-channel'],
+      ['hi', 'asking-for-help', 'hindi-channel'],
+    ]) {
+      const next = await invite(new NextRequest('http://localhost/api/invite-agent', {
+        method: 'POST', body: JSON.stringify({ requester_id: '4321', channel_name, practice_language, level: 'beginner', lesson_id }),
+      }));
+      assert(next.status === 200, `Real SDK serialization should succeed for ${practice_language}/${lesson_id}`);
+    }
     const { POST: stop } = await import('../app/api/stop-conversation/route');
     const stopped = await stop(new Request('http://localhost/api/stop-conversation', {
       method: 'POST', body: JSON.stringify({ agent_id: 'expiry-regression-agent' }),
@@ -307,10 +329,51 @@ async function verifyRealTokenLifetimes() {
   } finally {
     globalThis.fetch = originalFetch;
   }
+  verifyMllmWireFormat(joins);
   console.log('Decoded real token lifetimes (seconds):', lifetimes);
   for (const label of ['browser', 'start-rest', 'agent-rtc-rtm', 'stop-rest']) {
     assert(lifetimes[label] === 600, label + ': token lifetime must be ten minutes, got ' + lifetimes[label]);
   }
+}
+
+function verifyMllmWireFormat(joins: { name: string; properties: Record<string, unknown> }[]) {
+  assert(joins.length === 4, 'Expected four intercepted /join requests, got ' + joins.length);
+  const expected: [LessonSelection, string][] = [
+    [{ language: 'es', level: 'beginner', lessonId: 'greetings' }, 'expiry-regression'],
+    [{ language: 'es', level: 'beginner', lessonId: 'ordering' }, 'expiry-regression'],
+    [{ language: 'el', level: 'beginner', lessonId: 'where-you-live' }, 'greek-channel'],
+    [{ language: 'hi', level: 'beginner', lessonId: 'asking-for-help' }, 'hindi-channel'],
+  ];
+  assert(new Set(joins.map(({ name }) => name)).size === joins.length, 'Agent names must be unique across restarts on one channel');
+  joins.forEach(({ properties }, index) => {
+    const [selection, channel] = expected[index];
+    const pack = getPracticeLanguage(selection.language);
+    const lesson = getLesson(selection);
+    const mllm = properties.mllm as { vendor?: string; enable?: boolean; api_key?: string; params?: Record<string, unknown>; input_modalities?: string[]; output_modalities?: string[]; greeting_message?: string; turn_detection?: Record<string, unknown> };
+    assert(properties.channel === channel, 'Channel must be preserved');
+    assert(mllm?.enable === true && mllm.vendor === 'gemini', 'mllm must be the enabled gemini vendor');
+    assert(mllm.api_key === 'synthetic-gemini-key', 'The server-side Gemini key is sent only inside the Agora REST body');
+    assert(mllm.params?.model === 'models/gemini-3.8-live', 'Default model must be Gemini 3.8 Live');
+    assert(JSON.stringify(mllm.params?.language_codes) === JSON.stringify(['en', pack.geminiCode]), `language_codes (English plus the practice language) are sent by default for ${pack.id}: ` + JSON.stringify(mllm.params?.language_codes));
+    const instructions = String(mllm.params?.instructions ?? '');
+    assert(instructions === getScenarioPrompt(selection), 'mllm.params.instructions must be the selected lesson prompt');
+    assert(instructions.includes(lesson.title) && lesson.vocabulary.every(({ text }) => instructions.includes(text)), 'Instructions carry the selected lesson');
+    assert(mllm.greeting_message === getScenarioConfig(selection).greeting, 'Greeting is set on the vendor');
+    assert(mllm.params?.transcribe_user === true && mllm.params?.transcribe_agent === true, 'Both transcriptions must be on');
+    assert(JSON.stringify(mllm.input_modalities) === '["audio"]' && JSON.stringify(mllm.output_modalities) === '["audio"]', 'Audio in, audio out');
+    assert(mllm.turn_detection === undefined, "Gemini's default server VAD: no turn_detection block unless NEXT_GEMINI_TURN_DETECTION=custom");
+    for (const key of ['asr', 'llm', 'tts', 'turn_detection']) {
+      assert(!(key in properties), `MLLM request must not send top-level ${key}`);
+    }
+    assert((properties.advanced_features as { enable_rtm?: boolean })?.enable_rtm === true, 'RTM must stay enabled');
+    const parameters = properties.parameters as Record<string, unknown>;
+    assert(parameters.data_channel === 'rtm' && parameters.enable_error_message === true && parameters.enable_metrics === true, 'RTM event parameters must be preserved');
+    assert(JSON.stringify(properties.remote_rtc_uids) === '["4321"]', 'remote_rtc_uids must be the requester');
+    assert(properties.idle_timeout === 30, 'idle_timeout preserved');
+  });
+  const redacted = JSON.parse(JSON.stringify((joins[2].properties as { mllm: Record<string, unknown> }).mllm));
+  redacted.api_key = '<redacted>';
+  console.log('Serialized mllm (el / where-you-live):', JSON.stringify(redacted, null, 2));
 }
 
 async function main() {

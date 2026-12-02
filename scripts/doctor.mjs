@@ -35,4 +35,10 @@ for (const key of ['NEXT_PUBLIC_AGORA_APP_ID', 'NEXT_AGORA_APP_CERTIFICATE']) {
   }
 }
 
+// Mocked checks run without a provider key, so a missing Gemini key is a warning,
+// not a failure. A live practice session and the written recap need it.
+if (!/^NEXT_GEMINI_API_KEY=.+$/m.test(envContents) && !process.env.NEXT_GEMINI_API_KEY) {
+  console.warn('Warning: NEXT_GEMINI_API_KEY is not set in .env.local. Mocked checks still run, but starting practice will fail until you add a Google AI Studio key for Gemini Live.');
+}
+
 console.log('Doctor checks passed');

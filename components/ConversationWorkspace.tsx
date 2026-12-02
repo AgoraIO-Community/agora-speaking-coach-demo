@@ -1,69 +1,35 @@
-'use client';
+import type { ReactNode } from 'react';
+import { SessionMetaSlotContext } from './lesson-ui';
 
-import { useState, type ReactNode } from 'react';
-import { Pause, Play } from 'lucide-react';
-import { AgentSignal } from './AgentSignal';
-import { Button } from './ui/button';
-import { SIGNAL_COPY, type AgentSignalSnapshot } from '@/lib/agent-signal';
-import type { InspectionSnapshot } from '@/lib/inspection';
-import type { ScenarioPresentation } from '@/lib/presentation';
-
+/**
+ * App main area, sized to the viewport on desktop. `ready` is the landing view,
+ * `session` the practice stage grid (bar, coach, chat, dock, words) and `ended` the recap.
+ */
 export function ConversationWorkspace({
   children,
-  activity,
-  scenario,
-  inspection,
+  mode,
+  bar,
+  stage,
+  rail,
+  label,
+  metaSlot = null,
 }: {
   children: ReactNode;
-  activity: AgentSignalSnapshot;
-  scenario: ScenarioPresentation;
-  inspection: InspectionSnapshot;
+  mode: 'ready' | 'session' | 'ended';
+  bar?: ReactNode;
+  stage?: ReactNode;
+  rail?: ReactNode;
+  label: string;
+  metaSlot?: HTMLElement | null;
 }) {
-  const [paused, setPaused] = useState(false);
-  const ready =
-    inspection.lifecycle === 'ready' ||
-    inspection.lifecycle === 'starting' ||
-    inspection.lifecycle === 'error';
-  const copy = SIGNAL_COPY[activity.state];
-  const muted = inspection.lifecycle === 'live' && !activity.micEnabled;
-  const description = muted
-    ? activity.state === 'speaking'
-      ? 'Unmute to interrupt or reply.'
-      : 'Unmute when you’re ready to speak.'
-    : activity.state === 'error'
-      ? 'Open Inspector for details.'
-      : '';
   return (
-    <main
-      id="main-content"
-      className={`demo-workspace ${ready ? 'demo-workspace-ready' : 'demo-workspace-session'}`}
-    >
-      <div className="demo-main-content">{children}</div>
-      <aside className="demo-sidebar" aria-label={`${scenario.name} activity`}>
-        <section className="demo-agent" aria-label="Agent activity">
-          <div className="demo-agent-control">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={
-                paused ? 'Resume Agent animation' : 'Pause Agent animation'
-              }
-              aria-pressed={paused}
-              onClick={() => setPaused((value) => !value)}
-            >
-              {paused ? <Play /> : <Pause />}
-            </Button>
-          </div>
-          <AgentSignal activity={activity} paused={paused} />
-          <div
-            className={`demo-agent-copy ${activity.state === 'idle' ? 'sr-only' : ''}`}
-            role="status"
-          >
-            <h2>{copy.title}</h2>
-            {description ? <p>{description}</p> : null}
-          </div>
-        </section>
-      </aside>
+    <main id="main-content" className={`app-main app-main-${mode}`} aria-label={label}>
+      <SessionMetaSlotContext.Provider value={metaSlot}>
+        {bar}
+        {stage}
+        {children}
+        {rail ? <aside className="rail-host">{rail}</aside> : null}
+      </SessionMetaSlotContext.Provider>
     </main>
   );
 }

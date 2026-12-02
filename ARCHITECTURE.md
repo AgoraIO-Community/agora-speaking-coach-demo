@@ -87,7 +87,7 @@ Both parameters optional; a missing or non-positive `uid` gets a random one, a m
 ### `POST /api/invite-agent`
 
 ```json
-{ "requester_id": "1234", "channel_name": "ai-conversation-...",
+{ "requester_id": "1234", "channel_name": "top10-multilingual-speaking-coach-...",
   "practice_language": "el", "level": "beginner", "lesson_id": "ordering" }
 ```
 

@@ -1,0 +1,293 @@
+/*
+ * "Sound stage" roles over the adopted agent-ui kit: a midnight-indigo stage,
+ * chunky rounded surfaces and five accents with one job each. Token and override
+ * CSS only — the kit's source files above stay as adopted. Light/dark classes are
+ * not used: this theme is the only appearance.
+ */
+:root,
+:root:not(.dark),
+:root.dark {
+  color-scheme: dark;
+  --font-sans: ui-rounded, 'SF Pro Rounded', 'Helvetica Neue', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-script: ui-rounded, 'SF Pro Rounded', 'Helvetica Neue', system-ui, -apple-system, 'Segoe UI', 'Noto Sans',
+    'Kohinoor Devanagari', 'Devanagari Sangam MN', 'Noto Sans Devanagari', 'Nirmala UI', 'Hiragino Maru Gothic ProN',
+    'Hiragino Sans', 'Yu Gothic', 'Noto Sans CJK JP', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+
+  /* Accents: each has a job. */
+  --violet: #7c5cff; /* coach */
+  --violet-text: #b3a3ff;
+  --coral: #ff5c8a; /* learner, mic */
+  --yellow: #ffd23f; /* primary call to action, highlights */
+  --mint: #3de0a6; /* said / success */
+  --sky: #4cc9f0; /* info, secondary */
+  --dark-ink: #1a1238;
+
+  --stage-0: #14102b;
+  --stage-1: #1e1647;
+  --surface: rgb(39 30 92 / 0.78);
+  --surface-strong: #271e5c;
+  --surface-raised: #31277a;
+  --line: rgb(184 178 218 / 0.22);
+  --line-bright: rgb(179 163 255 / 0.38);
+
+  --background: #14102b;
+  --foreground: #f7f5ff;
+  --card: #251d57;
+  --card-foreground: #f7f5ff;
+  --popover: #2a2163;
+  --popover-foreground: #f7f5ff;
+  --primary: #7c5cff;
+  --primary-foreground: #ffffff;
+  --primary-hover: #8d71ff;
+  --primary-pressed: #6a49f2;
+  --secondary: #31277a;
+  --secondary-foreground: #f7f5ff;
+  --muted: #2a2163;
+  --muted-foreground: #b8b2da;
+  --accent: rgb(124 92 255 / 0.26);
+  --accent-foreground: #f7f5ff;
+  --destructive: #ff8095;
+  --destructive-surface: rgb(255 92 138 / 0.14);
+  --success: #3de0a6;
+  --success-surface: rgb(61 224 166 / 0.14);
+  --border: rgb(184 178 218 / 0.22);
+  --input: rgb(184 178 218 / 0.45);
+  --ring: #ffd23f;
+  --overlay: rgb(8 6 22 / 0.66);
+
+  --radius: 14px;
+  --radius-group: 999px;
+  --radius-surface: 28px;
+  --radius-panel: 28px;
+  --shadow-panel: 0 18px 50px rgb(6 4 20 / 0.45);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --signal-blue: var(--violet);
+  --signal-cyan: var(--coral);
+  --action-fill: var(--primary);
+  --action-hover: var(--primary-hover);
+  --action-pressed: var(--primary-pressed);
+  --action-ink: #ffffff;
+  --action-edge: transparent;
+  --action-ring: var(--ring);
+  --action-sheen: transparent;
+  --control-primary-fill: var(--primary);
+  --control-primary-fill-hover: var(--primary-hover);
+  --control-primary-fill-pressed: var(--primary-pressed);
+  --control-glass-fill: rgb(255 255 255 / 0.06);
+  --control-glass-fill-hover: rgb(255 255 255 / 0.12);
+  --control-glass-edge: rgb(255 255 255 / 0.14);
+  --control-glass-low-edge: transparent;
+  --control-glass-sheen: transparent;
+  --glass-fill: var(--surface);
+  --glass-tint: var(--surface);
+  --glass-edge: var(--line);
+  --glass-highlight: transparent;
+  --glass-light: transparent;
+  --glass-bloom: transparent;
+  --glass-elevation: var(--shadow-panel);
+  --showcase-shadow: none;
+}
+
+/* Accent rotation by position (data-tone 0–4), with an ink that keeps AA on the solid fill. */
+[data-tone='0'] { --tone: var(--violet); --tone-text: var(--violet-text); --tone-ink: #ffffff; }
+[data-tone='1'] { --tone: var(--coral); --tone-text: var(--coral); --tone-ink: var(--dark-ink); }
+[data-tone='2'] { --tone: var(--yellow); --tone-text: var(--yellow); --tone-ink: var(--dark-ink); }
+[data-tone='3'] { --tone: var(--mint); --tone-text: var(--mint); --tone-ink: var(--dark-ink); }
+[data-tone='4'] { --tone: var(--sky); --tone-text: var(--sky); --tone-ink: var(--dark-ink); }
+
+/* Controls: solid and chunky, no glass sheen. */
+:root .ag-button,
+:root .ag-toggle {
+  border-radius: var(--radius);
+  font-weight: 700;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    transform 220ms var(--spring),
+    box-shadow 160ms ease;
+}
+:root .ag-button:not(:disabled):active {
+  transform: scale(0.95);
+}
+:root .ag-button-primary,
+:root .ag-button-glass-primary {
+  background: var(--primary);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: none;
+}
+:root .ag-button-primary:not(:disabled):is(:hover, [data-demo-state='hover']),
+:root .ag-button-glass-primary:not(:disabled):hover {
+  background: var(--primary-hover);
+  border-color: transparent;
+  box-shadow: 0 6px 18px rgb(124 92 255 / 0.35);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root .ag-button-primary:not(:disabled):is(:active, [data-demo-state='pressed']) {
+  background: var(--primary-pressed);
+  box-shadow: none;
+}
+:root .ag-button-outline,
+:root .ag-button-secondary,
+:root .ag-button-glass:not(.ag-button-glass-primary),
+:root:not(.dark) :is(.ag-button-outline, .ag-button-secondary) {
+  background: rgb(255 255 255 / 0.06);
+  border: 1.5px solid var(--line-bright);
+  color: var(--foreground);
+  box-shadow: none;
+}
+:root .ag-button-ghost,
+:root .ag-toggle {
+  background: transparent;
+  color: var(--foreground);
+}
+:root .ag-button:is(.ag-button-outline, .ag-button-secondary, .ag-button-ghost):not(:disabled):is(:hover, [data-demo-state='hover']),
+:root .ag-toggle:hover,
+:root .ag-voice-dock .ag-button:is(.ag-button-ghost, .ag-button-outline):not(:disabled):hover {
+  background: rgb(255 255 255 / 0.12);
+  border-color: var(--line-bright);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root .ag-button:is(.ag-button-outline, .ag-button-secondary, .ag-button-ghost):not(:disabled):is(:active, [data-demo-state='pressed']) {
+  background: rgb(255 255 255 / 0.16);
+}
+:root .ag-button[aria-pressed='true'],
+:root .ag-voice-dock .ag-button[aria-pressed='true'] {
+  background: rgb(76 201 240 / 0.2);
+  color: var(--foreground);
+  border-color: var(--sky);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root .ag-button-danger {
+  background: var(--destructive-surface);
+  color: var(--destructive);
+}
+:root .ag-button:focus-visible,
+:root .ag-toggle:focus-visible,
+:root .ag-tab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+:root .ag-button:disabled {
+  opacity: 0.4;
+}
+
+/* Glass surfaces become solid rounded panels. */
+:root .ag-glass::before,
+:root .ag-glass::after {
+  display: none;
+}
+:root .ag-glass {
+  background: var(--surface-strong);
+  border: 1.5px solid var(--line-bright);
+}
+
+/* Tabs: candy pills. */
+:root .ag-tabs-list {
+  background: rgb(255 255 255 / 0.06);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root .ag-tab {
+  border-radius: 999px;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+:root .ag-tab:hover {
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: none;
+  color: var(--foreground);
+}
+:root .ag-tab[data-state='active'] {
+  background: var(--foreground);
+  color: var(--dark-ink);
+  border: 0;
+  box-shadow: none;
+  font-weight: 800;
+}
+
+/* Status label in the dock. */
+:root .ag-status {
+  color: var(--foreground);
+  font-weight: 700;
+}
+:root .ag-status::before {
+  width: 8px;
+  height: 8px;
+  background: var(--muted-foreground);
+}
+:root .ag-status[data-state='listening']::before {
+  background: var(--coral);
+  box-shadow: 0 0 0 4px rgb(255 92 138 / 0.25);
+}
+:root .ag-status[data-state='speaking']::before {
+  background: var(--violet);
+  box-shadow: 0 0 0 4px rgb(124 92 255 / 0.3);
+}
+:root .ag-status[data-state='thinking']::before {
+  background: var(--sky);
+}
+:root .ag-status[data-state='error']::before {
+  background: var(--destructive);
+}
+
+/* Dialogs, menus and tooltips join the stage. */
+:root [data-slot='dialog-overlay'] {
+  background: var(--overlay);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+:root [data-slot='dialog-content'] {
+  background: linear-gradient(180deg, #2a2163, #1f1850);
+  border: 1.5px solid var(--line-bright);
+  border-radius: var(--radius-panel);
+  color: var(--foreground);
+  box-shadow: 0 30px 80px rgb(4 2 16 / 0.6);
+}
+:root [data-slot='dropdown-menu-content'] {
+  background: var(--popover);
+  border: 1.5px solid var(--line-bright);
+  border-radius: 18px;
+  box-shadow: var(--shadow-panel);
+}
+:root [data-slot='dropdown-menu-item'] {
+  border-radius: 10px;
+}
+:root [data-slot='tooltip-content'] {
+  background: var(--foreground);
+  color: var(--dark-ink);
+  border-radius: 12px;
+  font-weight: 600;
+}
+:root [data-slot='tooltip-content'] svg {
+  background: var(--foreground);
+  fill: var(--foreground);
+}
+:root [data-slot='alert'] {
+  border-radius: 18px;
+  border: 1.5px solid rgb(255 128 149 / 0.5);
+  background: rgb(255 92 138 / 0.12);
+  color: var(--foreground);
+}
+:root [data-slot='alert'] [data-slot='alert-description'] {
+  color: var(--foreground);
+}
+
+/* The adopted light-theme rule tints outline controls near-white; keep them on the stage. */
+:root:not(.dark) :is(.ag-input, .ag-textarea, .ag-select, .ag-input-group) {
+  background-color: var(--surface-raised);
+  box-shadow: none;
+}

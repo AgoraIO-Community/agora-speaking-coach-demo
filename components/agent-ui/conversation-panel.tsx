@@ -27,6 +27,8 @@ export interface TranscriptMessage {
   text: string;
   createdAt?: number;
   streaming?: boolean;
+  /** Overrides the default speaker label (You / Coach); '' hides it. */
+  label?: string;
 }
 export interface ConversationPanelProps {
   id: string;
@@ -35,29 +37,30 @@ export interface ConversationPanelProps {
   pending: boolean;
 
   voiceState?: VoiceState;
-  hidden?: boolean;
   className?: string;
+  /** Text shown before the first turn arrives. */
+  emptyText?: string;
   agentRun?: {
     afterMessageId: string;
     content: ReactNode;
   };
+  /** Optional rich rendering of a turn's text (e.g. highlighting lesson expressions). */
+  renderText?: (text: string, message: TranscriptMessage) => ReactNode;
 }
 function TranscriptScrollRestoration({
-  hidden,
   messages,
   following,
 }: {
-  hidden?: boolean;
   messages: TranscriptMessage[];
   following: RefObject<boolean>;
 }) {
   const { scrollToEnd } = useMessageScroller();
 
   useLayoutEffect(() => {
-    if (!hidden && following.current) {
+    if (following.current) {
       scrollToEnd({ behavior: 'auto' });
     }
-  }, [hidden, messages, following, scrollToEnd]);
+  }, [messages, following, scrollToEnd]);
 
   return null;
 }
@@ -68,9 +71,10 @@ export function ConversationPanel({
   messages,
   pending,
   voiceState = 'ready',
-  hidden,
   className,
+  emptyText = 'Start speaking to begin the lesson.',
   agentRun,
+  renderText,
 }: ConversationPanelProps) {
   // Layout changes may move scrollTop; only user input should pause following.
   const following = useRef(true);
@@ -81,10 +85,8 @@ export function ConversationPanel({
           {
             id: 'conversation-placeholder',
             role: 'agent',
-            text:
-              voiceState === 'connecting'
-                ? 'Connecting…'
-                : 'Start speaking to begin the conversation.',
+            label: '',
+            text: voiceState === 'connecting' ? 'Connecting…' : emptyText,
           },
         ]
       : messages;
@@ -94,7 +96,6 @@ export function ConversationPanel({
   return (
     <section
       id={id}
-      hidden={hidden}
       className={cn('ag-conversation', className)}
       aria-label={`Conversation with ${name}`}
       aria-busy={pending}
@@ -102,7 +103,7 @@ export function ConversationPanel({
     >
       <div className="ag-transcript">
         <MessageScrollerProvider autoScroll defaultScrollPosition="end">
-          <TranscriptScrollRestoration hidden={hidden} messages={displayedMessages} following={following} />
+          <TranscriptScrollRestoration messages={displayedMessages} following={following} />
           <MessageScroller>
             <MessageScrollerViewport
               role="log"
@@ -142,7 +143,7 @@ export function ConversationPanel({
                       >
                         <MessageContent>
                           <MessageHeader>
-                            {message.role === 'user' ? 'You' : 'Assistant'}
+                            {message.label ?? (message.role === 'user' ? 'You' : 'Coach')}
                             {message.createdAt && (
                               <time
                                 className="ml-2 font-normal"
@@ -166,7 +167,11 @@ export function ConversationPanel({
                             }
                             align={message.role === 'user' ? 'end' : 'start'}
                           >
-                            <BubbleContent>{message.text}</BubbleContent>
+                            <BubbleContent>
+                              {renderText && message.id !== 'conversation-placeholder'
+                                ? renderText(message.text, message)
+                                : message.text}
+                            </BubbleContent>
                           </Bubble>
                         </MessageContent>
                       </Message>

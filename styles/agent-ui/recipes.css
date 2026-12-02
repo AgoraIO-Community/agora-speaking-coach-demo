@@ -992,9 +992,6 @@
     flex-direction: column;
     min-width: 0;
   }
-  .ag-conversation[hidden] {
-    display: none;
-  }
   .ag-panel-header {
     display: flex;
     align-items: center;

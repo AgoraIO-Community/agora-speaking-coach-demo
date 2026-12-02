@@ -1,166 +1,142 @@
-const spanishLessons = [
-  {
-    "id": "introductions",
-    "title": "Introduce yourself",
-    "setting": "Meet a Spanish-speaking neighbor in Boston. Use a fictional name.",
-    "request": "I am a beginner. Help me introduce myself in Spanish.",
-    "question": "¿Cómo te llamas?",
-    "goal": "Introduce yourself and exchange everyday details.",
-    "followUpQuestions": {
-      "beginner": "¿Dónde vives?",
-      "intermediate": "¿Qué te gusta hacer en tu tiempo libre?",
-      "advanced": "¿Cómo describirías tu trabajo a un nuevo compañero?"
-    },
-    "phrases": [
-      {
-        "spanish": "Hola, me llamo Alex.",
-        "english": "Hello, my name is Alex."
-      },
-      {
-        "spanish": "Vivo en Boston.",
-        "english": "I live in Boston."
-      },
-      {
-        "spanish": "Mucho gusto.",
-        "english": "Nice to meet you."
-      }
-    ],
-    "correction": {
-      "learner": "Yo vivir en Boston.",
-      "alternative": "Vivo en Boston.",
-      "explanation": "Use vivo for I live. The subject yo is optional here."
-    }
-  },
-  {
-    "id": "restaurant",
-    "title": "Order a meal",
-    "setting": "Role-play at a fictional Spanish-speaking restaurant in Seattle. No order is placed.",
-    "request": "Let us practice ordering food in Spanish. Explain new words in English.",
-    "question": "¿Qué te gustaría pedir?",
-    "goal": "Order politely and express one preference.",
-    "followUpQuestions": {
-      "beginner": "¿Qué quieres beber?",
-      "intermediate": "¿Tienes alguna otra preferencia?",
-      "advanced": "¿Cómo explicarías que prefieres un plato menos picante?"
-    },
-    "phrases": [
-      {
-        "spanish": "Quisiera una sopa, por favor.",
-        "english": "I would like a soup, please."
-      },
-      {
-        "spanish": "Sin picante, por favor.",
-        "english": "Not spicy, please."
-      },
-      {
-        "spanish": "¿Me trae un vaso de agua, por favor?",
-        "english": "Could you bring me a glass of water, please?"
-      }
-    ],
-    "correction": {
-      "learner": "Quiero un sopa.",
-      "alternative": "Quiero una sopa.",
-      "explanation": "Sopa is feminine, so use una. Quisiera is another polite way to ask."
-    }
-  },
-  {
-    "id": "workplace",
-    "title": "Talk with a colleague",
-    "setting": "Practice with a fictional Spanish-speaking colleague in a U.S. office. No meeting is scheduled.",
-    "request": "I am intermediate. Practice a workplace conversation with me in Spanish.",
-    "question": "¿Tienes tiempo hoy?",
-    "goal": "Discuss a project and explain a next step or a different opinion.",
-    "followUpQuestions": {
-      "beginner": "¿Qué quieres revisar primero?",
-      "intermediate": "¿Cuál es el siguiente paso del proyecto?",
-      "advanced": "¿Cómo propondrías una alternativa si no estás de acuerdo?"
-    },
-    "phrases": [
-      {
-        "spanish": "¿Podemos revisar el proyecto?",
-        "english": "Can we review the project?"
-      },
-      {
-        "spanish": "Creo que podemos empezar mañana.",
-        "english": "I think we can start tomorrow."
-      },
-      {
-        "spanish": "¿Puedes repetirlo, por favor?",
-        "english": "Could you repeat that, please?"
-      }
-    ],
-    "correction": {
-      "learner": "Nosotros puede empezar mañana.",
-      "alternative": "Podemos empezar mañana.",
-      "explanation": "Use podemos with nosotros. You can omit nosotros when the meaning is clear."
-    }
-  }
-] as const;
+// Curriculum registry. Everything language-dependent — picker, lesson views,
+// phrase cards, prompt, greeting, Gemini Live language code and request
+// validation — derives from PRACTICE_LANGUAGES.
+//
+// To add a language: add one pack file in lib/curriculum/ and one line below.
+// No component or route changes are needed.
+import type { LanguagePack, LessonContent, LessonId, LessonOutline, Term } from './curriculum/schema';
+import { LESSON_IDS, LEVELS } from './curriculum/skeleton';
+import { es } from './curriculum/es';
+import { fr } from './curriculum/fr';
+import { de } from './curriculum/de';
+import { pt } from './curriculum/pt';
+import { ja } from './curriculum/ja';
+import { ko } from './curriculum/ko';
+import { el } from './curriculum/el';
+import { hi } from './curriculum/hi';
 
-function getSpanishLessonContext(): string {
-  return spanishLessons.map(lesson => [
-    `## ${lesson.title}`, lesson.setting, `Practice goal: ${lesson.goal}`, `Starter question: ${lesson.question}`,
-    `Follow-up examples by level: ${JSON.stringify(lesson.followUpQuestions)}`,
-    ...lesson.phrases.map(phrase => `${phrase.spanish} | Meaning: ${phrase.english}`),
-    `Illustrative correction ONLY, not an actual learner response: ${JSON.stringify(lesson.correction)}`,
-  ].join('\n')).join('\n\n');
-}
+export type { LanguagePack, LessonContent, LessonId, LessonOutline, Term };
+export { LESSON_IDS, LEVELS };
 
-export const PRACTICE_LANGUAGES = [
-  { id: 'es', name: 'Spanish', voice: 'Spanish_SereneWoman' },
-  { id: 'fr', name: 'French', voice: 'French_MovieLeadFemale' },
-  { id: 'de', name: 'German', voice: 'German_SweetLady' },
-] as const;
+export const PRACTICE_LANGUAGES = [es, fr, de, pt, ja, ko, el, hi] as const satisfies readonly LanguagePack[];
 
 export type PracticeLanguage = (typeof PRACTICE_LANGUAGES)[number]['id'];
-export const DEFAULT_PRACTICE_LANGUAGE: PracticeLanguage = 'es';
+export type LevelId = (typeof LEVELS)[number]['id'];
+
+/** What the learner picked on the landing page; the whole session derives from it. */
+export interface LessonSelection {
+  language: PracticeLanguage;
+  level: LevelId;
+  lessonId: LessonId;
+}
+
+/** How a session runs a lesson: coached practice, or the in-character scene round. */
+export const SESSION_MODES = ['practice', 'scene'] as const;
+export type SessionMode = (typeof SESSION_MODES)[number];
+
+export function isSessionMode(value: unknown): value is SessionMode {
+  return SESSION_MODES.some((mode) => mode === value);
+}
+
+/** Stable key of a lesson within a session. */
+export function lessonKey({ language, level, lessonId }: LessonSelection): string {
+  return `${language}:${level}:${lessonId}`;
+}
+
+export const DEFAULT_SELECTION: LessonSelection = { language: 'es', level: 'beginner', lessonId: LESSON_IDS[0] };
 
 export function isPracticeLanguage(value: unknown): value is PracticeLanguage {
   return PRACTICE_LANGUAGES.some(({ id }) => id === value);
 }
 
-export function getPracticeLanguage(language: PracticeLanguage) {
+export function isLevelId(value: unknown): value is LevelId {
+  return LEVELS.some(({ id }) => id === value);
+}
+
+export function isLessonId(value: unknown): value is LessonId {
+  return LESSON_IDS.some((id) => id === value);
+}
+
+export function getPracticeLanguage(language: PracticeLanguage): LanguagePack {
   return PRACTICE_LANGUAGES.find(({ id }) => id === language)!;
 }
 
-const additionalPhrases = {
-  fr: [
-    ['Bonjour, je m’appelle Alex.', 'J’habite à Boston.', 'Enchanté de vous rencontrer.'],
-    ['Je voudrais une soupe, s’il vous plaît.', 'Pas épicé, s’il vous plaît.', 'Pourrais-je avoir un verre d’eau, s’il vous plaît ?'],
-    ['Pouvons-nous faire le point sur le projet ?', 'Je pense que nous pouvons commencer demain.', 'Pourriez-vous répéter, s’il vous plaît ?'],
-  ],
-  de: [
-    ['Hallo, ich heiße Alex.', 'Ich wohne in Boston.', 'Schön, Sie kennenzulernen.'],
-    ['Ich hätte gern eine Suppe, bitte.', 'Bitte nicht scharf.', 'Könnte ich bitte ein Glas Wasser bekommen?'],
-    ['Können wir das Projekt besprechen?', 'Ich glaube, wir können morgen anfangen.', 'Könnten Sie das bitte wiederholen?'],
-  ],
-} as const;
-
-const requests = [
-  (name: string) => `I am a beginner. Help me introduce myself in ${name}.`,
-  (name: string) => `Let’s practice ordering food in ${name}.`,
-  (name: string) => `I am intermediate. Practice a workplace conversation with me in ${name}.`,
-] as const;
-
-export function getLessons(language: PracticeLanguage) {
-  const name = getPracticeLanguage(language).name;
-  return spanishLessons.map((lesson, index) => ({
-    id: lesson.id,
-    title: lesson.title,
-    goal: lesson.goal,
-    request: requests[index](name),
-    phrases: lesson.phrases.map((phrase, phraseIndex) => ({
-      expression: language === 'es' ? phrase.spanish : additionalPhrases[language][index][phraseIndex],
-      english: phrase.english,
-    })),
-  }));
+/** One lesson: shared English outline, its place in the curriculum and the selected language's content. */
+export interface Lesson extends LessonOutline, LessonContent {
+  level: { id: LevelId; title: string; alignment: string };
+  unit: { id: string; title: string };
+  /** Neighbors in curriculum order, for one-line context and "next lesson" suggestions. */
+  previous: LessonOutline | null;
+  next: LessonOutline | null;
 }
 
-export function getLessonContext(language: PracticeLanguage = DEFAULT_PRACTICE_LANGUAGE): string {
-  if (language === 'es') return getSpanishLessonContext();
-  return getLessons(language).map(lesson => [
-    `## ${lesson.title}`,
-    `Practice goal: ${lesson.goal}`,
-    ...lesson.phrases.map(phrase => `${phrase.expression} | Meaning: ${phrase.english}`),
-  ].join('\n')).join('\n\n');
+function outlines(level: LevelId) {
+  const found = LEVELS.find(({ id }) => id === level)!;
+  return found.units.flatMap((unit) =>
+    unit.lessons.map((outline) => ({ level: found, unit, outline: outline as LessonOutline })),
+  );
+}
+
+export function getLesson({ language, level, lessonId }: LessonSelection): Lesson {
+  const all = outlines(level);
+  const index = all.findIndex(({ outline }) => outline.id === lessonId);
+  const { level: foundLevel, unit, outline } = all[index];
+  return {
+    ...outline,
+    ...getPracticeLanguage(language).lessons[lessonId],
+    level: { id: foundLevel.id, title: foundLevel.title, alignment: foundLevel.alignment },
+    unit: { id: unit.id, title: unit.title },
+    previous: all[index - 1]?.outline ?? null,
+    next: all[index + 1]?.outline ?? null,
+  };
+}
+
+/** Units and lesson outlines of a level, for the on-screen lesson picker. */
+export function getUnits(level: LevelId) {
+  return LEVELS.find(({ id }) => id === level)!.units;
+}
+
+/**
+ * The selected lesson's six expressions in native script, for the experimental
+ * input-transcription biasing (NEXT_GEMINI_CUSTOM_VOCABULARY=on). A name card
+ * contributes its frame without the placeholder name, so the learner's own name
+ * is not pulled toward it.
+ */
+export function transcriptionVocabulary(selection: LessonSelection): string[] {
+  return getLesson(selection).vocabulary
+    .map(({ text, nameSlot }) => (nameSlot ? text.replace(nameSlot.text, ' ') : text).replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+
+// Native script only: romanized readings are for the screen and the matcher.
+// A native audio model that sees "Γεια σας (Geia sas)" may voice the
+// transliteration or anglicise the phrase, so readings never reach the prompt.
+function line({ text, english }: Pick<Term, 'text' | 'english'>): string {
+  return `${text} | Meaning: ${english}`;
+}
+
+/**
+ * Prompt material for the selected lesson only, plus one line each for the
+ * previous and next lesson. The rest of the curriculum is never sent, and
+ * neither are romanized readings.
+ */
+export function getLessonContext(selection: LessonSelection): string {
+  const lesson = getLesson(selection);
+  return [
+    `## Current lesson: ${lesson.title}`,
+    `Level: ${lesson.level.title}. Unit: ${lesson.unit.title}.`,
+    `Objectives: ${lesson.objectives.join(' ')}`,
+    `Setting: ${lesson.setting}`,
+    `Learner tasks: ${lesson.prompts.join(' ')}`,
+    '### Target vocabulary and phrases',
+    ...lesson.vocabulary.map(line),
+    '### Grammar or usage point',
+    `${lesson.grammar.point}: ${lesson.grammar.explanation} Example: ${line(lesson.grammar.example)}`,
+    '### Model dialogue (an example to adapt, not a script to read aloud)',
+    ...lesson.dialogue.map((entry) => `${entry.speaker === 'coach' ? 'Coach' : 'Learner'}: ${line(entry)}`),
+    '### Common-error fixtures (teaching examples ONLY, never actual learner responses)',
+    ...lesson.errors.map((error) => `${error.learner} → ${error.corrected}. ${error.explanation}`),
+    `Previous lesson: ${lesson.previous ? lesson.previous.title : 'none; this is the first lesson'}.`,
+    `Next lesson: ${lesson.next ? lesson.next.title : 'none; this is the last lesson of the level'}.`,
+  ].join('\n');
 }

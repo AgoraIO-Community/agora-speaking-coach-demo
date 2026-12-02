@@ -7,6 +7,7 @@ import { NextRequest } from 'next/server';
 import type { InspectionMessage } from '../lib/inspection';
 import { getLesson, lessonKey, type LessonSelection } from '../lib/lessons';
 import { getScenarioPrompt, parseReviewTerms, PROGRESS_TOOL_NAME } from '../lib/agent-config';
+import { systemPromptText } from '../lib/llm-providers';
 import { BADGES, BADGE_IDS, awardBadges } from '../lib/badges';
 import { getSessionGame, getShareCard, mergeHistory, type GameSegment } from '../lib/game';
 import { EMPTY_HISTORY, mergeHistories, parseHistory, practiceWeek, reviewTermsFor, type LocalHistory } from '../lib/history';
@@ -330,24 +331,29 @@ async function main() {
     process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
     process.env.NEXT_AGORA_APP_CERTIFICATE = 'fedcba9876543210fedcba9876543210';
     process.env.NEXT_GEMINI_API_KEY = 'synthetic-gemini-key';
-    delete process.env.NEXT_COACH_TOOLS; delete process.env.NEXT_PUBLIC_BASE_URL; delete process.env.NEXT_TOOL_TOKEN_SECRET;
+    // The speak tool always needs the public URL; the progress tool additionally needs NEXT_COACH_TOOLS=1.
+    process.env.NEXT_PUBLIC_BASE_URL = 'https://coach.example.ngrok.app';
+    delete process.env.NEXT_COACH_TOOLS; delete process.env.NEXT_TOOL_TOKEN_SECRET;
     const { POST: invite } = await import('../app/api/invite-agent/route');
     const start = async (body: Record<string, unknown>) => {
       const response = await invite(new NextRequest('http://localhost/api/invite-agent', { method: 'POST', body: JSON.stringify({ requester_id: '42', channel_name: 'tool-chan', practice_language: 'es', level: 'beginner', lesson_id: 'greetings', ...body }) }));
       const agent = captured as unknown as Agent;
       return { status: response.status, json: await response.json() as Record<string, unknown>, agent };
     };
-    const serialized = (agent: Agent) => JSON.parse(JSON.stringify({ advanced: agent.advancedFeatures, mllm: agent.mllm })) as { advanced: { enable_tools: boolean }; mllm: { tools?: unknown[]; params: { instructions: string } } };
+    type ToolShape = ReturnType<typeof buildProgressTool>;
+    const serialized = (agent: Agent) => JSON.parse(JSON.stringify({ advanced: agent.advancedFeatures, llm: agent.llm })) as { advanced: { enable_tools: boolean }; llm: { tools?: ToolShape[]; system_messages: Record<string, unknown>[] } };
+    const toolNames = (shape: ReturnType<typeof serialized>) => (shape.llm.tools ?? []).map((entry) => entry.function.name);
+    const progressToolOf = (shape: ReturnType<typeof serialized>) => shape.llm.tools!.find((entry) => entry.function.name === PROGRESS_TOOL_NAME)!;
     const off = await start({});
     const offShape = serialized(off.agent);
     assert.equal(off.status, 200);
-    assert.equal(offShape.advanced.enable_tools, false, 'tool mode off: enable_tools false');
-    assert.equal(offShape.mllm.tools, undefined, 'tool mode off: no tools');
-    assert.equal(offShape.mllm.params.instructions, getScenarioPrompt(es), 'tool mode off: prompt unchanged');
+    assert.equal(offShape.advanced.enable_tools, true, 'enable_tools is on for the speak tool');
+    assert.deepEqual(toolNames(offShape), ['speak'], 'progress tool off: only the speak tool');
+    assert.equal(systemPromptText(offShape.llm.system_messages), getScenarioPrompt(es), 'progress tool off: prompt unchanged');
     assert.equal(off.json.progress_token, undefined);
     // review_terms
     const reviewed = await start({ review_terms: [2, 0] });
-    assert.equal(serialized(reviewed.agent).mllm.params.instructions, getScenarioPrompt(es, 'practice', { reviewTerms: [0, 2] }));
+    assert.equal(systemPromptText(serialized(reviewed.agent).llm.system_messages), getScenarioPrompt(es, 'practice', { reviewTerms: [0, 2] }));
     for (const bad of [[7], 'x', [0, 0.5], [1, 2, 3, 4, 5, 0, 1]]) {
       const rejected = await start({ review_terms: bad });
       assert.equal(rejected.status, 400, `review_terms ${JSON.stringify(bad)}`);
@@ -359,17 +365,15 @@ async function main() {
     const on = await start({});
     const onShape = serialized(on.agent);
     assert.equal(onShape.advanced.enable_tools, true);
-    assert.equal(onShape.mllm.tools?.length, 1);
-    const sentTool = onShape.mllm.tools![0] as ReturnType<typeof buildProgressTool>;
-    assert.equal(sentTool.function.name, PROGRESS_TOOL_NAME);
+    assert.deepEqual(toolNames(onShape), ['speak', PROGRESS_TOOL_NAME]);
+    const sentTool = progressToolOf(onShape);
     assert.equal(sentTool.server.url, 'https://coach.example.ngrok.app/api/session-progress?channel=tool-chan');
-    assert.equal(onShape.mllm.params.instructions, getScenarioPrompt(es, 'practice', { coachTool: true }));
+    assert.equal(systemPromptText(onShape.llm.system_messages), getScenarioPrompt(es, 'practice', { coachTool: true }));
     assert.ok(typeof on.json.progress_token === 'string' && typeof on.json.progress_expires_at === 'number');
     const toolToken = bearerOf(sentTool.server.headers!.Authorization);
     assert.notEqual(toolToken, on.json.progress_token, 'browser and tool tokens differ');
     const scene = serialized((await start({ mode: 'scene' })).agent);
-    assert.equal(scene.advanced.enable_tools, false, 'no tool in scene mode');
-    assert.equal(scene.mllm.tools, undefined);
+    assert.deepEqual(toolNames(scene), ['speak'], 'no progress tool in scene mode');
 
     // /api/session-progress with the real tokens.
     const progressRoute = await import('../app/api/session-progress/route');
@@ -378,7 +382,7 @@ async function main() {
     // A scene start does not register; restart practice so the channel is registered.
     const restarted = await start({});
     const browserToken = String(restarted.json.progress_token);
-    const liveToolToken = bearerOf((serialized(restarted.agent).mllm.tools![0] as ReturnType<typeof buildProgressTool>).server.headers!.Authorization);
+    const liveToolToken = bearerOf(progressToolOf(serialized(restarted.agent)).server.headers!.Authorization);
     assert.equal((await browserPut(`Bearer ${browserToken}`, { channel: 'tool-chan', tasks: [true, false, true], said: [0] })).status, 200);
     assert.equal((await browserPut(`Bearer ${liveToolToken}`, { channel: 'tool-chan', tasks: [true, true, true], said: [] })).status, 401, 'tool token cannot write');
     assert.equal((await browserPut(`Bearer ${browserToken}`, { channel: 'other', tasks: [true, true, true], said: [] })).status, 401, 'token bound to channel');

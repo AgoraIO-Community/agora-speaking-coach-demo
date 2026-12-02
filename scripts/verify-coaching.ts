@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { getScenarioPrompt } from '../lib/agent-config';
 import type { InspectionMessage } from '../lib/inspection';
+import { SPOKEN_TURN_ID_BASE, mergeSpokenLines } from '../lib/spoken-lines';
+import { getSessionGame } from '../lib/game';
 import { LESSON_IDS, PRACTICE_LANGUAGES, getLesson, type LessonSelection } from '../lib/lessons';
 import { createLearnerMatcher, expressionInTranscript, getLessonProgress, getSessionProgress } from '../lib/progress';
 import {
@@ -231,20 +233,26 @@ for (const pack of PRACTICE_LANGUAGES) {
     assert.equal(practice.split('Play the scene').length, 2, `${where}: one Play the scene mention`);
     assert.doesNotMatch(practice, /completed all three learner tasks, THEN celebrate|When the learner has completed all three/, `${where}: old three-task wrap-up gone`);
     // Existing rules stay.
-    // Speaking and listening: native pronunciation, phrases said on their own, no romanization, beginner input.
+    // Speaking and listening: target language only through the speak tool, native script, never in the English reply; beginner input.
     for (const prompt of [practice, scene]) {
       assert.match(prompt, new RegExp(`# Speaking and listening to ${pack.name}`), `${where}: speech block`);
-      assert.match(prompt, new RegExp(`like a native speaker of ${pack.name}|the way a native speaker of ${pack.name} says it`), `${where}: native pronunciation`);
-      assert.match(prompt, /never English sounds or an English accent/, `${where}: no English accent`);
-      assert.match(prompt, /Never pronounce a romanization or spell out a reading letter by letter/, `${where}: no romanization aloud`);
+      assert.match(prompt, /Your normal reply is read aloud by an English voice/, `${where}: reply is English speech`);
+      assert.match(prompt, new RegExp(`never put ${pack.name} words, ${pack.name} script or a romanization of ${pack.name} in it, not even a single word`), `${where}: no target words in the reply`);
+      assert.match(prompt, /Refer to an expression by its English meaning/, `${where}: refer by meaning`);
+      assert.match(prompt, new RegExp(`call the speak tool with "text" set to only the ${pack.name} words, in ${pack.name} script with normal punctuation, and "language" set to "${pack.id}"`), `${where}: speak call shape`);
+      assert.match(prompt, /Never send romanization, English words, quotes, labels or notes in "text"/, `${where}: no romanization in speak`);
       assert.match(prompt, /with an English accent, hesitations and pauses, and may mix in English/, `${where}: beginner input`);
       assert.match(prompt, /Interpret an unclear attempt in light of this lesson's .* expressions, not as English words/, `${where}: interpret in lesson context`);
       assert.match(prompt, /ask them to repeat it instead of guessing/, `${where}: repeat instead of guessing`);
       assert.doesNotMatch(prompt, /speak .* expressions normally|reading aid for the screen/i, `${where}: old reading-aid wording gone`);
     }
-    assert.match(practice, /Say each .* expression as its own complete phrase: finish the English sentence, pause briefly, say the whole .* phrase, pause, then continue in English\. Do not drop single .* words into the middle of an English sentence\./, `${where}: phrases on their own`);
-    assert.match(practice, /The first time you model an expression, say it a little slower than normal but still fluently/, `${where}: slower first model`);
-    assert.match(scene, new RegExp(`Speak ${pack.name} as a native speaker of ${pack.name} would`), `${where}: scene character is native`);
+    assert.match(practice, /put the English meaning and the instruction \("Listen and say it back"\) in your reply before the call, and write nothing that should come after the/, `${where}: target language comes last`);
+    assert.match(practice, /The first time you model an expression, send just that expression; to break a hard one into smaller pieces, send one piece per turn/, `${where}: one expression per call`);
+    assert.match(practice, /a brief English explanation in your reply, then the natural .* alternative through speak/, `${where}: correction through speak`);
+    assert.match(practice, /then your normal reply stays empty and each turn is one short .* line through speak/, `${where}: immersion through speak`);
+    assert.match(scene, new RegExp(`Your character speaks ${pack.name} as a native speaker of ${pack.name} would`), `${where}: scene character is native`);
+    assert.match(scene, /In the scene every line of your character is one speak call/, `${where}: scene lines through speak`);
+    assert.match(scene, /give one brief English hint in your normal reply .* then call speak with your character's next/, `${where}: hint in English, back in character through speak`);
     for (const rule of [/Patience:/, /Do not celebrate each word out loud/, /never state counts, stars, cards, points/, /Being understood is the signal/, /Do not score or assess pronunciation/, /Only celebrate things the learner actually said/]) assert.match(practice, rule, `${where}: keeps ${rule}`);
     // Scene: openings for all six, in character; step out once at the end.
     assert.match(scene, /natural opening, in character, for each of the six target expressions of this lesson, one at a time/, `${where}: scene openings`);
@@ -253,6 +261,50 @@ for (const pack of PRACTICE_LANGUAGES) {
     assert.match(scene, /The only exception: if the learner explicitly asks for help/, `${where}: hints only on request`);
     assert.doesNotMatch(scene, /\(the learner has performed the three tasks, or asks to stop\)/, `${where}: old scene ending gone`);
   }
+}
+
+// --- Speak-tool lines in the transcript (lib/spoken-lines.ts) ---
+{
+  const AGENT = 123456;
+  const USER = 4321;
+  const item = (turn_id: number, uid: number, text: string, createdAt: number) => ({ turn_id, uid, text, status: 1 as const, createdAt });
+  const greek = { language: 'el', level: 'beginner', lessonId: 'greetings' } as LessonSelection;
+  const [hello, morning] = getLesson(greek).vocabulary;
+  const rtm = [
+    item(1, AGENT, 'Here is the phrase for good morning. Listen and say it back.', 1000),
+    item(2, USER, 'Kalimera', 9000),
+  ];
+  const line = (seq: number, text: string, at: number, agentId = 'agent-a') => ({ seq, agentId, text, language: 'el', at });
+  // Not in the RTM transcript: inserted as a coach turn in time order, native script.
+  const merged = mergeSpokenLines(rtm, [line(1, morning.text, 2000)], AGENT, 'agent-a');
+  assert.deepEqual(merged.map(({ uid, text }) => [uid, text]), [[AGENT, rtm[0].text], [AGENT, morning.text], [USER, 'Kalimera']]);
+  assert.equal(merged[1].turn_id, SPOKEN_TURN_ID_BASE - 1, 'Synthetic turn ids never collide with real ones');
+  assert.equal(rtm.length, 2, 'Input list is not mutated');
+  // Already in the RTM transcript (Agora sent a transcript for the broadcast): not duplicated, punctuation-insensitive.
+  const withRtm = [...rtm, item(3, AGENT, `${morning.text}!`, 2500)];
+  assert.equal(mergeSpokenLines(withRtm, [line(1, morning.text, 2000)], AGENT, 'agent-a').length, 3, 'RTM transcript wins');
+  // The streaming coach turn also counts, so the line is not shown twice while it plays.
+  assert.equal(mergeSpokenLines(rtm, [line(1, morning.text, 2000)], AGENT, 'agent-a', { ...item(4, AGENT, morning.text, 2100), status: 0 as never }).length, 2);
+  // An older coach turn with the same phrase does not hide a new repetition.
+  const repeated = mergeSpokenLines([item(1, AGENT, morning.text, 1000), item(2, USER, 'Kalimera', 2000)], [line(2, morning.text, 60_000)], AGENT, 'agent-a');
+  assert.equal(repeated.length, 3, 'A repetition a minute later is a new coach turn');
+  // Other agents' lines (an earlier lesson on the same channel) and duplicate seqs are ignored; no agent → unchanged.
+  assert.equal(mergeSpokenLines(rtm, [line(1, morning.text, 2000, 'agent-old')], AGENT, 'agent-a').length, 2);
+  assert.equal(mergeSpokenLines(rtm, [line(1, morning.text, 2000), line(1, morning.text, 2000)], AGENT, 'agent-a').length, 3);
+  assert.equal(mergeSpokenLines(rtm, [line(1, morning.text, 2000)], AGENT, undefined).length, 2);
+  // Merged lines drive the card marks exactly like coach speech: "heard" for the coach, never "produced".
+  const asMessages = (list: typeof merged): InspectionMessage[] => list.map((entry) => ({ id: `${entry.uid}-${entry.turn_id}`, role: entry.uid === AGENT ? 'agent' : 'user', text: entry.text, createdAt: entry.createdAt }));
+  const progress = getLessonProgress({ selection: greek, messages: asMessages(merged) });
+  assert.equal(progress.cards[1].modeled, true, 'A speak line marks "Coach said it"');
+  assert.equal(progress.cards[1].produced, true, 'The learner\'s romanized attempt still counts as a close match');
+  assert.equal(progress.cards[0].modeled, false, `${hello.text} was not spoken`);
+  const before = getLessonProgress({ selection: greek, messages: asMessages(rtm) });
+  assert.equal(before.cards[1].modeled, false, 'Without the speak line the English reply alone does not mark the card');
+  // The game engine sees the same coach turn: tier "heard" before the learner tries, and stays monotonic.
+  const heardOnly = getSessionGame([{ selection: greek, mode: 'practice', messages: asMessages(merged.slice(0, 2)) }]);
+  assert.equal(heardOnly.lessons[0].cards[1].tier, 'heard');
+  const after = getSessionGame([{ selection: greek, mode: 'practice', messages: asMessages(merged) }]);
+  assert.ok(['said', 'own'].includes(after.lessons[0].cards[1].tier), 'Learner attempt moves the card up');
 }
 
 // --- Recap: input preparation and grounding ---

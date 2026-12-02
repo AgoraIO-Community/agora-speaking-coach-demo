@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { GeminiLive, GeminiLiveModels } from 'agora-agents';
+import { Anthropic, Gemini, GeminiTTSModels, OpenAI } from 'agora-agents';
 import { getScenarioConfig, getScenarioPrompt } from '../lib/agent-config';
 import { getScenarioTools } from '../lib/agent-tools';
 import { getScenarioPresentation } from '../lib/presentation';
 import { DEFAULT_SELECTION, PRACTICE_LANGUAGES, getLesson, getLessonContext, getPracticeLanguage, type LessonSelection } from '../lib/lessons';
-import { RUNTIME_PROFILE, resolveGeminiVoice } from '../lib/runtime-profile';
+import { DEFAULT_LLM_PROVIDER, LLM_PROVIDERS, LLM_PROVIDER_IDS, RUNTIME_PROFILE, recognitionLanguages, resolveTtsVoice } from '../lib/runtime-profile';
+import { resolveLlmSelection } from '../lib/llm-providers';
+import { buildSpeakTool, validateSpeakText } from '../lib/speak-tool';
 
 const config = getScenarioConfig();
 const presentation = getScenarioPresentation();
@@ -21,7 +23,7 @@ for (const rule of [
   /English-speaking learners/,
   /state the lesson objective/,
   /Model one target expression at a time/,
-  /ask the learner to say it or use it/,
+  /ask the learner to say it back or use it/,
   /three learner tasks are the spine of the lesson: work through them in order/,
   /Only when the learner has tried all six expressions, celebrate warmly out loud in English/,
   /press "Play the scene" on screen/,
@@ -82,7 +84,7 @@ for (const pack of PRACTICE_LANGUAGES) {
     ]) assert.match(scene, rule, `${pack.id}/${lessonId} scene`);
     assert.ok(scene.includes(`You play ${lesson.role}.`) && scene.includes(getLessonContext(selection)), `${pack.id}/${lessonId}: scene plays the lesson role with this lesson's material`);
     assert.doesNotMatch(scene, /Game master|Play the scene|celebrate each word/, 'Scene prompt has no practice game-master rules');
-    assert.ok(sceneConfig.greeting.startsWith("Let's play the scene! I'll play ") && sceneConfig.greeting.includes(lesson.role) && sceneConfig.greeting.endsWith(lesson.dialogue[0].text), 'Scene greeting sets the scene, names the role, then the first in-character line');
+    assert.ok(sceneConfig.greeting.startsWith("Let's play the scene! I'll play ") && sceneConfig.greeting.includes(lesson.role) && sceneConfig.greeting.endsWith(`Say hello in ${pack.name} when you're ready.`), 'Scene greeting sets the scene in English, names the role and invites the learner to start');
     assert.notEqual(scene, getScenarioPrompt(selection, 'practice'));
     assert.notEqual(sceneConfig.greeting, getScenarioConfig(selection).greeting);
     assert.equal(getScenarioPrompt(selection), getScenarioPrompt(selection, 'practice'), 'practice is the default mode');
@@ -92,41 +94,100 @@ assert.doesNotMatch(prompt, /beginner, intermediate or advanced|Phrasebook|topic
 assert.doesNotMatch(config.greeting, /beginner|intermediate|advanced/i);
 assert.ok(!fs.existsSync('lib/prompt-context.ts') || !/getConversationContext|CONVERSATION_RULES/.test(fs.readFileSync('lib/prompt-context.ts', 'utf8')), 'Unused business prompt context was trimmed');
 
-// Runtime profile matches the installed SDK; vendor serialization per language.
-assert.equal(RUNTIME_PROFILE.mllm.model, GeminiLiveModels.Live38, 'runtime-profile model must equal GeminiLiveModels.Live38');
+// Runtime profile matches the installed SDK.
+assert.equal(RUNTIME_PROFILE.tts.model, GeminiTTSModels.Flash38, 'runtime-profile TTS model must equal GeminiTTSModels.Flash38');
 assert.doesNotMatch(fs.readFileSync('lib/runtime-profile.ts', 'utf8'), /from 'agora-agents'/, 'Client components import runtime-profile; keep the server SDK out of it.');
+assert.doesNotMatch(fs.readFileSync('lib/spoken-lines.ts', 'utf8'), /from 'agora-agents'|node:/, 'The browser imports spoken-lines; keep server code out of it.');
 // Voice: pack voice first, then the shared default (blank pack voice falls back).
-assert.equal(RUNTIME_PROFILE.mllm.voice, 'Aoede', 'Default voice unchanged');
-assert.equal(resolveGeminiVoice(), 'Aoede');
-assert.equal(resolveGeminiVoice('Kore'), 'Kore');
-assert.equal(resolveGeminiVoice(' Kore '), 'Kore');
-assert.equal(resolveGeminiVoice('  '), 'Aoede');
-// language_codes: BCP-47 codes from Google's Live API language table (bare language, or pt-BR for Brazilian Portuguese).
-const DOCUMENTED_CODES: Record<string, string> = { es: 'es', fr: 'fr', de: 'de', pt: 'pt-BR', ja: 'ja', ko: 'ko', el: 'el', hi: 'hi' };
-for (const pack of PRACTICE_LANGUAGES) assert.equal(pack.geminiCode, DOCUMENTED_CODES[pack.id], `${pack.id}: geminiCode must be the documented Live API code`);
+assert.equal(RUNTIME_PROFILE.tts.voice, 'Aoede', 'Default voice unchanged');
+assert.equal(resolveTtsVoice(), 'Aoede');
+assert.equal(resolveTtsVoice('Kore'), 'Kore');
+assert.equal(resolveTtsVoice(' Kore '), 'Kore');
+assert.equal(resolveTtsVoice('  '), 'Aoede');
+assert.doesNotMatch(RUNTIME_PROFILE.tts.style, /accent|English|language/i, 'Google advises against style prompts for accent or language');
+// ARES: English plus the practice locale from Agora's real-time transcription table, never open detection.
+const ARES_LOCALES: Record<string, string> = { es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', ko: 'ko-KR', el: 'el-GR', hi: 'hi-IN' };
 for (const pack of PRACTICE_LANGUAGES) {
-  const selection = { ...DEFAULT_SELECTION, language: pack.id } as LessonSelection;
-  const mllm = new GeminiLive({
-    apiKey: 'synthetic-key',
-    model: RUNTIME_PROFILE.mllm.model,
-    voice: resolveGeminiVoice(getPracticeLanguage(pack.id).voice),
-    instructions: getScenarioPrompt(selection),
-    greetingMessage: getScenarioConfig(selection).greeting,
-    languageCodes: ['en', getPracticeLanguage(pack.id).geminiCode],
-    transcribeUser: true,
-    transcribeAgent: true,
-  }).toConfig();
-  assert.equal(mllm.vendor, 'gemini');
-  assert.deepEqual(mllm.params?.language_codes, ['en', pack.geminiCode]);
-  assert.equal(mllm.params?.voice, RUNTIME_PROFILE.mllm.voice);
-  assert.ok(String(mllm.params?.instructions).includes(`${pack.name} speaking coach`));
-  assert.ok(String(mllm.greeting_message).includes(pack.name));
+  assert.equal(pack.recognitionLocale, ARES_LOCALES[pack.id], `${pack.id}: recognitionLocale must be the documented ARES locale`);
+  assert.deepEqual(recognitionLanguages(pack.recognitionLocale), ['en-US', pack.recognitionLocale]);
+}
+// LLM provider registry: four providers, each with its SDK class, key name and model.
+assert.deepEqual(LLM_PROVIDER_IDS, ['gemini', 'openai', 'anthropic', 'xai']);
+assert.equal(DEFAULT_LLM_PROVIDER, 'gemini');
+const sdkClasses = { Gemini, OpenAI, Anthropic } as Record<string, unknown>;
+const KEY_NAMES = { gemini: 'NEXT_GEMINI_API_KEY', openai: 'NEXT_OPENAI_API_KEY', anthropic: 'NEXT_ANTHROPIC_API_KEY', xai: 'NEXT_XAI_API_KEY' } as const;
+for (const id of LLM_PROVIDER_IDS) {
+  const entry = LLM_PROVIDERS[id];
+  assert.equal(typeof sdkClasses[entry.sdkClass], 'function', `${id}: ${entry.sdkClass} is an agora-agents class`);
+  assert.equal(entry.envKey, KEY_NAMES[id]);
+  assert.ok(entry.model.trim(), `${id}: default model`);
+  assert.ok(!/NEXT_PUBLIC/.test(entry.envKey), `${id}: key is server-only`);
+}
+assert.equal(resolveLlmSelection({ NEXT_GEMINI_API_KEY: 'k' }).constructor, Object, 'gemini with the shared key resolves');
+assert.match(String(resolveLlmSelection({})), /Missing required environment variable: NEXT_GEMINI_API_KEY/);
+// Speak tool contract: every lesson expression, example and dialogue line fits and passes validation,
+// so the cap never blocks lesson content; romanized readings never pass for non-Latin packs.
+for (const pack of PRACTICE_LANGUAGES) {
+  for (const lessonId of ['greetings', 'where-you-live', 'ordering', 'asking-for-help'] as const) {
+    const lesson = getLesson({ language: pack.id, level: 'beginner', lessonId } as LessonSelection);
+    for (const term of [...lesson.vocabulary, ...lesson.dialogue, lesson.grammar.example]) {
+      const checked = validateSpeakText(pack, term.text, pack.id);
+      assert.ok(checked.ok, `${pack.id}/${lessonId}: "${term.text}" must pass the speak tool`);
+      if (getPracticeLanguage(pack.id).readingAid && term.reading) assert.equal(validateSpeakText(pack, term.reading, pack.id).ok, false, `${pack.id}: romanization "${term.reading}" is rejected`);
+    }
+    for (const fixture of lesson.errors) assert.ok(validateSpeakText(pack, fixture.corrected, pack.id).ok, `${pack.id}/${lessonId}: corrected form passes`);
+  }
+  assert.equal(validateSpeakText(pack, 'Hola', pack.id === 'es' ? 'fr' : 'es').ok, false, `${pack.id}: other language rejected`);
+}
+const elPack = getPracticeLanguage('el');
+assert.deepEqual(validateSpeakText(elPack, 'Με λένε Priya', 'el'), { ok: true, text: 'Με λένε Priya' }, 'Latin name inside Greek text passes');
+assert.equal(validateSpeakText(elPack, 'Καλη‮μέρα\n\n', 'el').ok && (validateSpeakText(elPack, 'Καλη‮μέρα\n\n', 'el') as { text: string }).text, 'Καλη μέρα', 'Bidi controls and newlines collapse');
+assert.equal(validateSpeakText(getPracticeLanguage('hi'), 'न'.repeat(170), 'hi').ok, false, 'Character cap');
+assert.equal(validateSpeakText(elPack, 'Γεια ' + '😀'.repeat(130), 'el').ok, false, 'Byte cap (Agora allows 512 bytes; 4-byte characters reach it under the character cap)');
+const speakTool = buildSpeakTool({ baseUrl: 'https://x.example', secret: 's' }, elPack, 'chan 1', 'tok');
+assert.equal(speakTool.function.name, 'speak');
+assert.deepEqual(speakTool.function.parameters, {
+  type: 'object',
+  properties: {
+    text: { type: 'string', description: 'Only the Greek text to say, in Greek script with normal punctuation. No English, no romanization, no quotes or labels.', maxLength: 160 },
+    language: { type: 'string', enum: ['el'], description: 'Language code of the text: always "el" (Greek).' },
+  },
+  required: ['text', 'language'],
+});
+assert.equal(speakTool.server.url, 'https://x.example/api/coach-speak?channel=chan%201&lang=el');
+assert.deepEqual(speakTool.server.headers, { Authorization: 'Bearer tok' });
+assert.ok(!Object.values(speakTool.server.headers!).some((value) => value.includes('{{')), 'No placeholders in headers');
+assert.ok(speakTool.server.timeout_ms! >= 1000 && speakTool.server.timeout_ms! <= 100000);
+// Prompt: the speak mechanics for every language and mode.
+for (const pack of PRACTICE_LANGUAGES) {
+  for (const mode of ['practice', 'scene'] as const) {
+    const selection = { ...DEFAULT_SELECTION, language: pack.id } as LessonSelection;
+    const text = getScenarioPrompt(selection, mode);
+    for (const rule of [
+      new RegExp(`Write it in English only: never put ${pack.name} words, ${pack.name} script or a romanization of ${pack.name} in it`),
+      new RegExp(`call the speak tool with "text" set to only the ${pack.name} words, in ${pack.name} script`),
+      new RegExp(`"language" set to "${pack.id}"`),
+      /Never send romanization, English words, quotes, labels or notes in "text"/,
+      new RegExp(`so the ${pack.name} always comes last in your turn`),
+      /Call speak at most once per turn/,
+      /When the tool result says it was queued, end your turn without adding words/,
+      new RegExp(`The speech recognizer only knows English and ${pack.name}`),
+      new RegExp(`${pack.name} text below is for the speak tool only, never for your reply`),
+    ]) assert.match(text, rule, `${pack.id}/${mode}`);
+    if (mode === 'scene') assert.match(text, /Every in-character line goes through the speak tool, one line per turn; your normal reply stays empty/);
+    else assert.match(text, /then call speak with the .* expression so the learner hears it last/);
+    // Greetings are spoken without the model: English only, no lesson expression.
+    const greeting = getScenarioConfig(selection, mode, 'Priya').greeting;
+    const lesson = getLesson(selection);
+    assert.ok(![...lesson.vocabulary, ...lesson.dialogue].some(({ text: phrase }) => greeting.includes(phrase)), `${pack.id}/${mode}: greeting carries no target-language text`);
+    if (getPracticeLanguage(pack.id).readingAid) assert.ok(!/(?![\p{Script=Latin}])\p{L}/u.test(greeting), `${pack.id}/${mode}: greeting has no ${pack.name} script`);
+  }
 }
 
 assert.equal(presentation.name, 'Multilingual Speaking Coach');
-assert.ok(presentation.builtWith.includes('Gemini Live'));
+assert.ok(presentation.builtWith.includes('Gemini TTS') && presentation.builtWith.includes('Agora ARES'));
 for (const { name } of PRACTICE_LANGUAGES) assert.ok(presentation.summary.includes(name), 'Summary lists ' + name);
 assert.match(presentation.boundaryShort, /No pronunciation scores/);
 for (const { path } of presentation.developer.extensionPoints) assert.ok(fs.existsSync(path), 'Extension point must exist: ' + path);
 assert.doesNotMatch(JSON.stringify([config, presentation]), /it-support|troubleshoot|printer|needs-human|Deepgram|MiniMax|translator/i);
-console.log(`Scenario config, coaching rules and Gemini Live serialization passed: ${config.id}`);
+console.log(`Scenario config, coaching rules, speak tool contract and provider registry passed: ${config.id}`);

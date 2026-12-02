@@ -33,7 +33,7 @@ const NON_LATIN = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
 
 for (const pack of PRACTICE_LANGUAGES as readonly LanguagePack[]) {
   const where = (detail: string) => `${pack.id}: ${detail}`;
-  for (const field of ['id', 'name', 'nativeName', 'geminiCode'] as const) assert.ok(nonEmpty(pack[field]), where('missing ' + field));
+  for (const field of ['id', 'name', 'nativeName', 'recognitionLocale'] as const) assert.ok(nonEmpty(pack[field]), where('missing ' + field));
   assert.ok(nonEmpty(pack.framework.name) && nonEmpty(pack.framework.note) && /^https:\/\//.test(pack.framework.url), where('framework citation needs name, note and https URL'));
   assert.deepEqual(Object.keys(pack.lessons).sort(), [...LESSON_IDS].sort(), where('must cover exactly the shared lesson IDs'));
   if (pack.readingAid) assert.ok(nonEmpty(pack.readingAid.name) && nonEmpty(pack.readingAid.convention), where('readingAid needs a name and a stated convention'));
@@ -139,7 +139,7 @@ for (const pack of PRACTICE_LANGUAGES as readonly LanguagePack[]) {
         if (reading.split(' ').length >= 2) assert.ok(!prompt.includes(reading), `${pack.id}/${lessonId}/${mode}: reading "${reading}" leaked into the prompt`);
       }
       assert.doesNotMatch(prompt, /reading aid for the screen|in parentheses in the lesson material/);
-      assert.match(prompt, /Never pronounce a romanization/, `${pack.id}/${lessonId}/${mode}: the coach never voices romanization`);
+      assert.match(prompt, /Never send romanization, English words, quotes, labels or notes in "text"/, `${pack.id}/${lessonId}/${mode}: the coach never voices romanization`);
       if (mode === 'practice') {
         const greeting = getScenarioConfig(selection).greeting;
         assert.ok(greeting.includes(pack.name) && greeting.includes(lesson.title) && !/beginner, intermediate or advanced/i.test(greeting), 'Greeting names language and lesson without asking for a level');

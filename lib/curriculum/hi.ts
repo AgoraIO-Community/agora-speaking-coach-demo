@@ -5,7 +5,7 @@ export const hi = {
   id: 'hi',
   name: 'Hindi',
   nativeName: 'हिन्दी',
-  geminiCode: 'hi',
+  recognitionLocale: 'hi-IN',
   readingAid: {
     name: 'IAST-based romanization (Hindi pronunciation)',
     convention:

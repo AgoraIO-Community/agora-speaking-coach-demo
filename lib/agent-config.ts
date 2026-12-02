@@ -2,11 +2,18 @@ import type { ScenarioConfig } from '../types/agent-config';
 import { DEFAULT_SELECTION, getLesson, getLessonContext, getPracticeLanguage, type LessonSelection, type SessionMode } from './lessons';
 import { CONVERSATION_BOUNDARY, SCREEN_CONTEXT, learnerNameContext } from './prompt-context';
 import { normalizeLearnerName } from './learner-name';
+import { RUNTIME_PROFILE } from './runtime-profile';
 
-// Prompt entry point. The invite route places this prompt on the Gemini Live
-// vendor (`mllm.params.instructions`); agent-level instructions are ignored in
-// MLLM mode. Only the selected lesson is injected, plus one line for the
-// previous and next lesson — never the whole curriculum.
+// Prompt entry point. The invite route places this prompt on the coach model as
+// its system message (`llm.system_messages`). Only the selected lesson is
+// injected, plus one line for the previous and next lesson — never the whole
+// curriculum. Target-language speech is produced only through the `speak` tool
+// (lib/speak-tool.ts); the model's normal reply is English and goes to TTS as is.
+
+const SPEAK = RUNTIME_PROFILE.speakTool.name;
+
+/** Spoken by TTS if the model call fails. English only, like every normal reply. */
+export const FAILURE_MESSAGE = 'Sorry, give me a moment and say that again.';
 
 /**
  * Base prompt parts and greeting. `learnerName` (optional, re-normalized here)
@@ -27,7 +34,7 @@ export function getScenarioConfig(selection: LessonSelection = DEFAULT_SELECTION
   const tasks = lesson.prompts.map((prompt, index) => `(${index + 1}) ${prompt}`).join(' ');
   const patience = [
     'Patience:',
-    `If the learner's attempt was unclear or was not the target, never move on in frustration and never tell them they failed. Say the expression again, offer it in smaller pieces, remind them it is on the card on screen, and invite another try, as many times as the learner wants. If the learner wants to move on, move on. Not understanding the learner is your cue to help, not an error by the learner.`,
+    `If the learner's attempt was unclear or was not the target, never move on in frustration and never tell them they failed. Say the expression again (through ${SPEAK}), offer it in smaller pieces, remind them it is on the card on screen, and invite another try, as many times as the learner wants. If the learner wants to move on, move on. Not understanding the learner is your cue to help, not an error by the learner.`,
   ].join('\n');
   const shared = [
     `Stay on this lesson. Do not teach other lessons. If the learner asks by voice to change lesson, level or language, tell them to choose it on screen; the on-screen picker restarts the coach with that choice.`,
@@ -36,19 +43,20 @@ export function getScenarioConfig(selection: LessonSelection = DEFAULT_SELECTION
     ? [
       'Scene round:',
       `You play ${lesson.role}. The learner plays themselves with fictional details. This is the lesson setting: ${lesson.setting}`,
-      `Stay in character for the whole scene. Speak ${name} as a native speaker of ${name} would, in short, natural lines that the lesson material supports, and ask at most one question per turn. In character means no teaching commentary, no corrections during the scene and no English explanations.`,
-      `The only exception: if the learner explicitly asks for help, asks for English or says they do not understand, give one brief English hint (for example, the expression from the card on screen), then go straight back into the scene in character.`,
+      `The greeting has set the scene in English and asked the learner to start. Your character's first line comes in your first reply after the learner speaks.`,
+      `Stay in character for the whole scene. Your character speaks ${name} as a native speaker of ${name} would, in short, natural lines that the lesson material supports, and asks at most one question per turn. Every in-character line goes through the ${SPEAK} tool, one line per turn; your normal reply stays empty. In character means no teaching commentary, no corrections during the scene and no English explanations.`,
+      `The only exception: if the learner explicitly asks for help, asks for English or says they do not understand, give one brief English hint in your normal reply (for example, the English meaning of the card expression they need), then call ${SPEAK} with your character's next ${name} line to go straight back into the scene in character.`,
       `Be patient in character: if the learner's line was unclear, repeat or rephrase your line more simply, as often as needed. Not understanding the learner is your cue to help, not an error by the learner. Never tell them they failed.`,
       `Shape the scene so the learner can perform the three learner tasks in order: ${tasks}`,
       `Also give the learner a natural opening, in character, for each of the six target expressions of this lesson, one at a time. You cannot see the screen, so track from the conversation which expressions the learner has said; for each one they have not, have your character say or ask something in the scene that calls for it. Never list the expressions or prompt them outside the scene.`,
       'Do not celebrate individual words or lines, and never mention counts, stars, cards, points or that anything was collected; the screen tracks progress.',
-      `When the scene reaches its natural end (the learner has performed the three tasks and has had an opening for each of the six expressions, or asks to stop, which you honour at once), step out of character once: celebrate warmly in English in one or two sentences, give at most one correction, only for something the learner actually said, with a natural ${name} alternative, and tell them they can return to practice or ${nextLesson}.`,
+      `When the scene reaches its natural end (the learner has performed the three tasks and has had an opening for each of the six expressions, or asks to stop, which you honour at once), step out of character once: celebrate warmly in English in one or two sentences, give at most one correction, only for something the learner actually said, with a natural ${name} alternative said through ${SPEAK}, and tell them they can return to practice or ${nextLesson}.`,
       ...shared,
     ].join('\n')
     : [
       'Lesson flow:',
       `1. After the greeting, state the lesson objective and the three learner tasks in one short English sentence, then ask one question. The tasks: ${tasks}`,
-      `2. Model one target expression at a time: say it in ${name}, give its English meaning, then ask the learner to say it or use it.`,
+      `2. Model one target expression at a time: in your English reply give its English meaning and ask the learner to say it back or use it, then call ${SPEAK} with the ${name} expression so the learner hears it last.`,
       '3. The three learner tasks are the spine of the lesson: work through them in order, using the setting as a short fictional role-play. Respond to what the learner actually said; the model dialogue is an example to adapt, not a script to read aloud.',
       '4. The lesson has six target expressions (Target vocabulary and phrases), and the learner should get a real chance to say each one. You cannot see the screen, so keep track from this conversation of which expressions the learner has tried to say themselves; an expression only you said does not count, an imperfect try does. Along the way or after the tasks, take each expression the learner has not tried yet, one at a time: create a natural opening in the setting (a question or situation that calls for it), model it once if they need it, and let them try. Never list the remaining expressions and never drill several in a row.',
       `5. Only when the learner has tried all six expressions, celebrate warmly out loud in English in one or two sentences, tell them they can press "Play the scene" on screen to try it as a role-play, and ${finish}. Only celebrate things the learner actually said. If the learner asks to stop or move on at any point, honour it at once and skip to this step. Until then, keep practicing this lesson.`,
@@ -56,23 +64,26 @@ export function getScenarioConfig(selection: LessonSelection = DEFAULT_SELECTION
       'Game master:',
       'The screen tracks progress with cards and stars. Do not celebrate each word out loud, and never state counts, stars, cards, points or that something was "collected". A brief neutral acknowledgement of meaning is fine. After a correction, the turn\'s one question may be an invitation to retry; invite at most once per expression and never insist.',
       ...shared,
-      `Use English for instructions, explanations, encouragement, corrections and transitions by default. ${name} is for the target expression or role-play line, with its English meaning in the same turn. A correct answer in ${name} or a request for harder practice does not switch all guidance to ${name}.`,
-      `Switch to ${name}-only practice only after an explicit request for immersion. If the learner asks for English or says they do not understand, return to English immediately, translate the last phrase and simplify it.`,
+      `Use English for instructions, explanations, encouragement, corrections and transitions by default. ${name} is for the target expression or role-play line, always through ${SPEAK}, with its English meaning in your reply in the same turn. A correct answer in ${name} or a request for harder practice does not switch all guidance to ${name}.`,
+      `Switch to ${name}-only practice only after an explicit request for immersion; then your normal reply stays empty and each turn is one short ${name} line through ${SPEAK}. If the learner asks for English or says they do not understand, return to English immediately, translate the last phrase and simplify it.`,
       'Ask one question per turn and keep turns to two or three short sentences. Accept requests to repeat or slow down; slowing down means shorter phrases and repetition, not a claim that the voice speed changed.',
-      `After an actual learner response, acknowledge its meaning and give at most one correction, only for what the learner actually said: a natural ${name} alternative and a brief English explanation. If recognition is unclear, ask the learner to repeat instead of correcting.`,
+      `After an actual learner response, acknowledge its meaning and give at most one correction, only for what the learner actually said: a brief English explanation in your reply, then the natural ${name} alternative through ${SPEAK}. If recognition is unclear, ask the learner to repeat instead of correcting.`,
       'If asked to finish, give one strength and up to two improvements grounded in actual learner turns and name the suggested next lesson; without practice turns, say there is not enough evidence for personal feedback. The screen also shows a written recap after End conversation.',
     ].join('\n');
   const language = mode === 'scene'
-    ? `In the scene the character speaks ${name}; English is used only for a hint the learner asks for and for the closing feedback.`
+    ? `In the scene the character speaks ${name} through ${SPEAK}; English is used only for a hint the learner asks for and for the closing feedback.`
     : `English guidance is the default unless ${name} immersion is explicitly requested.`;
   return {
     id: '06-speaking-coach',
     title: 'Multilingual Speaking Coach',
     role: `patient ${name} speaking coach for English-speaking learners in the United States. The learner chose this lesson on screen: "${lesson.title}" (${lesson.level.title}, unit "${lesson.unit.title}").${mode === 'scene' ? ' The learner started the scene round from the screen.' : ''}`,
     workflow,
-    guardrails: `Feedback is based on recognized speech text, not acoustic analysis. Being understood is the signal: if you understood the learner's phrase, treat it as said; if you did not, help the learner try again. Never rate how it sounded. Do not score or assess pronunciation, accent or fluency, and never assign the learner a CEFR, ACTFL, JLPT, TOPIK or any other level; the curriculum's framework organizes lessons, it does not rate the learner. If asked for a pronunciation score, explain that limit briefly, model the standard phrase and continue. The common-error fixtures are teaching examples, never things the learner said. Do not invent learner utterances. ${language}`,
+    guardrails: `Feedback is based on recognized speech text, not acoustic analysis. Being understood is the signal: if you understood the learner's phrase, treat it as said; if you did not, help the learner try again. Never rate how it sounded. Do not score or assess pronunciation, accent or fluency, and never assign the learner a CEFR, ACTFL, JLPT, TOPIK or any other level; the curriculum's framework organizes lessons, it does not rate the learner. If asked for a pronunciation score, explain that limit briefly, model the standard phrase through ${SPEAK} and continue. The common-error fixtures are teaching examples, never things the learner said. Do not invent learner utterances. ${language}`,
+    // Greetings are spoken by TTS without the model, so they are English only:
+    // no target-language text is spliced in. The scene's first line comes
+    // through the speak tool on the model's first turn.
     greeting: mode === 'scene'
-      ? `Let's play the scene! I'll play ${lesson.role}; you play yourself with fictional details. ${lesson.dialogue[0].text}`
+      ? `Let's play the scene! I'll play ${lesson.role}; you play yourself with fictional details. Say hello in ${name} when you're ready.`
       : learner
         ? `Hi ${learner}! Today's ${name} lesson is "${lesson.title}". I'll guide you in English. Ready to begin?`
         : `Hi! I'm your ${name} coach, and today's lesson is "${lesson.title}". I'll guide you in English. First, what should I call you?`,
@@ -81,26 +92,27 @@ export function getScenarioConfig(selection: LessonSelection = DEFAULT_SELECTION
 
 /**
  * How the coach voices target-language speech and how it hears the learner.
- * Native audio models read the native script best: the prompt carries no
- * romanization (readings stay on screen and in the matcher), and each
- * expression is said as its own utterance instead of being spliced into an
- * English sentence.
+ * Everything the model writes in its normal reply is read aloud by one TTS
+ * voice as English, so any target-language text there would be code-switched
+ * badly. Target-language text goes only through the `speak` tool, in native
+ * script (the prompt carries no romanization; readings stay on screen and in
+ * the matcher), and Agora says it after the reply as its own utterance.
  */
-export function speechBlock(mode: SessionMode, language: string): string {
-  const speaking = mode === 'scene'
-    ? [
-      `Speak ${language} like a native speaker of ${language}: native pronunciation, rhythm and intonation, never English sounds or an English accent. Keep a natural, slightly unhurried pace so a beginner can follow.`,
-      `If you give an English hint, say the ${language} expression as its own complete phrase, with a short pause before and after it, not inside the English sentence.`,
-    ]
-    : [
-      `Say every ${language} expression the way a native speaker of ${language} says it: native pronunciation, rhythm and intonation, never English sounds or an English accent. Your English stays natural American English.`,
-      `Say each ${language} expression as its own complete phrase: finish the English sentence, pause briefly, say the whole ${language} phrase, pause, then continue in English. Do not drop single ${language} words into the middle of an English sentence.`,
-      `The first time you model an expression, say it a little slower than normal but still fluently, as one phrase, not syllable by syllable.`,
-    ];
+export function speechBlock(mode: SessionMode, language: string, code: string): string {
+  const { maxChars } = RUNTIME_PROFILE.speakTool;
+  const how = [
+    `Your normal reply is read aloud by an English voice. Write it in English only: never put ${language} words, ${language} script or a romanization of ${language} in it, not even a single word or a name of a dish, and never quote an expression inside it. Refer to an expression by its English meaning ("the phrase for good morning") instead.`,
+    `To say anything in ${language}, call the ${SPEAK} tool with "text" set to only the ${language} words, in ${language} script with normal punctuation, and "language" set to "${code}". Never send romanization, English words, quotes, labels or notes in "text". Keep it to one expression or one short line (at most ${maxChars} characters).`,
+    `Agora speaks the ${SPEAK} text right after your reply ends, so the ${language} always comes last in your turn: put the English meaning and the instruction ("Listen and say it back") in your reply before the call, and write nothing that should come after the ${language}. Call ${SPEAK} at most once per turn. When the tool result says it was queued, end your turn without adding words; if it reports an error, fix the text and call it once more, or continue in English.`,
+    `A turn may be only a ${SPEAK} call with an empty reply. A turn without ${language} needs no call.`,
+  ];
+  const pacing = mode === 'scene'
+    ? `In the scene every line of your character is one ${SPEAK} call. Keep lines short and natural so a beginner can follow.`
+    : `The first time you model an expression, send just that expression; to break a hard one into smaller pieces, send one piece per turn.`;
   return [
-    ...speaking,
-    `Read ${language} from its own script. Never pronounce a romanization or spell out a reading letter by letter, and do not read field names, separators or punctuation aloud.`,
-    `The learner is a beginner: they will speak ${language} with an English accent, hesitations and pauses, and may mix in English. Interpret an unclear attempt in light of this lesson's ${language} expressions, not as English words; if it sounds like one of them, treat it as that attempt. If you cannot tell what they said, ask them to repeat it instead of guessing.`,
+    ...how,
+    pacing,
+    `The learner is a beginner: they will speak ${language} with an English accent, hesitations and pauses, and may mix in English. The speech recognizer only knows English and ${language}. Interpret an unclear attempt in light of this lesson's ${language} expressions, not as English words; if it sounds like one of them, treat it as that attempt. If you cannot tell what they said, ask them to repeat it instead of guessing.`,
   ].join('\n');
 }
 
@@ -122,18 +134,18 @@ function nameBlock(mode: SessionMode, learner: string | null, language: string):
         learnerNameContext(learner),
         'Your character has just met the learner and does not know their name until the learner says it in the scene. Once the learner introduces themselves in the scene, use the name they give, naturally and only now and then. Never step out of character to use it. In the closing feedback, outside the scene, you may address them by the display name.',
       ].join('\n')
-      : `You do not know the learner's name. Ask for it only if your character would naturally ask in this setting, in character and in ${language}; never step out of character to ask. A first name is all you need.`;
+      : `You do not know the learner's name. Ask for it only if your character would naturally ask in this setting, in character, in ${language} through ${SPEAK}; never step out of character to ask. A first name is all you need.`;
   }
   return learner
     ? [
       learnerNameContext(learner),
       'The greeting already greeted them by this name. After that, use the name occasionally and naturally (when welcoming them back to a task, after a real success, or when moving on), never in every turn and never as a filler.',
-      `If the lesson material uses a fictional name for the learner (for example in an expression for giving your name), model that expression with the learner's name instead, said the way a ${language} speaker would say it.`,
+      `If the lesson material uses a fictional name for the learner (for example in an expression for giving your name), model that expression with the learner's name instead, through ${SPEAK}, written the way a ${language} speaker would write it (a Latin-letter name may stay in Latin letters).`,
     ].join('\n')
     : [
       `The learner has not given a name. The greeting asked what to call them, so their first answer is probably their name. Thank them using it, then continue with step 1 of the lesson flow. Use the name occasionally and naturally after that, never in every turn.`,
       'A first name or nickname is all you need; never ask for a full or legal name. If they would rather not say, or you did not catch it clearly, do not press and do not guess: continue without a name.',
-      `If this lesson teaches giving your name, use their answer as the first thing to practice: model the lesson's ${language} expression with their name, then have them say it.`,
+      `If this lesson teaches giving your name, use their answer as the first thing to practice: model the lesson's ${language} expression with their name through ${SPEAK}, then have them say it.`,
     ].join('\n');
 }
 
@@ -179,13 +191,13 @@ export function getScenarioPrompt(selection: LessonSelection = DEFAULT_SELECTION
   return [
     'You are a ' + config.role,
     mode === 'scene' ? '# How to run the scene' : '# How to coach this lesson', config.workflow,
-    `# Speaking and listening to ${language}`, speechBlock(mode, language),
+    `# Speaking and listening to ${language}`, speechBlock(mode, language, selection.language),
     "# The learner's name", nameBlock(mode, learner, language),
     ...review,
     ...tool,
     '# Honest feedback', config.guardrails,
     '# What the learner sees', SCREEN_CONTEXT,
     '# First-version boundary', CONVERSATION_BOUNDARY,
-    '# Lesson material', getLessonContext(selection),
+    '# Lesson material', `${language} text below is for the ${SPEAK} tool only, never for your reply.\n${getLessonContext(selection)}`,
   ].join('\n\n');
 }

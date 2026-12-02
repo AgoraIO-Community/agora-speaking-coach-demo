@@ -5,7 +5,7 @@ export const pt = {
   id: 'pt',
   name: 'Brazilian Portuguese',
   nativeName: 'Português do Brasil',
-  geminiCode: 'pt-BR',
+  recognitionLocale: 'pt-BR',
   framework: {
     name: 'CEFR A1 / ACTFL Novice',
     url: 'https://www.coe.int/en/web/common-european-framework-reference-languages',

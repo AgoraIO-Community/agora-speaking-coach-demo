@@ -5,7 +5,7 @@ export const el = {
   id: 'el',
   name: 'Greek',
   nativeName: 'Ελληνικά',
-  geminiCode: 'el',
+  recognitionLocale: 'el-GR',
   readingAid: {
     name: 'ELOT 743 / ISO 843-style transcription, stress accents kept',
     convention:

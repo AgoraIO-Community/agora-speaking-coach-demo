@@ -35,10 +35,21 @@ for (const key of ['NEXT_PUBLIC_AGORA_APP_ID', 'NEXT_AGORA_APP_CERTIFICATE']) {
   }
 }
 
-// Mocked checks run without a provider key, so a missing Gemini key is a warning,
-// not a failure. A live practice session and the written recap need it.
-if (!/^NEXT_GEMINI_API_KEY=.+$/m.test(envContents) && !process.env.NEXT_GEMINI_API_KEY) {
-  console.warn('Warning: NEXT_GEMINI_API_KEY is not set in .env.local. Mocked checks still run, but starting practice will fail until you add a Google AI Studio key for Gemini Live.');
+// Mocked checks run without provider keys, so missing session settings are
+// warnings, not failures. A live practice session needs them; values are never printed.
+const isSet = (key) => new RegExp(`^${key}=.+$`, 'm').test(envContents) || Boolean(process.env[key]);
+if (!isSet('NEXT_GEMINI_API_KEY')) {
+  console.warn('Warning: NEXT_GEMINI_API_KEY is not set in .env.local. Mocked checks still run, but starting practice will fail until you add a Google AI Studio key (Gemini TTS, default coach model, recap).');
+}
+if (!isSet('NEXT_PUBLIC_BASE_URL')) {
+  console.warn("Warning: NEXT_PUBLIC_BASE_URL is not set. Starting practice will fail until you set this app's public URL (for example an ngrok tunnel); Agora calls it for the speak tool.");
+}
+const providerKeys = { gemini: 'NEXT_GEMINI_API_KEY', openai: 'NEXT_OPENAI_API_KEY', anthropic: 'NEXT_ANTHROPIC_API_KEY', xai: 'NEXT_XAI_API_KEY' };
+const provider = (envContents.match(/^NEXT_LLM_PROVIDER=(.+)$/m)?.[1] ?? process.env.NEXT_LLM_PROVIDER ?? 'gemini').trim().toLowerCase();
+if (!providerKeys[provider]) {
+  console.warn(`Warning: NEXT_LLM_PROVIDER "${provider}" is not one of ${Object.keys(providerKeys).join(', ')}.`);
+} else if (!isSet(providerKeys[provider])) {
+  console.warn(`Warning: NEXT_LLM_PROVIDER is ${provider}, but ${providerKeys[provider]} is not set.`);
 }
 
 console.log('Doctor checks passed');

@@ -5,7 +5,7 @@ export const de = {
   id: 'de',
   name: 'German',
   nativeName: 'Deutsch',
-  geminiCode: 'de',
+  recognitionLocale: 'de-DE',
   framework: {
     name: 'CEFR A1 / ACTFL Novice',
     url: 'https://www.coe.int/en/web/common-european-framework-reference-languages',

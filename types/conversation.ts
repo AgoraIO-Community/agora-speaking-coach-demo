@@ -8,6 +8,8 @@ export interface AgoraTokenData {
   uid: string;
   channel: string;
   agentId?: string;
+  /** Token for GET /api/coach-speak (lines the coach said through the speak tool) on this channel. */
+  speechToken?: string;
   startedAt?: number;
 }
 
@@ -51,6 +53,8 @@ export interface AgentResponse {
   agent_id: string;
   create_ts: number;
   state: string;
+  /** Token for GET /api/coach-speak on this channel: the lines this agent said through the speak tool. */
+  speech_token?: string;
   /** Experimental coach tool mode only: token for PUT /api/session-progress on this channel. */
   progress_token?: string;
   progress_expires_at?: number;

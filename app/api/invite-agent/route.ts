@@ -1,17 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { AgoraClient, Agent, Area, GeminiLive } from 'agora-agents';
+import { AgoraClient, Agent, AresSTT, Area, GeminiTTS } from 'agora-agents';
 import { ConvoAITokenBuilder } from 'agora-token';
 import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { DEFAULT_AGENT_UID, TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
 import {
   DEFAULT_SELECTION, LESSON_IDS, LEVELS, PRACTICE_LANGUAGES,
-  SESSION_MODES, getPracticeLanguage, isLessonId, isLevelId, isPracticeLanguage, isSessionMode, transcriptionVocabulary, type LessonSelection,
+  SESSION_MODES, getPracticeLanguage, isLessonId, isLevelId, isPracticeLanguage, isSessionMode, recognitionKeywords, type LessonSelection,
 } from '@/lib/lessons';
-import { RUNTIME_PROFILE, resolveGeminiVoice } from '@/lib/runtime-profile';
-import { getScenarioConfig, getScenarioPrompt, parseReviewTerms } from '@/lib/agent-config';
+import { RUNTIME_PROFILE, recognitionLanguages, resolveTtsVoice } from '@/lib/runtime-profile';
+import { FAILURE_MESSAGE, getScenarioConfig, getScenarioPrompt, parseReviewTerms } from '@/lib/agent-config';
 import { normalizeLearnerName } from '@/lib/learner-name';
 import { SESSION_TOKEN_TTL_MS, buildProgressTool, getCoachToolsConfig, registerSession, signSessionToken } from '@/lib/coach-tools';
+import { buildSpeakTool, getSpeakToolConfig, registerSpeakAgent, signSpeakToken, signSpeechReadToken } from '@/lib/speak-tool';
+import { buildLlm, resolveLlmSelection } from '@/lib/llm-providers';
+import { withRecognitionLanguages } from '@/lib/recognition';
 
 // agentUid identifies the AI in the RTC channel and shares its default with the client.
 const agentUid = String(DEFAULT_AGENT_UID);
@@ -20,37 +23,6 @@ function requireEnv(name: string, hint = ''): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing required environment variable: ${name}${hint}`);
   return value;
-}
-
-/**
- * `params.language_codes` (English plus the practice language) is sent by
- * default. NEXT_GEMINI_LANGUAGE_CODES=off omits it, for debugging only.
- */
-function geminiLanguageCodesEnabled(): boolean {
-  return process.env.NEXT_GEMINI_LANGUAGE_CODES !== 'off';
-}
-
-/** Experimental input-transcription biasing, sent only when NEXT_GEMINI_CUSTOM_VOCABULARY=on. */
-function geminiCustomVocabularyEnabled(): boolean {
-  return process.env.NEXT_GEMINI_CUSTOM_VOCABULARY === 'on';
-}
-
-/**
- * Opt-in custom Gemini Live turn detection (NEXT_GEMINI_TURN_DETECTION=custom):
- * low start-of-speech and high end-of-speech sensitivity with 500 ms silence,
- * so a learner's turn closes promptly. Otherwise undefined: Gemini's default VAD.
- */
-function geminiTurnDetection() {
-  if (process.env.NEXT_GEMINI_TURN_DETECTION !== 'custom') return undefined;
-  return {
-    mode: 'server_vad' as const,
-    server_vad_config: {
-      prefix_padding_ms: 300,
-      silence_duration_ms: 500,
-      start_of_speech_sensitivity: 'START_SENSITIVITY_LOW' as const,
-      end_of_speech_sensitivity: 'END_SENSITIVITY_HIGH' as const,
-    },
-  };
 }
 
 /**
@@ -94,14 +66,22 @@ export async function POST(request: NextRequest) {
     // treated as absent (never a 400) and the value is never logged.
     const learnerName = normalizeLearnerName(body.learner_name);
 
-    // Validate required env vars on first request so misconfiguration surfaces
-    // with a clear error message rather than a silent failure. Values are never logged.
+    // Validate required configuration on every start so a missing value surfaces
+    // as a clear error naming the variable. Values are never logged.
     const appId = requireEnv('NEXT_PUBLIC_AGORA_APP_ID');
     const appCertificate = requireEnv('NEXT_AGORA_APP_CERTIFICATE');
-    const geminiApiKey = requireEnv('NEXT_GEMINI_API_KEY', ' (Google AI Studio API key used by Gemini Live)');
+    // Gemini TTS speaks every session; the same key serves the Gemini LLM and the recap.
+    const geminiApiKey = requireEnv('NEXT_GEMINI_API_KEY', ' (Google AI Studio API key used by Gemini TTS, the default Gemini coach model and the recap)');
+    // The coach model: NEXT_LLM_PROVIDER (default gemini) and that provider's key.
+    const llmSelection = resolveLlmSelection();
+    if (typeof llmSelection === 'string') throw new Error(llmSelection);
+    // The speak tool is how target-language speech is produced, so it is required.
+    const speakConfig = getSpeakToolConfig();
+    if (typeof speakConfig === 'string') throw new Error(speakConfig);
 
     // --- 2. Build and start the agent ---
 
+    const pack = getPracticeLanguage(selection.language);
     // The explicit builder avoids the SDK 2.14 / agora-token 2.0.7
     // positional-argument mismatch that otherwise creates a one-second token.
     const token = ConvoAITokenBuilder.buildToken(
@@ -115,24 +95,28 @@ export async function POST(request: NextRequest) {
       appId,
       appCertificate,
       authToken: token,
+      // Hard language limit for recognition: ARES hears only English plus the
+      // practice language ("en-US,el-GR"); see lib/recognition.ts.
+      fetch: withRecognitionLanguages(recognitionLanguages(pack.recognitionLocale)),
     });
 
-    // Pipeline: speech-to-speech MLLM. Gemini Live hears the learner's audio and
-    // speaks the coach's reply directly; there is no separate STT, LLM or TTS stage.
-    // Instructions and greeting go on the vendor: agent-level instructions are
-    // ignored in MLLM mode. Browser transcripts are Gemini's own transcriptions.
+    // Pipeline: Agora ARES STT → coach model → Gemini TTS, plus the speak tool.
+    // English coaching is the model's normal reply. Target-language text goes
+    // through `speak` → /api/coach-speak → Agora's speak endpoint, so it reaches
+    // TTS as its own request in that language.
     const scenario = getScenarioConfig(selection, mode, learnerName);
-    const pack = getPracticeLanguage(selection.language);
-    // EXPERIMENTAL, UNVERIFIED: optional read-only progress tool (practice only).
-    // Off by default; then the request is serialized exactly as without it.
-    const tools = mode === 'practice' ? getCoachToolsConfig() : null;
     const toolExpiresAt = Date.now() + SESSION_TOKEN_TTL_MS;
-    if (tools) registerSession(channel_name, selection, toolExpiresAt);
+    const speakTool = buildSpeakTool(speakConfig, pack, channel_name, signSpeakToken(speakConfig.secret, channel_name, pack.id, toolExpiresAt));
+    // EXPERIMENTAL, UNVERIFIED: optional read-only progress tool (practice only).
+    const progress = mode === 'practice' ? getCoachToolsConfig() : null;
+    if (progress) registerSession(channel_name, selection, toolExpiresAt);
+    const tools = [speakTool, ...(progress ? [buildProgressTool(progress, channel_name, signSessionToken(progress.secret, 'tool', channel_name, toolExpiresAt))] : [])];
+
     const agent = new Agent({
       client,
       // RTM is required for transcript events in the browser client.
-      // No business tools. enable_tools is true only for the experimental progress tool.
-      advancedFeatures: { enable_rtm: true, enable_tools: Boolean(tools) },
+      // enable_tools lets Agora execute the inline REST tools in llm.tools.
+      advancedFeatures: { enable_rtm: true, enable_tools: true },
       // Required for browser RTM events:
       // - data_channel: 'rtm' enables RTM delivery path for state/metrics/errors
       // - enable_error_message emits AGENT_ERROR payloads
@@ -144,38 +128,39 @@ export async function POST(request: NextRequest) {
         enable_error_message: true,
         enable_metrics: true,
       },
-      // No top-level turnDetection: its start/end-of-speech config belongs to the
-      // cascading ASR pipeline. Turn detection is set on the MLLM vendor below.
-    }).withMllm(
-      new GeminiLive({
+      // VAD turn detection. With more than one ARES language Agora uses VAD for
+      // end of speech (semantic end-of-speech is English/Chinese only).
+      turnDetection: {
+        config: {
+          start_of_speech: {
+            mode: 'vad',
+            vad_config: {
+              interrupt_duration_ms: RUNTIME_PROFILE.turnDetection.interruptDurationMs,
+              prefix_padding_ms: RUNTIME_PROFILE.turnDetection.prefixPaddingMs,
+            },
+          },
+          end_of_speech: {
+            mode: 'vad',
+            vad_config: { silence_duration_ms: RUNTIME_PROFILE.turnDetection.silenceDurationMs },
+          },
+        },
+      },
+    })
+      // Agora-managed ARES; the lesson's six expressions are recognition keywords.
+      .withStt(new AresSTT({ keywords: recognitionKeywords(selection) }))
+      .withLlm(buildLlm(llmSelection, {
+        systemPrompt: getScenarioPrompt(selection, mode, { reviewTerms, coachTool: Boolean(progress), learnerName }),
+        greeting: scenario.greeting,
+        failureMessage: FAILURE_MESSAGE,
+        tools,
+      }))
+      // One voice for the session; Gemini TTS detects each request's language.
+      .withTts(new GeminiTTS({
         apiKey: geminiApiKey,
-        model: process.env.NEXT_GEMINI_LIVE_MODEL || RUNTIME_PROFILE.mllm.model,
-        // Optional per-pack voice, else the shared default.
-        voice: resolveGeminiVoice(pack.voice),
-        instructions: getScenarioPrompt(selection, mode, { reviewTerms, coachTool: Boolean(tools), learnerName }),
-        ...(tools && { tools: [buildProgressTool(tools, channel_name, signSessionToken(tools.secret, 'tool', channel_name, toolExpiresAt))] }),
-        greetingMessage: scenario.greeting,
-        // Hard language hints, on by default: English (instruction language) plus
-        // the practice language as a BCP-47 code from Google's Live API language
-        // table (pt is pt-BR). The SDK sends params.language_codes for 3.8 models
-        // only. NEXT_GEMINI_LANGUAGE_CODES=off omits it (debugging escape hatch).
-        ...(geminiLanguageCodesEnabled() && { languageCodes: ['en', pack.geminiCode] }),
-        // EXPERIMENTAL, opt-in (NEXT_GEMINI_CUSTOM_VOCABULARY=on): bias input
-        // transcription toward this lesson's six expressions. Google documents
-        // input_audio_transcription.custom_vocabulary for gemini-3.8-live; Agora
-        // does not document passing it through, so it is off by default.
-        ...(geminiCustomVocabularyEnabled() && { additionalParams: { input_audio_transcription: { custom_vocabulary: transcriptionVocabulary(selection) } } }),
-        transcribeUser: true,
-        transcribeAgent: true,
-        inputModalities: ['audio'],
-        outputModalities: ['audio'],
-        // Turn detection: Gemini's default server VAD (no turn_detection block).
-        // A custom block that never closed the learner's turn left the coach
-        // silent after its greeting. NEXT_GEMINI_TURN_DETECTION=custom opts in
-        // to a tuned server_vad block (see geminiTurnDetection above).
-        ...(geminiTurnDetection() && { turnDetection: geminiTurnDetection() }),
-      }),
-    );
+        model: RUNTIME_PROFILE.tts.model,
+        voice: resolveTtsVoice(pack.voice),
+        style: RUNTIME_PROFILE.tts.style,
+      }));
 
     // remoteUids restricts the agent to only process audio from this user, so the
     // agent's own published audio is never fed back as input.
@@ -193,12 +178,15 @@ export async function POST(request: NextRequest) {
     });
 
     const agentId = await session.start();
+    // The speak route needs the running agent's id for this channel.
+    registerSpeakAgent(channel_name, agentId, toolExpiresAt);
 
     return NextResponse.json({
       agent_id: agentId,
       create_ts: Math.floor(Date.now() / 1000),
       state: 'RUNNING',
-      ...(tools && { progress_token: signSessionToken(tools.secret, 'browser', channel_name, toolExpiresAt), progress_expires_at: toolExpiresAt }),
+      speech_token: signSpeechReadToken(speakConfig.secret, channel_name, toolExpiresAt),
+      ...(progress && { progress_token: signSessionToken(progress.secret, 'browser', channel_name, toolExpiresAt), progress_expires_at: toolExpiresAt }),
     } as AgentResponse);
   } catch (error) {
     // Log the message only: SDK error objects can carry request details.

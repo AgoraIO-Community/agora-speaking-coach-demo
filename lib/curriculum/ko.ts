@@ -5,7 +5,7 @@ export const ko = {
   id: 'ko',
   name: 'Korean',
   nativeName: '한국어',
-  geminiCode: 'ko',
+  recognitionLocale: 'ko-KR',
   readingAid: {
     name: 'Revised Romanization of Korean',
     convention:

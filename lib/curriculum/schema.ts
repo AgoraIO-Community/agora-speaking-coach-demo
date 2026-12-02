@@ -125,13 +125,17 @@ export interface LanguagePack {
   /** Name in the language itself, shown on the picker. */
   nativeName: string;
   /**
-   * Provider setting: BCP-47 code sent in Gemini Live `language_codes` with
-   * English (see Google's Live API language table; Portuguese is `pt-BR`).
+   * Speech recognition: BCP-47 locale (with region) sent to Agora ARES as the
+   * second candidate language beside `en-US`, from Agora's real-time
+   * transcription language table. Recognition is limited to these two.
    */
-  geminiCode: string;
+  recognitionLocale: string;
   /**
-   * Optional Gemini Live voice for this language. Absent means the shared
-   * default `RUNTIME_PROFILE.mllm.voice`.
+   * Optional Gemini TTS prebuilt voice for this language. Absent means the
+   * shared default `RUNTIME_PROFILE.tts.voice`. Agora runs one TTS voice per
+   * agent, so this voice speaks both the English coaching and the
+   * target-language text sent through the `speak` tool. Change it here (code,
+   * not environment) after listening.
    */
   voice?: string;
   /** Declared for non-Latin scripts; every Term must then carry `reading`. */

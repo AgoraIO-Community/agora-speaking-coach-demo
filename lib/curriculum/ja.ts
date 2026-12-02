@@ -5,7 +5,7 @@ export const ja = {
   id: 'ja',
   name: 'Japanese',
   nativeName: '日本語',
-  geminiCode: 'ja',
+  recognitionLocale: 'ja-JP',
   readingAid: {
     name: 'Modified Hepburn romaji',
     convention:

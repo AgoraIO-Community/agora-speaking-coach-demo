@@ -23,6 +23,7 @@ Practice Spanish, French or German with English instructions, explanations and f
 - Use beginner, intermediate or advanced practice with English guidance.
 - Read expressions in the selected language and English meanings in the Phrasebook.
 - Receive vocabulary or grammar feedback based on recognized text.
+- **Feedback:** after a call, tell us how it went and what you want to build. If the demo is not your use case, choose **Don't see your use case?** under the start button. For a self-hosted demo, configure delivery in `lib/submit-feedback.ts` to collect responses.
 
 ## Tech Stack
 

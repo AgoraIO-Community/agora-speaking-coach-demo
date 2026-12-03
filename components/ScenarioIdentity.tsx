@@ -13,10 +13,12 @@ export function ScenarioIdentity({
   scenario,
   language,
   onInspect,
+  onFeedback,
 }: {
   scenario: ScenarioPresentation;
   language: PracticeLanguage;
   onInspect: () => void;
+  onFeedback: () => void;
 }) {
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -82,6 +84,15 @@ export function ScenarioIdentity({
           title="Inspector"
         >
           <span className="demo-tool-label">Inspector</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onFeedback}
+          aria-label="Share feedback"
+          title="Feedback"
+        >
+          <span className="demo-tool-label">Feedback</span>
         </Button>
         <Button asChild size="sm" variant="outline">
           <a

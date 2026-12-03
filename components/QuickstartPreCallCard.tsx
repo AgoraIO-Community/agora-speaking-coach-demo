@@ -1,12 +1,15 @@
 'use client';
 
-import { ChevronDown, Loader2, Mic } from 'lucide-react';
+import { ChevronDown, Loader2, Mic, MessagesSquare, BookOpen, Sprout } from 'lucide-react';
 import { Button } from './ui/button';
 import { Alert, AlertDescription } from './ui/alert';
+import { UseCaseRequestLink } from './DemoFeedback';
 import type { ScenarioPresentation } from '@/lib/presentation';
 
 import { isPracticeLanguage, PRACTICE_LANGUAGES, type PracticeLanguage } from '@/lib/lessons';
 import { LessonPreview } from './LessonPreview';
+
+const featureIcons = { messagesSquare: MessagesSquare, bookOpen: BookOpen, sprout: Sprout } as const;
 
 function ScenarioFeatures({ scenario }: { scenario: ScenarioPresentation }) {
   return (
@@ -22,14 +25,15 @@ function ScenarioFeatures({ scenario }: { scenario: ScenarioPresentation }) {
             </span>
           </h3>
           <ul>
-            {scenario.features.map((feature) => (
-              <li key={feature.title}>
-                <span className="demo-feature-emoji" aria-hidden="true">
-                  {feature.emoji}
-                </span>
-                {feature.title}
-              </li>
-            ))}
+            {scenario.features.map((feature) => {
+              const Icon = featureIcons[feature.icon];
+              return (
+                <li key={feature.title}>
+                  <Icon className="demo-feature-icon" aria-hidden="true" />
+                  {feature.title}
+                </li>
+              );
+            })}
           </ul>
         </section>
       ) : null}
@@ -53,6 +57,7 @@ export function QuickstartPreCallCard({
   onLanguageChange,
   onStart,
   onBuild,
+  onRequestUseCase,
 }: {
   scenario: ScenarioPresentation;
   isLoading: boolean;
@@ -60,6 +65,7 @@ export function QuickstartPreCallCard({
   language: PracticeLanguage;
   onLanguageChange: (language: PracticeLanguage) => void;
   onStart: () => void;
+  onRequestUseCase: () => void;
   onBuild: React.MouseEventHandler<HTMLButtonElement>;
 }) {
   return (
@@ -104,6 +110,7 @@ export function QuickstartPreCallCard({
           <Button size="lg" variant="outline" onClick={onBuild}>Build Now</Button>
         </div>
       </div>
+      <UseCaseRequestLink onOpen={onRequestUseCase} />
       {error ? (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>

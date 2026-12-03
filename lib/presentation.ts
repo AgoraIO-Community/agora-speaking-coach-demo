@@ -8,15 +8,15 @@ export const presentation: ScenarioPresentation = {
   featuresHeading: 'Practice with your coach',
   features: [
     {
-      emoji: '💬',
+      icon: 'messagesSquare',
       title: 'Short phrases with English meaning',
     },
     {
-      emoji: '📖',
+      icon: 'bookOpen',
       title: 'Phrasebook with English meanings',
     },
     {
-      emoji: '🌱',
+      icon: 'sprout',
       title: 'English feedback & session recap',
     },
   ],

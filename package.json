@@ -1,6 +1,6 @@
 {
   "name": "agora-speaking-coach-demo",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Practice Spanish, French or German with English guidance. Ask for immersion when you want it.",
   "private": true,
   "engines": {

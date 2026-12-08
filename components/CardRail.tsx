@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Check, Sparkles } from 'lucide-react';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Check, Crown, Ear, EyeOff, Sparkles, Undo2, Waves } from 'lucide-react';
 import { ErrorFixtures, GrammarPoint, ModelDialogue, ReadingConvention } from './LessonMaterials';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { toneOf } from './lesson-ui';
@@ -24,7 +24,7 @@ function isCollected(tier: CardTier) {
   return tier === 'said' || tier === 'own' || tier === 'again';
 }
 
-function FlipCard({ card, language, spotlight }: {
+function PracticeCard({ card, language, follow, speaker, spotlight, pop }: {
   card: CardState;
   language: PracticeLanguage;
   follow?: TermFollow | null;
@@ -33,10 +33,13 @@ function FlipCard({ card, language, spotlight }: {
   pop: boolean;
 }) {
   const collected = isCollected(card.tier);
+  const following = !!follow && follow.reachedCount > 0;
   return (
-    <li className="practice-card" data-spotlight={spotlight} data-collected={collected}>
+    <li className="practice-card" data-tone={toneOf(card.index)} data-tier={card.tier} data-pop={pop} data-speaker={following ? speaker : undefined} data-spotlight={spotlight} data-collected={collected}>
       <span className="practice-word" lang={language}>
-        {card.text}
+        {following ? follow.segments.map((segment, index) => (
+          <span key={index} className="seg" data-reached={segment.reached} style={{ '--seg': index } as CSSProperties}>{segment.text}</span>
+        )) : card.text}
       </span>
       {card.pronunciation ? (
         <span className="practice-pronunciation" lang="en">
@@ -51,9 +54,18 @@ function FlipCard({ card, language, spotlight }: {
       ) : null}
       <span className="practice-meaning" lang="en">{card.english}</span>
       <span className="practice-evidence">
-        {collected ? <Check size={13} aria-hidden="true" /> : null}
-        {collected && card.saidMatch === 'close' ? 'Recognized approximately' : TIER_COPY[card.tier]}
+        <span className="tier-chip" data-tier={card.heard ? 'heard' : 'unseen'}>
+          {card.heard ? <Ear aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+          {card.heard ? 'Coach said it' : 'Not heard yet'}
+        </span>
       </span>
+      {collected ? (
+        <span className="said-stamp" data-tier={card.tier} data-close={card.saidMatch === 'close' && card.tier === 'said'}>
+          {card.saidMatch === 'close' && card.tier === 'said' ? <Waves aria-hidden="true" /> : card.tier === 'own' ? <Crown aria-hidden="true" /> : card.tier === 'again' ? <Undo2 aria-hidden="true" /> : <Check aria-hidden="true" />}
+          {card.saidMatch === 'close' && card.tier === 'said' ? 'The coach understood you' : TIER_COPY[card.tier]}
+        </span>
+      ) : null}
+      {pop ? <span className="burst" aria-hidden="true">{Array.from({ length: 6 }, (_, dot) => <i key={dot} />)}</span> : null}
     </li>
   );
 }
@@ -84,7 +96,7 @@ export function Gems({ tiers, flourish = false }: { tiers: CardTier[]; flourish?
 }
 
 /**
- * Session rail: the lesson's six words as flip cards with tiers from the game
+ * Session rail: the lesson's six words as visible practice cards with tiers from the game
  * engine, and a tab with the rest of the lesson. While a turn streams in, the
  * card being spoken lights up word by word (visual only).
  */
@@ -140,7 +152,7 @@ export function CardRail({
           </div>
           <ol className="flip-grid" aria-label={`Words for ${lesson.title}`}>
             {cards.map((card, index) => (
-              <FlipCard
+              <PracticeCard
                 key={card.text}
                 card={card}
                 language={selection.language}

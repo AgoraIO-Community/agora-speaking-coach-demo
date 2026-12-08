@@ -6,7 +6,7 @@ import { SessionMetaSlotContext } from './lesson-ui';
 
 /**
  * Session pieces placed into the practice grid: the countdown/connection meta goes
- * into the lesson bar slot, the transcript into the chat panel and the dock under
+ * into the lesson bar slot, the transcript below the coach and the dock under
  * the coach. The section uses `display: contents` so each part joins the grid.
  */
 export function QuickstartConversationLayout({

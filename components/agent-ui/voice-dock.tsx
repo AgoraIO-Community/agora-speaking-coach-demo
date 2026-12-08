@@ -1,7 +1,7 @@
 'use client';
 
 import type { MouseEventHandler, ReactNode } from 'react';
-import { Mic, MicOff, PhoneOff } from 'lucide-react';
+import { Mic, MicOff, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -93,7 +93,7 @@ export function VoiceDock({
               aria-label="End conversation"
               onClick={onEnd}
             >
-              <PhoneOff data-icon="inline-start" />
+              <X data-icon="inline-start" aria-hidden="true" />
             </Button>
           </TooltipTrigger>
           <TooltipContent>End conversation</TooltipContent>

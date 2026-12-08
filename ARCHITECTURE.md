@@ -227,3 +227,7 @@ The Agent start/stop routes explicitly mint tokens with `ConvoAITokenBuilder.bui
 ## Lint dependency security compatibility
 
 The registry audit reports GHSA-g3hv-75wg-m249 in minimatch 10.2.6, including the latest typescript-estree 8.72.2 dependency range. A parent-scoped pnpm override selects minimatch 11.0.1 only for `@typescript-eslint/typescript-estree>minimatch`; it does not replace unrelated consumers. Node.js 24 satisfies its runtime requirement, and the caller uses the retained CommonJS `minimatch` function with `dot: true`. Recheck and remove this compatibility override when the upstream dependency range includes a patched version. Run the complete verification suite and an official-registry audit after lockfile updates.
+
+## Shared practice UI — December 8, 2026
+
+Conversation history is below the coach, lesson-card reading aids wrap, and End conversation uses an X. These layout components and styles are identical to the MLLM branch. SDK 2.16.1 is pinned in both variants. Recognition language candidates derive from the selected language pack plus English; the cascading pipeline, its speak tool and pipeline-specific diagnostics remain distinct.

@@ -672,7 +672,7 @@ export default function LandingPage() {
       void handleEndConversation();
     } else if (!showConversation && (pathname === '/practice' || (pathname === '/recap' && !ended))) {
       setRouteNotice(pathname === '/recap' ? 'Your recap is available after a practice session in this tab.' : 'Choose a lesson and start practice to connect the coach.');
-      router.replace('/setup');
+      router.replace('/');
     }
   }, [pathname, showConversation, ended, handleEndConversation, router]);
 
@@ -809,7 +809,7 @@ export default function LandingPage() {
             startError={error}
             onStart={(target) => void handleStartConversation(target)}
             onChangeSetup={() => {
-              router.push('/setup');
+              router.push('/');
               setError(null);
             }}
             week={finalHistory ? practiceWeek(finalHistory, today) : null}

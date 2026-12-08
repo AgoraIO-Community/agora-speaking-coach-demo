@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { PracticeProgress } from './PracticeProgress';
 import { getLessons, getPracticeLanguage, type PracticeLanguage } from '@/lib/lessons';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Button } from './ui/button';
@@ -28,7 +29,7 @@ export function LessonPreview({ language }: { language: PracticeLanguage }) {
   return (
     <section className="spanish-lessons" aria-label={`${getPracticeLanguage(language).name} practice material`}>
       <h3>Pick a conversation to try</h3>
-      <p className="demo-note">Browse a topic, then tell your coach what you want to practice. These cards are reading aids, not saved progress.</p>
+      <p className="demo-note">Browse a topic, then tell your coach what you want to practice. These cards are reading aids. Saving a self-rating is optional.</p>
       <Tabs defaultValue="introductions">
         <TabsList variant="line" aria-label="Practice topics">
           <TabsTrigger value="introductions">Introductions</TabsTrigger>
@@ -46,6 +47,7 @@ export function LessonPreview({ language }: { language: PracticeLanguage }) {
                 </li>
               ))}
             </ul>
+            <PracticeProgress key={`${language}:${lesson.id}`} language={language} lessonId={lesson.id} phrases={lesson.phrases} />
           </TabsContent>
         ))}
       </Tabs>

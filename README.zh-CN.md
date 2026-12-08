@@ -176,3 +176,8 @@ I am a beginner. Help me introduce myself in Spanish.
 - **[Recipes](https://recipes.agora.io/)：** 探索更多 Agora 演示与集成。
 - **[Docs](https://docs.agora.io/en/ai)：** 学习构建和扩展语音 Agent。
 - **[Console](https://console.agora.io/)：** 创建项目，管理凭据和用量。
+
+
+## Practice history
+
+可选择明确同意后，将短语自评保存到本地 SQLite 沙盒。记录按匿名浏览器 cookie 隔离；丢失 cookie 后无法访问。这不是发音或能力评分。使用 `SCENARIO_DB_PATH` 指定持久可写路径；临时或多实例部署需要共享存储设计。

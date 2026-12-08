@@ -316,3 +316,5 @@ flowchart TB
 - **[Recipes](https://recipes.agora.io/)：** 探索更多 Agora 演示和集成。
 - **[Docs](https://docs.agora.io/en/ai)：** 学习构建和扩展语音 Agent。
 - **[Console](https://console.agora.io/)：** 创建项目，管理凭据和用量。
+
+实时字幕保留在教练下方；点击小型 Transcript 按钮查看完整记录。卡片同时显示原文、读音辅助和含义。希腊语卡片提供近似英语发音提示，大写表示重音；这不是国际音标，尚未经母语者审核。

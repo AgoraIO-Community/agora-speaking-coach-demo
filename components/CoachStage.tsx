@@ -183,7 +183,7 @@ export function CoachStage({
           statusWord(activity, stopped)
         )}
       </p>
-      <div className="captions" aria-hidden="true">
+      <div className="captions" aria-label="Recent conversation">
         {switchingTo ? (
           <p className="caption caption-hint">Your coach is restarting for the new lesson.</p>
         ) : current ? (

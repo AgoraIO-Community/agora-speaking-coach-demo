@@ -14,6 +14,8 @@ export interface Term {
   text: string;
   /** Romanization or reading aid. Required for packs that declare `readingAid`. */
   reading?: string;
+  /** Approximate English sound guide for display only; capitals mark stress. */
+  pronunciation?: string;
   english: string;
   /**
    * Extra transcript forms that count as this term for card marks: a
@@ -136,6 +138,8 @@ export interface LanguagePack {
   voice?: string;
   /** Declared for non-Latin scripts; every Term must then carry `reading`. */
   readingAid?: { name: string; convention: string };
+  /** Key to the optional English pronunciation guides. */
+  pronunciationNote?: string;
   /** Public framework used to organize this language's objectives. */
   framework: { name: string; url: string; note: string };
   /** One entry per lesson in the skeleton; the type enforces equal coverage. */

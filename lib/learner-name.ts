@@ -66,6 +66,7 @@ export function personalizeTerms<T extends Term>(terms: readonly T[], name: stri
       ...term,
       text,
       ...(show && term.reading && slot.reading ? { reading: term.reading.replace(slot.reading, () => learner) } : {}),
+      ...(term.pronunciation ? { pronunciation: term.pronunciation.replace(slot.english, () => show ? learner : slot.english) } : {}),
       ...(show ? { english: term.english.replace(slot.english, () => learner) } : {}),
       accept,
     };

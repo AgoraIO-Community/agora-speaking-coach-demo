@@ -2242,13 +2242,13 @@ fieldset {
   .app-main-session {
     display: grid;
     grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
-    grid-template-rows: auto minmax(180px, 1fr) auto auto minmax(140px, 22vh);
+    grid-template-rows: auto minmax(180px, 1fr) auto auto auto;
     grid-template-areas:
       'bar bar'
       'stage words'
       'feedback words'
       'dock words'
-      'chat words';
+      'transcript words';
     gap: 12px 16px;
     padding: 6px 20px 16px;
   }
@@ -3966,3 +3966,20 @@ li:nth-child(even) > .badge[data-earned='true'] {
 .recap-title {
   overflow-wrap: anywhere;
 }
+
+/* Keep the session focused on the coach; history is an explicit action. */
+.transcript-action { grid-area: transcript; display: flex; justify-content: center; order: 6; }
+.transcript-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: none; border: 0; color: var(--muted-foreground); font-size: 13px; cursor: pointer; }
+.transcript-toggle:hover { color: var(--foreground); text-decoration: underline; }
+.transcript-toggle:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 4px; }
+.full-transcript-dialog { display: flex; flex-direction: column; height: min(78dvh, 720px); max-width: min(680px, calc(100vw - 24px)); }
+.full-transcript-dialog .demo-transcript-host { min-height: 0; flex: 1; }
+.rail-panel .flip-grid { grid-auto-rows: minmax(min-content, auto); align-content: start; gap: 12px; }
+.practice-card { display: flex; flex-direction: column; gap: 9px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--background); }
+.practice-card[data-spotlight='true'] { border-color: var(--foreground); }
+.practice-word { font-size: 21px; line-height: 1.35; font-weight: 650; overflow-wrap: anywhere; }
+.practice-pronunciation { display: flex; flex-direction: column; gap: 3px; font-size: 16px; line-height: 1.5; color: var(--foreground); overflow-wrap: anywhere; }
+.practice-guide-label { font-size: 11px; line-height: 1.4; font-weight: 500; color: var(--muted-foreground); }
+.practice-meaning { font-size: 13px; line-height: 1.5; color: var(--muted-foreground); }
+.practice-evidence { display: flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 6px; font-size: 11px; color: var(--muted-foreground); }
+@media (max-width: 1023px) { .rail-panel .practice-card { flex: 0 0 240px; scroll-snap-align: start; } }

@@ -201,3 +201,9 @@ The registry audit reports GHSA-g3hv-75wg-m249 in minimatch 10.2.6, including th
 Agora SDK 2.16.1 is pinned. Gemini 4 Live uses preview routing for both start and stop, including the `agora-feature: gemini` header. No thinking budget is requested; omission uses provider defaults because no explicit off value is documented. Start-request tests cover all eight selected languages, sending English plus the selected pack code, as well as a lesson restart. Live recognition accuracy remains unverified.
 
 Conversation history sits below the coach, cards show wrapping reading aids, and End conversation uses an X. These UI changes are shared with the cascading variant.
+
+## Transcript and pronunciation follow-up
+
+Recent captions remain below the coach. A small Transcript button opens full history in an accessible dialog; there is no persistent chat box. Phrase cards show native text, a reading/sound guide, and meaning simultaneously without flipping. Greek vocabulary includes approximate English sound guides for all 24 expressions, with uppercase stress. Other packs retain existing reading aids, not newly authored phonetics. Guides are display-only and do not affect recognition matching or prompts. They have not received native-speaker review.
+
+Reference rules: https://unstats.un.org/unsd/geoinfo/ungegn/docs/20th-gegn-docs/20th_gegn_WP90.pdf and greeting examples: https://www.ucy.ac.cy/ir/wp-content/uploads/sites/113/2023/09/INCOMING-SMS-FALL-2023-24-WELCOME-MEETING-01-09-2023.pdf . English sound guides are editorial approximations, not IPA or pronunciation scores.

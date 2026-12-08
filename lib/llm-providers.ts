@@ -16,7 +16,7 @@ export interface LlmSelection {
 }
 
 /**
- * Reads NEXT_LLM_PROVIDER (default gemini), NEXT_LLM_MODEL (optional override)
+ * Reads NEXT_LLM_PROVIDER (default openai), NEXT_LLM_MODEL (optional override)
  * and the selected provider's key. Returns an error message naming the variable
  * when the provider is unknown or its key is missing. Key values are never logged.
  */
@@ -73,10 +73,10 @@ export function buildLlm({ provider, model, apiKey }: LlmSelection, { systemProm
       return new Gemini({ ...shared, apiKey, model });
     case 'openai':
       return new OpenAI({
-        ...common, apiKey, model, url: LLM_PROVIDERS.openai.url, maxTokens,
+        ...shared, apiKey, model, url: LLM_PROVIDERS.openai.url,
         // UNVERIFIED with Agora: OpenAI lists reasoning 'none' for this model;
         // Agora passes params through to the provider.
-        params: { reasoning_effort: 'none' },
+        params: { reasoning_effort: 'none', service_tier: 'fast', max_completion_tokens: maxTokens },
       });
     case 'anthropic':
       return new Anthropic({

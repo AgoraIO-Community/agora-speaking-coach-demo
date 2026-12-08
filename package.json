@@ -17,7 +17,7 @@
     "typecheck": "tsc --noEmit",
     "verify:signal": "node --import tsx scripts/verify-signal-states.ts",
     "verify:inspection": "node --import tsx scripts/verify-inspection.ts",
-    "verify": "pnpm run doctor && pnpm run verify:template && pnpm run lint && pnpm run typecheck && pnpm run verify:api && pnpm run verify:conversation && pnpm run verify:signal && pnpm run verify:inspection && pnpm run verify:scenario && pnpm run verify:curriculum && pnpm run verify:coaching && pnpm run verify:game && pnpm run verify:progress && pnpm run build",
+    "verify": "pnpm run doctor && pnpm run verify:template && pnpm run lint && pnpm run typecheck && pnpm run verify:api && pnpm run verify:conversation && pnpm run verify:signal && pnpm run verify:inspection && pnpm run verify:scenario && pnpm run verify:curriculum && pnpm run verify:coaching && pnpm run verify:game && pnpm run verify:progress && pnpm run verify:managed && pnpm run build",
     "verify:scenario": "node --import tsx scripts/verify-scenario.ts",
     "verify:curriculum": "node --import tsx scripts/verify-curriculum.ts",
     "verify:coaching": "node --import tsx scripts/verify-coaching.ts",
@@ -27,7 +27,8 @@
     "verify:docker": "node scripts/verify-docker.mjs",
     "verify:conversation": "node --import tsx scripts/verify-conversation-only.ts",
     "npm:build": "node scripts/npm/build.mjs",
-    "npm:test": "node scripts/npm/test.mjs"
+    "npm:test": "node scripts/npm/test.mjs",
+    "verify:managed": "node --import tsx scripts/verify-managed-tts.ts"
   },
   "dependencies": {
     "@radix-ui/react-dropdown-menu": "^2.1.4",

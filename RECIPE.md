@@ -1,5 +1,12 @@
 # Agora Multilingual Speaking Coach Demo
 
+## Managed TTS experiment
+
+This branch defaults to Agora ARES (English plus the selected language), OpenAI `gpt-6-luna` with `reasoning_effort: "none"` and `service_tier: "fast"`, and Agora-managed MiniMax `speech-2.8-turbo`. Set server-only `NEXT_OPENAI_API_KEY`; no MiniMax key is needed. Set `NEXT_PUBLIC_TTS_PROVIDER=cartesia` before building to compare Agora-managed Cartesia `sonic-3.6`, without a Cartesia key. Leave it unset or use `minimax` for MiniMax. The standalone recap still uses `NEXT_GEMINI_API_KEY`. Neither TTS path forces an English language code; multilingual audio quality must be evaluated separately.
+
+Run `pnpm run verify:managed` for intercepted SDK serialization checks. `node --env-file=<private-env-file> --import tsx scripts/smoke-managed-tts.ts minimax --live` creates a short billed, isolated TTS-only session, then stops it; replace minimax with cartesia for comparison. It uses managed gpt-4o-mini only to isolate TTS, not as a fallback for the coach. See [test evidence](docs/managed-tts-review.md) for what was actually verified. The implementation and this section supersede older Gemini-TTS setup notes below.
+
+
 ## 1. Overview
 
 A curriculum-driven speaking coach for English-speaking learners. Choose one of eight languages (Spanish, French, German, Portuguese, Japanese, Korean, Greek, Hindi), a Beginner lesson and practice out loud. The coach teaches toward the lesson objective, corrects what you actually said and the page ends with a written recap. English guidance is the default; target-language-only practice happens only on an explicit request for immersion.

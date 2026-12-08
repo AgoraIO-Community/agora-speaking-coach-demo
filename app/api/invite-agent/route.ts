@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { AgoraClient, Agent, AresSTT, Area, GeminiTTS } from 'agora-agents';
+import { AgoraClient, Agent, AresSTT, Area } from 'agora-agents';
 import { ConvoAITokenBuilder } from 'agora-token';
 import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { DEFAULT_AGENT_UID, TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
@@ -8,12 +8,13 @@ import {
   DEFAULT_SELECTION, LESSON_IDS, LEVELS, PRACTICE_LANGUAGES,
   SESSION_MODES, getPracticeLanguage, isLessonId, isLevelId, isPracticeLanguage, isSessionMode, recognitionKeywords, type LessonSelection,
 } from '@/lib/lessons';
-import { RUNTIME_PROFILE, recognitionLanguages, resolveTtsVoice } from '@/lib/runtime-profile';
+import { RUNTIME_PROFILE, recognitionLanguages } from '@/lib/runtime-profile';
 import { FAILURE_MESSAGE, getScenarioConfig, getScenarioPrompt, parseReviewTerms } from '@/lib/agent-config';
 import { normalizeLearnerName } from '@/lib/learner-name';
 import { SESSION_TOKEN_TTL_MS, buildProgressTool, getCoachToolsConfig, registerSession, signSessionToken } from '@/lib/coach-tools';
 import { buildSpeakTool, getSpeakToolConfig, registerSpeakAgent, signSpeakToken, signSpeechReadToken } from '@/lib/speak-tool';
 import { buildLlm, resolveLlmSelection } from '@/lib/llm-providers';
+import { buildManagedTts } from '@/lib/tts-providers';
 import { withRecognitionLanguages } from '@/lib/recognition';
 
 // agentUid identifies the AI in the RTC channel and shares its default with the client.
@@ -70,9 +71,7 @@ export async function POST(request: NextRequest) {
     // as a clear error naming the variable. Values are never logged.
     const appId = requireEnv('NEXT_PUBLIC_AGORA_APP_ID');
     const appCertificate = requireEnv('NEXT_AGORA_APP_CERTIFICATE');
-    // Gemini TTS speaks every session; the same key serves the Gemini LLM and the recap.
-    const geminiApiKey = requireEnv('NEXT_GEMINI_API_KEY', ' (Google AI Studio API key used by Gemini TTS, the default Gemini coach model and the recap)');
-    // The coach model: NEXT_LLM_PROVIDER (default gemini) and that provider's key.
+    // The default coach is BYOK OpenAI; managed TTS needs no provider key.
     const llmSelection = resolveLlmSelection();
     if (typeof llmSelection === 'string') throw new Error(llmSelection);
     // The speak tool is how target-language speech is produced, so it is required.
@@ -100,7 +99,7 @@ export async function POST(request: NextRequest) {
       fetch: withRecognitionLanguages(recognitionLanguages(pack.recognitionLocale)),
     });
 
-    // Pipeline: Agora ARES STT → coach model → Gemini TTS, plus the speak tool.
+    // Pipeline: Agora ARES STT → coach model → managed TTS, plus the speak tool.
     // English coaching is the model's normal reply. Target-language text goes
     // through `speak` → /api/coach-speak → Agora's speak endpoint, so it reaches
     // TTS as its own request in that language.
@@ -154,13 +153,7 @@ export async function POST(request: NextRequest) {
         failureMessage: FAILURE_MESSAGE,
         tools,
       }))
-      // One voice for the session; Gemini TTS detects each request's language.
-      .withTts(new GeminiTTS({
-        apiKey: geminiApiKey,
-        model: RUNTIME_PROFILE.tts.model,
-        voice: resolveTtsVoice(pack.voice),
-        style: RUNTIME_PROFILE.tts.style,
-      }));
+      .withTts(buildManagedTts());
 
     // remoteUids restricts the agent to only process audio from this user, so the
     // agent's own published audio is never fed back as input.

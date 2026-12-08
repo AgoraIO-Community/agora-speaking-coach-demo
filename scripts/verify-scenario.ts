@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { Anthropic, Gemini, GeminiTTSModels, OpenAI } from 'agora-agents';
+import { Anthropic, Gemini, OpenAI } from 'agora-agents';
 import { getScenarioConfig, getScenarioPrompt } from '../lib/agent-config';
 import { getScenarioTools } from '../lib/agent-tools';
 import { getScenarioPresentation } from '../lib/presentation';
@@ -95,16 +95,15 @@ assert.doesNotMatch(config.greeting, /beginner|intermediate|advanced/i);
 assert.ok(!fs.existsSync('lib/prompt-context.ts') || !/getConversationContext|CONVERSATION_RULES/.test(fs.readFileSync('lib/prompt-context.ts', 'utf8')), 'Unused business prompt context was trimmed');
 
 // Runtime profile matches the installed SDK.
-assert.equal(RUNTIME_PROFILE.tts.model, GeminiTTSModels.Flash38, 'runtime-profile TTS model must equal GeminiTTSModels.Flash38');
+assert.equal(RUNTIME_PROFILE.tts.model, 'speech-2.8-turbo');
 assert.doesNotMatch(fs.readFileSync('lib/runtime-profile.ts', 'utf8'), /from 'agora-agents'/, 'Client components import runtime-profile; keep the server SDK out of it.');
 assert.doesNotMatch(fs.readFileSync('lib/spoken-lines.ts', 'utf8'), /from 'agora-agents'|node:/, 'The browser imports spoken-lines; keep server code out of it.');
 // Voice: pack voice first, then the shared default (blank pack voice falls back).
-assert.equal(RUNTIME_PROFILE.tts.voice, 'Aoede', 'Default voice unchanged');
-assert.equal(resolveTtsVoice(), 'Aoede');
+assert.equal(RUNTIME_PROFILE.tts.voice, 'English_captivating_female1', 'Default voice unchanged');
+assert.equal(resolveTtsVoice(), 'English_captivating_female1');
 assert.equal(resolveTtsVoice('Kore'), 'Kore');
 assert.equal(resolveTtsVoice(' Kore '), 'Kore');
-assert.equal(resolveTtsVoice('  '), 'Aoede');
-assert.doesNotMatch(RUNTIME_PROFILE.tts.style, /accent|English|language/i, 'Google advises against style prompts for accent or language');
+assert.equal(resolveTtsVoice('  '), 'English_captivating_female1');
 // ARES: English plus the practice locale from Agora's real-time transcription table, never open detection.
 const ARES_LOCALES: Record<string, string> = { es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', ko: 'ko-KR', el: 'el-GR', hi: 'hi-IN' };
 for (const pack of PRACTICE_LANGUAGES) {
@@ -113,7 +112,7 @@ for (const pack of PRACTICE_LANGUAGES) {
 }
 // LLM provider registry: four providers, each with its SDK class, key name and model.
 assert.deepEqual(LLM_PROVIDER_IDS, ['gemini', 'openai', 'anthropic', 'xai']);
-assert.equal(DEFAULT_LLM_PROVIDER, 'gemini');
+assert.equal(DEFAULT_LLM_PROVIDER, 'openai');
 const sdkClasses = { Gemini, OpenAI, Anthropic } as Record<string, unknown>;
 const KEY_NAMES = { gemini: 'NEXT_GEMINI_API_KEY', openai: 'NEXT_OPENAI_API_KEY', anthropic: 'NEXT_ANTHROPIC_API_KEY', xai: 'NEXT_XAI_API_KEY' } as const;
 for (const id of LLM_PROVIDER_IDS) {
@@ -123,8 +122,8 @@ for (const id of LLM_PROVIDER_IDS) {
   assert.ok(entry.model.trim(), `${id}: default model`);
   assert.ok(!/NEXT_PUBLIC/.test(entry.envKey), `${id}: key is server-only`);
 }
-assert.equal(resolveLlmSelection({ NEXT_GEMINI_API_KEY: 'k' }).constructor, Object, 'gemini with the shared key resolves');
-assert.match(String(resolveLlmSelection({})), /Missing required environment variable: NEXT_GEMINI_API_KEY/);
+assert.equal(resolveLlmSelection({ NEXT_LLM_PROVIDER: 'gemini', NEXT_GEMINI_API_KEY: 'k' }).constructor, Object, 'gemini with the shared key resolves');
+assert.match(String(resolveLlmSelection({})), /Missing required environment variable: NEXT_OPENAI_API_KEY/);
 // Speak tool contract: every lesson expression, example and dialogue line fits and passes validation,
 // so the cap never blocks lesson content; romanized readings never pass for non-Latin packs.
 for (const pack of PRACTICE_LANGUAGES) {
@@ -185,9 +184,9 @@ for (const pack of PRACTICE_LANGUAGES) {
 }
 
 assert.equal(presentation.name, 'Multilingual Speaking Coach');
-assert.ok(presentation.builtWith.includes('Gemini TTS') && presentation.builtWith.includes('Agora ARES'));
+assert.ok(presentation.builtWith.includes('managed MiniMax / Cartesia TTS') && presentation.builtWith.includes('Agora ARES'));
 for (const { name } of PRACTICE_LANGUAGES) assert.ok(presentation.summary.includes(name), 'Summary lists ' + name);
 assert.match(presentation.boundaryShort, /No pronunciation scores/);
 for (const { path } of presentation.developer.extensionPoints) assert.ok(fs.existsSync(path), 'Extension point must exist: ' + path);
-assert.doesNotMatch(JSON.stringify([config, presentation]), /it-support|troubleshoot|printer|needs-human|Deepgram|MiniMax|translator/i);
+assert.doesNotMatch(JSON.stringify([config, presentation]), /it-support|troubleshoot|printer|needs-human|Deepgram|translator/i);
 console.log(`Scenario config, coaching rules, speak tool contract and provider registry passed: ${config.id}`);

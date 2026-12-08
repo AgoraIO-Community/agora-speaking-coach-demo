@@ -1,5 +1,10 @@
 # Agora 多语言口语教练演示
 
+## 托管 TTS 实验分支
+
+默认管线为 Agora ARES → GPT-6 Luna（`reasoning_effort: "none"`、`service_tier: "fast"`）→ Agora 托管 MiniMax `speech-2.8-turbo`。配置服务器端 `NEXT_OPENAI_API_KEY`；不需要 MiniMax 密钥。构建前设置 `NEXT_PUBLIC_TTS_PROVIDER=cartesia` 可测试托管 Cartesia `sonic-3.6`，无需 Cartesia 密钥。总结仍使用 `NEXT_GEMINI_API_KEY`。`pnpm run verify:managed` 检查 SDK 序列化。实时 TTS 测试独立使用托管 gpt-4o-mini，不能证明 Luna 管线可用。详见 [测试记录](docs/managed-tts-review.md)。本节取代下方旧 Gemini TTS 说明。
+
+
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
 这是一个面向英语母语学习者的课程驱动口语教练。你可以选择八种语言之一、级别和课程，然后与语音教练大声练习。教练会围绕该课程的学习目标进行讲解，纠正你实际说出的内容，并在会话结束时给出书面总结。

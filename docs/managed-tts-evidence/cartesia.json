@@ -1,0 +1,51 @@
+{
+  "provider": "cartesia",
+  "sdk": "2.16.1",
+  "scope": "managed TTS only; baseline managed gpt-4o-mini, no Luna test",
+  "started": true,
+  "stopped": true,
+  "audioListened": false,
+  "agentId": "A46AL55DK85TE54XY82LT34MR67XN87A",
+  "greekSpeakAccepted": true,
+  "turns": {
+    "agent_id": "A46AL55DK85TE54XY82LT34MR67XN87A",
+    "channel": "tts-test-44d6f6a0-a3f9-490c-8d9b-d3d7fcf4578e",
+    "name": "tts-test-44d6f6a0-a3f9-490c-8d9b-d3d7fcf4578e",
+    "pagination": {
+      "is_last_page": true,
+      "page_index": 1,
+      "total_pages": 1
+    },
+    "total_turn_count": 1,
+    "turns": [
+      {
+        "agent_id": "A46AL55DK85TE54XY82LT34MR67XN87A",
+        "channel": "tts-test-44d6f6a0-a3f9-490c-8d9b-d3d7fcf4578e",
+        "end": {
+          "end_at": 1796763208411,
+          "metadata": {
+            "playback_duration_ms": 2076
+          },
+          "type": "ok"
+        },
+        "metrics": {
+          "e2e_latency_ms": 148,
+          "segmented_latency_ms": [
+            {
+              "latency": 148,
+              "name": "tts_ttfb"
+            }
+          ]
+        },
+        "start": {
+          "metadata": {
+            "transport": "http"
+          },
+          "start_at": 1796763206168,
+          "type": "api_speak"
+        },
+        "turn_id": 1
+      }
+    ]
+  }
+}

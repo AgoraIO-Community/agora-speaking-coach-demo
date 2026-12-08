@@ -41,6 +41,7 @@ async function main() {
   process.env.NEXT_GEMINI_API_KEY = 'synthetic-gemini-key';
   process.env.NEXT_PUBLIC_BASE_URL = BASE;
   for (const name of ['NEXT_LLM_PROVIDER', 'NEXT_LLM_MODEL', 'NEXT_OPENAI_API_KEY', 'NEXT_ANTHROPIC_API_KEY', 'NEXT_XAI_API_KEY', 'NEXT_TOOL_TOKEN_SECRET', 'NEXT_COACH_TOOLS']) delete process.env[name];
+  process.env.NEXT_LLM_PROVIDER = 'gemini'; // retain coverage of the optional Gemini LLM
   const { POST } = await import('../app/api/invite-agent/route');
   const originalCreate = Agent.prototype.createSession;
   let captured: Agent | null = null;
@@ -105,12 +106,9 @@ async function main() {
       const token = speak.server.headers.Authorization.replace(/^Bearer /, '');
       assert.ok(verifySpeakToken(SECRET, 'voice-only-channel', pack.id, token), 'Speak token binds channel and language');
       assert.ok(!verifySpeakToken(SECRET, 'voice-only-channel', pack.id === 'el' ? 'es' : 'el', token), 'Speak token rejects another language');
-      // TTS: Gemini TTS with the shared voice (no pack overrides it yet).
-      assert.equal(tts.vendor, 'gemini');
-      assert.equal(tts.params?.api_key, 'synthetic-gemini-key');
-      assert.equal(tts.params?.model, RUNTIME_PROFILE.tts.model);
-      assert.equal(tts.params?.voice, RUNTIME_PROFILE.tts.voice);
-      assert.equal(tts.params?.style, RUNTIME_PROFILE.tts.style);
+      assert.equal(tts.vendor, 'minimax');
+      assert.equal(tts.params?.api_key, undefined);
+      assert.deepEqual(tts.params?.voice_setting, { voice_id: RUNTIME_PROFILE.tts.voice });
       // Turn detection: VAD, as documented for multi-language ARES.
       assert.equal(agent.turnDetection?.config?.end_of_speech?.mode, 'vad');
       assert.deepEqual(sessionOptions.remoteUids, ['voice-user']);
@@ -123,7 +121,7 @@ async function main() {
     process.env.NEXT_GEMINI_VOICE = 'Kore';
     process.env.NEXT_TTS_VOICE = 'Kore';
     await invite({ practice_language: 'el' });
-    assert.equal(shape().tts.params?.voice, RUNTIME_PROFILE.tts.voice, 'A voice variable in the environment has no effect');
+    assert.equal(JSON.stringify(shape().tts.params?.voice_setting), JSON.stringify({ voice_id: RUNTIME_PROFILE.tts.voice }), 'A voice variable in the environment has no effect');
     assert.ok(!JSON.stringify(shape().stt.keywords).includes('Άλεξ'), 'The placeholder name is not sent as a keyword');
     delete process.env.NEXT_GEMINI_VOICE;
     delete process.env.NEXT_TTS_VOICE;
@@ -147,7 +145,7 @@ async function main() {
       assert.equal(llm.params?.model, LLM_PROVIDERS[provider].model);
       assert.deepEqual(llm.system_messages, [{ role: 'system', content: getScenarioPrompt(elSelection) }]);
       assert.equal(llm.tools?.[0].function.name, 'speak', `${provider}: same speak tool`);
-      assert.equal(tts.vendor, 'gemini', `${provider}: TTS stays Gemini`);
+      assert.equal(tts.vendor, 'minimax', `${provider}: TTS stays managed MiniMax`);
       if (provider === 'anthropic') {
         assert.equal(llm.headers?.['anthropic-version'], '2023-06-01');
         assert.equal(llm.params?.max_tokens, RUNTIME_PROFILE.llm.maxTokens);
@@ -168,7 +166,7 @@ async function main() {
     process.env.NEXT_LLM_PROVIDER = 'GEMINI';
     assert.equal((await invite({ practice_language: 'el' })).status, 200, 'Provider id is case-insensitive');
     extraStarts += 1;
-    delete process.env.NEXT_LLM_PROVIDER;
+    process.env.NEXT_LLM_PROVIDER = 'gemini';
 
     // The public URL is required: without it the speak tool cannot reach this app.
     delete process.env.NEXT_PUBLIC_BASE_URL;

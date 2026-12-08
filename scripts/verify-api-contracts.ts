@@ -23,6 +23,8 @@ process.env.NEXT_GEMINI_API_KEY = 'synthetic-gemini-key';
 process.env.NEXT_PUBLIC_BASE_URL = 'https://coach.example.ngrok.app';
 for (const name of ['NEXT_LLM_PROVIDER', 'NEXT_LLM_MODEL', 'NEXT_TOOL_TOKEN_SECRET', 'NEXT_COACH_TOOLS']) delete process.env[name];
 
+process.env.NEXT_LLM_PROVIDER = 'gemini'; // optional provider regression coverage
+
 async function verifyGenerateAgoraTokenRoute() {
   const { GET: generateAgoraToken } =
     await import('../app/api/generate-agora-token/route');
@@ -373,8 +375,8 @@ function verifyCascadeWireFormat(joins: { name: string; properties: Record<strin
     assert((properties.advanced_features as { enable_rtm?: boolean; enable_tools?: boolean })?.enable_tools === true, 'enable_tools must be on for the speak tool');
     // TTS: Gemini TTS.
     const tts = properties.tts as { vendor?: string; params?: Record<string, unknown> };
-    assert(tts?.vendor === 'gemini' && tts.params?.model === 'gemini-3.8-flash-tts' && tts.params?.voice === 'Aoede', 'tts is Gemini 3.8 Flash TTS with the shared voice');
-    assert(tts.params?.api_key === 'synthetic-gemini-key', 'The Gemini key is sent only inside the Agora REST body');
+    assert(tts?.vendor === 'minimax' && !!tts.params?.voice_setting, 'tts is managed MiniMax 2.8 Turbo');
+    assert(tts.params?.api_key === undefined && tts.params?.key === undefined, 'Managed TTS sends no provider key');
     const turn = properties.turn_detection as { config?: { end_of_speech?: { mode?: string } } };
     assert(turn?.config?.end_of_speech?.mode === 'vad', 'VAD end of speech');
     assert((properties.advanced_features as { enable_rtm?: boolean })?.enable_rtm === true, 'RTM must stay enabled');
@@ -387,7 +389,7 @@ function verifyCascadeWireFormat(joins: { name: string; properties: Record<strin
   redacted.llm.url = String(redacted.llm.url).replace(/key=[^&]+/, 'key=<redacted>');
   redacted.llm.system_messages = ['<lesson prompt>'] as unknown as Record<string, unknown>;
   redacted.llm.tools![0].server.headers.Authorization = 'Bearer <redacted>';
-  redacted.tts.params!.api_key = '<redacted>';
+
   console.log('Serialized asr/llm/tts (el / where-you-live):', JSON.stringify({ asr: redacted.asr, llm: redacted.llm, tts: redacted.tts }, null, 2));
 }
 

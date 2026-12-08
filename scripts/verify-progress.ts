@@ -319,7 +319,7 @@ async function main() {
   assert.equal(readSessionProgress('chan', now + 61_000), null, 'TTL expiry');
   assert.equal(updateSessionProgress('nobody', [true, true, true], [], now), false);
 
-  const envKeys = ['NEXT_PUBLIC_AGORA_APP_ID', 'NEXT_AGORA_APP_CERTIFICATE', 'NEXT_GEMINI_API_KEY', 'NEXT_COACH_TOOLS', 'NEXT_PUBLIC_BASE_URL', 'NEXT_TOOL_TOKEN_SECRET', 'NEXT_TASK_JUDGE'] as const;
+  const envKeys = ['NEXT_OPENAI_API_KEY', 'NEXT_LLM_PROVIDER', 'NEXT_PUBLIC_AGORA_APP_ID', 'NEXT_AGORA_APP_CERTIFICATE', 'NEXT_GEMINI_API_KEY', 'NEXT_COACH_TOOLS', 'NEXT_PUBLIC_BASE_URL', 'NEXT_TOOL_TOKEN_SECRET', 'NEXT_TASK_JUDGE'] as const;
   const savedEnv = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
   const originalCreate = Agent.prototype.createSession;
   let captured: Agent | null = null;
@@ -331,6 +331,8 @@ async function main() {
     process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
     process.env.NEXT_AGORA_APP_CERTIFICATE = 'fedcba9876543210fedcba9876543210';
     process.env.NEXT_GEMINI_API_KEY = 'synthetic-gemini-key';
+    process.env.NEXT_OPENAI_API_KEY = 'synthetic-openai-key';
+    process.env.NEXT_LLM_PROVIDER = 'openai';
     // The speak tool always needs the public URL; the progress tool additionally needs NEXT_COACH_TOOLS=1.
     process.env.NEXT_PUBLIC_BASE_URL = 'https://coach.example.ngrok.app';
     delete process.env.NEXT_COACH_TOOLS; delete process.env.NEXT_TOOL_TOKEN_SECRET;

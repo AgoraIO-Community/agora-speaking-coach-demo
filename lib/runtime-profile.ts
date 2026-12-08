@@ -1,32 +1,10 @@
-// Shared non-secret configuration. The server consumes these exact values and the
-// browser may display them. Credentials live only in server environment variables.
-//
-// Voice practice is a cascading pipeline through Agora Conversational AI:
-//   Agora ARES speech recognition (English + the practice language only)
-//   → a text model (English coaching text, plus `speak` tool calls)
-//   → Gemini TTS (one voice per session).
-//
-// Target-language words never travel inside the English reply. The model calls
-// the `speak` tool with native-script text and its language; this app's
-// /api/coach-speak route validates it and asks Agora to say exactly that text
-// (the agent "speak" REST endpoint, APPEND priority). Every target-language
-// utterance therefore reaches TTS as its own request containing only that
-// language, and Gemini TTS detects the language from the text, instead of one
-// voice code-switching inside an English sentence.
-//
-// There is deliberately no MLLM/cascade switch: Agora's speak endpoint is not
-// supported with an MLLM configuration, so the speech-to-speech path cannot use
-// this mechanism, and keeping both would double the request shapes to verify.
-// The text model IS switchable (LLM_PROVIDERS below) because comparing models
-// on the same pipeline is a planned evaluation.
-//
-// The written end-of-session recap is a separate text request to the Gemini API
-// from app/api/recap; NEXT_GEMINI_RECAP_MODEL overrides its model. One Gemini API
-// key (NEXT_GEMINI_API_KEY) serves the Gemini LLM, Gemini TTS and the recap.
+// Cascading experiment: managed ARES → GPT-6 Luna (none/fast) → managed TTS.
+// MiniMax is the default; NEXT_PUBLIC_TTS_PROVIDER=cartesia selects the comparison.
+// The separate recap still uses NEXT_GEMINI_API_KEY.
 
 /**
  * Text models that can drive the coach, all configured through Agora's own
- * LLM integrations (no proxy). Select with NEXT_LLM_PROVIDER (default gemini);
+ * LLM integrations (no proxy). Select with NEXT_LLM_PROVIDER (default openai);
  * NEXT_LLM_MODEL optionally overrides the model for an evaluation run.
  * Model ids were taken from each vendor's model list and Agora's provider pages
  * in November 2026; none has been exercised in a live session from this code.
@@ -76,11 +54,18 @@ export const LLM_PROVIDERS = {
 
 export type LlmProviderId = keyof typeof LLM_PROVIDERS;
 export const LLM_PROVIDER_IDS = Object.keys(LLM_PROVIDERS) as LlmProviderId[];
-export const DEFAULT_LLM_PROVIDER: LlmProviderId = 'gemini';
+export const DEFAULT_LLM_PROVIDER: LlmProviderId = 'openai';
 
 export function isLlmProviderId(value: unknown): value is LlmProviderId {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(LLM_PROVIDERS, value);
 }
+
+export const MANAGED_TTS = {
+  minimax: { provider: 'MiniMax (Agora managed)', vendor: 'minimax', model: 'speech-2.8-turbo', voice: 'English_captivating_female1' },
+  cartesia: { provider: 'Cartesia (Agora managed)', vendor: 'cartesia', model: 'sonic-3.6', voice: '694f9389-aac1-45b6-b726-9d9369183238' },
+} as const;
+export type ManagedTtsProvider = keyof typeof MANAGED_TTS;
+export const DEFAULT_TTS_PROVIDER: ManagedTtsProvider = process.env.NEXT_PUBLIC_TTS_PROVIDER === 'cartesia' ? 'cartesia' : 'minimax';
 
 export const RUNTIME_PROFILE = {
   pipeline: 'Cascading (STT → LLM → TTS) with a speak tool',
@@ -95,23 +80,7 @@ export const RUNTIME_PROFILE = {
     temperature: 0.6,
     maxHistory: 60,
   },
-  tts: {
-    provider: 'Google Gemini TTS',
-    vendor: 'gemini',
-    /** agora-agents `GeminiTTSModels.Flash38` (verify:scenario keeps them equal). */
-    model: 'gemini-3.8-flash-tts',
-    /**
-     * Default prebuilt voice for every language (the voice the Gemini Live build
-     * used). A pack may set `voice`. Google's prebuilt voices are not tied to a
-     * language; the language is detected from each request's text.
-     */
-    voice: 'Aoede',
-    /**
-     * Gemini TTS `style`: delivery only. Google advises against using style for
-     * accents, so it says nothing about accent or language.
-     */
-    style: 'A warm, patient teacher. Clear and unhurried, friendly but not theatrical.',
-  },
+  tts: MANAGED_TTS[DEFAULT_TTS_PROVIDER],
   speakTool: {
     name: 'speak',
     /** Characters after whitespace is collapsed. Lesson expressions and dialogue lines are far shorter. */
@@ -135,7 +104,7 @@ export const RUNTIME_PROFILE = {
   },
 } as const;
 
-/** Gemini TTS voice for a session: the pack's own voice, else the shared default. */
+/** Managed TTS voice for a session: the pack's own voice, else the shared default. */
 export function resolveTtsVoice(packVoice?: string): string {
   return packVoice?.trim() || RUNTIME_PROFILE.tts.voice;
 }

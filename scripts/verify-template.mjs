@@ -24,13 +24,13 @@ for (const file of ['tailwind.config.ts', 'components/ScenarioShell.tsx']) {
 }
 assert.equal(JSON.parse(read('components.json')).tailwind.config, '', 'Tailwind 4 uses CSS configuration.');
 assert.match(read('postcss.config.mjs'), /@tailwindcss\/postcss/);
-for (const file of ['app/page.tsx', 'components/LandingPage.tsx']) {
+for (const file of ['app/(coach)/page.tsx', 'components/LandingPage.tsx']) {
   assert.ok(!/entry=recipes|skipEntryDialog/.test(read(file)), 'Do not couple entry behavior to Recipes: ' + file);
 }
 const invite = read('app/api/invite-agent/route.ts');
-assert.ok(invite.includes('RUNTIME_PROFILE.tts.model'), 'Invite must consume runtime-profile: tts.model');
+assert.ok(invite.includes('buildManagedTts()'), 'Invite uses the managed TTS builder');
 // The voice comes from runtime-profile through resolveTtsVoice (pack voice, then shared default), never from the environment.
-assert.ok(invite.includes('resolveTtsVoice(pack.voice)'), 'Invite must resolve the voice through runtime-profile');
+assert.ok(read('lib/tts-providers.ts').includes('MANAGED_TTS'), 'Managed builder uses the shared profiles');
 assert.ok(read('lib/runtime-profile.ts').includes('RUNTIME_PROFILE.tts.voice'), 'resolveTtsVoice falls back to RUNTIME_PROFILE.tts.voice');
 assert.ok(!/process\.env\.[A-Z_]*VOICE/.test(invite + read('lib/runtime-profile.ts') + read('lib/llm-providers.ts')), 'No voice environment override');
 assert.ok(!/withMllm|GeminiLive\b/.test(invite), 'The cascading branch has no MLLM path');

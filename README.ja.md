@@ -1,5 +1,10 @@
 # Agora 多言語スピーキングコーチ デモ
 
+## マネージド TTS 実験ブランチ
+
+既定は Agora ARES → GPT-6 Luna（`reasoning_effort: "none"`、`service_tier: "fast"`）→ Agora 管理の MiniMax `speech-2.8-turbo` です。サーバー側に `NEXT_OPENAI_API_KEY` が必要ですが、MiniMax キーは不要です。ビルド前に `NEXT_PUBLIC_TTS_PROVIDER=cartesia` を設定すると、キーなしで管理型 Cartesia `sonic-3.6` を比較できます。まとめには引き続き `NEXT_GEMINI_API_KEY` を使います。`pnpm run verify:managed` は SDK のシリアライズを検証します。独立した TTS 実行テストは管理型 gpt-4o-mini を使うため、Luna の検証ではありません。[検証記録](docs/managed-tts-review.md)を参照してください。この節は下記の旧 Gemini TTS 設定に優先します。
+
+
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
 カリキュラムに基づく、英語話者向けのスピーキング練習コーチです。8 つの言語から言語を選び、レベルとレッスンを選択すると、そのレッスンの目標に沿って指導する音声コーチと声に出して練習できます。コーチは実際に話した内容を訂正し、最後に書面のまとめを表示します。

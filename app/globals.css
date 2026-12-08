@@ -3983,3 +3983,20 @@ li:nth-child(even) > .badge[data-earned='true'] {
 .practice-meaning { font-size: 13px; line-height: 1.5; color: var(--muted-foreground); }
 .practice-evidence { display: flex; align-items: center; gap: 4px; margin-top: auto; padding-top: 6px; font-size: 11px; color: var(--muted-foreground); }
 @media (max-width: 1023px) { .rail-panel .practice-card { flex: 0 0 240px; scroll-snap-align: start; } }
+
+/* Preserve the original collection feedback without hiding the sound guides. */
+.practice-card { position: relative; --sweep: var(--coral); transition: transform 200ms ease, box-shadow 200ms ease; }
+.practice-card[data-tier='unseen'] { border-style: dashed; border-color: color-mix(in srgb, var(--tone) 55%, transparent); background: color-mix(in srgb, var(--tone) 6%, var(--stage-0)); }
+.practice-card[data-tier='heard'] { border-color: var(--sky); background: color-mix(in srgb, var(--sky) 10%, var(--stage-1)); }
+.practice-card[data-collected='true'] { border-color: var(--mint); background: color-mix(in srgb, var(--mint) 16%, var(--stage-1)); box-shadow: 0 0 0 3px rgb(61 224 166 / 0.22); }
+.practice-card[data-tier='own'] { border-color: #ffc93c; background: linear-gradient(150deg, rgb(255 210 63 / 0.22), color-mix(in srgb, var(--mint) 12%, var(--stage-1))); box-shadow: 0 0 0 3px rgb(255 201 60 / 0.35); }
+.practice-card[data-speaker='agent'] { --sweep: var(--violet-text); }
+.practice-card[data-spotlight='true'] { transform: translateY(-3px) scale(1.03); z-index: 2; box-shadow: 0 0 0 3px var(--sweep), 0 10px 30px color-mix(in srgb, var(--sweep) 40%, transparent); }
+.practice-card[data-pop='true'] { animation: collect 520ms var(--spring) both; }
+.practice-card .said-stamp { max-width: calc(100% - 8px); white-space: normal; }
+@media (prefers-reduced-motion: reduce) {
+  .practice-card[data-spotlight='true'] { transform: none; }
+  .practice-card[data-pop='true'], .practice-card .said-stamp, .practice-card .burst i { animation: none; }
+}
+
+.route-notice { margin: 12px auto; padding: 0 20px; max-width: 720px; color: var(--muted-foreground); font-size: 14px; }

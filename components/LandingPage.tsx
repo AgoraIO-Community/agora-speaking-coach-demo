@@ -2,6 +2,7 @@
 
 import { useState, useRef, useMemo, Suspense, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import { usePathname, useRouter } from 'next/navigation';
 import { ScenarioIdentity } from './ScenarioIdentity';
 import { Dialog } from './ui/dialog';
 import { LessonBar } from './LessonBar';
@@ -162,10 +163,16 @@ async function requestRecap(
 }
 
 export default function LandingPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const previousPath = useRef<string | null>(null);
+  const leavingFor = useRef<string | null>(null);
+  const [routeNotice, setRouteNotice] = useState('');
   const scenario = getScenarioPresentation();
   const [selection, setSelection] = useState<LessonSelection>(DEFAULT_SELECTION);
   // Completed transcript segments from earlier lessons in this session.
   const [archive, setArchive] = useState<GameSegment[]>([]);
+  const [finishedSegments, setFinishedSegments] = useState<GameSegment[]>([]);
   // Practice (coached) or scene (in-character round) for the coach now running.
   const [sessionMode, setSessionMode] = useState<SessionMode>('practice');
   const sessionModeRef = useRef<SessionMode>('practice');
@@ -265,8 +272,8 @@ export default function LandingPage() {
     [segments, selection, sessionHistory, sessionMode, sessionName],
   );
   const sessionGame = useMemo(
-    () => (ended ? getSessionGame(segments, sessionHistory, judged, sessionName) : null),
-    [ended, segments, sessionHistory, judged, sessionName],
+    () => (ended ? getSessionGame(finishedSegments, sessionHistory, judged, sessionName) : null),
+    [ended, finishedSegments, sessionHistory, judged, sessionName],
   );
   const addJudged = useCallback((items: JudgedEvidence[]) => {
     setJudged((previous) => {
@@ -305,6 +312,7 @@ export default function LandingPage() {
     setEnded(false);
     setEndedByTimeout(false);
     setArchive([]);
+    setFinishedSegments([]);
     setSessionMode('practice');
     sessionModeRef.current = 'practice';
     resetFx();
@@ -401,6 +409,8 @@ export default function LandingPage() {
         startedAt: Date.now(),
       });
       setShowConversation(true);
+      setRouteNotice('');
+      router.push('/practice');
     } catch (err) {
       setActivity({ state: 'error', micEnabled: false });
       setInspection((previous) => ({
@@ -599,6 +609,11 @@ export default function LandingPage() {
           Date.now() >= agoraData.startedAt + SESSION_LIMIT_MS,
       );
       setEnded(true);
+      if (leavingFor.current) {
+        leavingFor.current = null;
+      } else {
+        router.push('/recap');
+      }
 
       // Written feedback: one request for the whole session, only with learner turns.
       const finished = [
@@ -609,6 +624,7 @@ export default function LandingPage() {
           mode: sessionModeRef.current,
         },
       ];
+      setFinishedSegments(finished);
       // Saved progress: fold this session into history (derived facts only, never transcripts).
       const before = sessionHistoryRef.current;
       const merged = mergeHistory(before, getSessionGame(finished, before, judgedRef.current, sessionNameRef.current), Date.now(), localDay());
@@ -631,6 +647,8 @@ export default function LandingPage() {
       }
     } catch (err) {
       console.error('Error ending voice session:', err);
+      leavingFor.current = null;
+      router.replace('/practice');
       setError(
         'Could not end the conversation. Your session is still open. Try ending it again.',
       );
@@ -638,7 +656,25 @@ export default function LandingPage() {
       stopInFlight.current = false;
       setEnding(false);
     }
-  }, [agoraData, rtmClient, commitHistory]);
+  }, [agoraData, rtmClient, commitHistory, router]);
+
+  // The shared route layout retains session ownership and recap state. History
+  // navigation out of practice uses the same guarded stop as the X button.
+  useEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    if (showConversation && pathname !== '/practice') {
+      if (switchInFlight.current || stopInFlight.current) {
+        router.replace('/practice');
+        return;
+      }
+      leavingFor.current = pathname;
+      void handleEndConversation();
+    } else if (!showConversation && (pathname === '/practice' || (pathname === '/recap' && !ended))) {
+      setRouteNotice(pathname === '/recap' ? 'Your recap is available after a practice session in this tab.' : 'Choose a lesson and start practice to connect the coach.');
+      router.replace('/setup');
+    }
+  }, [pathname, showConversation, ended, handleEndConversation, router]);
 
   useEffect(() => {
     if (!showConversation || agoraData?.startedAt == null) return;
@@ -667,12 +703,13 @@ export default function LandingPage() {
 
   const endedMessages = useMemo(
     () =>
-      segments.flatMap(({ messages }, index) =>
+      finishedSegments.flatMap(({ messages }, index) =>
         messages.map((message) => ({ ...message, id: `${index}-${message.id}` })),
       ),
-    [segments],
+    [finishedSegments],
   );
-  const mode = ended ? 'ended' : showConversation ? 'session' : 'ready';
+  const recapSelection = finishedSegments.at(-1)?.selection ?? selection;
+  const mode = showConversation ? 'session' : ended && pathname === '/recap' ? 'ended' : 'ready';
   const today = useMemo(() => localDay(), []);
   const shareCard = useMemo(() => (sessionGame ? getShareCard(sessionGame, today) : null), [sessionGame, today]);
   const switchAlert = switchError ? (
@@ -712,6 +749,7 @@ export default function LandingPage() {
         <ScenarioIdentity scenario={scenario} onInspect={() => setInspectorOpen(true)} onBuild={openBuild} />
         <ScenarioFaq />
       </Dialog>
+      {routeNotice && mode === 'ready' ? <p className="route-notice" role="status">{routeNotice}</p> : null}
       <LessonTermsContext.Provider value={lessonTerms}>
       <ConversationWorkspace
         mode={mode}
@@ -757,21 +795,21 @@ export default function LandingPage() {
           ) : undefined
         }
       >
-        {ended ? (
+        {mode === 'ended' ? (
           <RecapView
             name={scenario.name}
             learnerName={sessionName}
             recap={recap}
             session={sessionGame ?? { lessons: [], highlights: [] }}
-            language={selection.language}
+            language={recapSelection.language}
             endedByTimeout={endedByTimeout}
             messages={endedMessages}
-            lastSelection={selection}
+            lastSelection={recapSelection}
             starting={isLoading}
             startError={error}
             onStart={(target) => void handleStartConversation(target)}
             onChangeSetup={() => {
-              setEnded(false);
+              router.push('/setup');
               setError(null);
             }}
             week={finalHistory ? practiceWeek(finalHistory, today) : null}

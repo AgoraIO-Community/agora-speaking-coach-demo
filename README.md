@@ -312,3 +312,6 @@ Licensed under the [MIT License](LICENSE). Retain the [third-party notices](THIR
 - **[Console](https://console.agora.io/):** Create projects and manage credentials and usage.
 
 Recent captions stay under the coach. Open full history with the small Transcript button. Cards show text, reading aid and meaning together. Greek cards include approximate English sound guides with uppercase stress; these are not IPA and have not been reviewed by a native speaker.
+
+
+View URLs: `/setup`, `/practice`, and `/recap` share a persistent session layout. `/` redirects to setup. Direct practice/recap entry without current session state returns to setup without microphone access. Browser navigation out of active practice uses the guarded stop flow; stop failure keeps practice open. Recap is retained while navigating to setup within this tab, but is not persisted across reloads. Practice cards retain colored progress highlights, streaming word highlights and collection badges while keeping sound guides visible.

@@ -33,7 +33,7 @@
 
 - **フロントエンド：** Next.js、React、TypeScript、採用した agent-ui のソースコード（[第三者の権利表記](THIRD_PARTY_NOTICES.md)を参照）。
 - **音声 AI：** Agora Conversational AI、`agora-agents` SDK、RTC、RTM。
-- **音声パイプライン：** 音声対音声（MLLM）。Gemini Live（`models/gemini-3.8-live`）が学習者の音声を受け取り、Agora を通じてコーチの応答を話します。独立した音声認識、LLM、音声合成の段階はありません。
+- **音声パイプライン：** 音声対音声（MLLM）。Gemini Live（`gemini-4-live`）が学習者の音声を受け取り、Agora を通じてコーチの応答を話します。独立した音声認識、LLM、音声合成の段階はありません。
 - **まとめ：** セッションごとに 1 回、REST 経由で Gemini API（`gemini-3.5-flash-lite`）にテキストリクエストを送ります。
 - **デザイン：** 「sound stage」（ステージ）テーマ（ミッドナイトインディゴのステージ、角丸のサーフェス、アクセントカラーごとに役割を 1 つ）。採用した UI ソースに対して、`styles/agent-ui/stage-theme.css` と `app/globals.css` のデザイントークンと上書き用 CSS として実装しています。フォントファイルは同梱していません。
 
@@ -90,7 +90,7 @@ NEXT_GEMINI_API_KEY=your_google_ai_studio_key
 | `NEXT_PUBLIC_AGORA_APP_ID` | 公開（ビルド時と実行時） | はい | Agora プロジェクトの App ID |
 | `NEXT_AGORA_APP_CERTIFICATE` | サーバーのみ | はい | RTC/RTM と Conversational AI のトークンに署名する |
 | `NEXT_GEMINI_API_KEY` | サーバーのみ | はい | Agora 経由の Gemini Live と、まとめのルート |
-| `NEXT_GEMINI_LIVE_MODEL` | サーバーのみ | いいえ | 既定値 `models/gemini-3.8-live` を上書きする |
+| `NEXT_GEMINI_LIVE_MODEL` | サーバーのみ | いいえ | 既定値 `gemini-4-live` を上書きする |
 | `NEXT_GEMINI_RECAP_MODEL` | サーバーのみ | いいえ | 既定値 `gemini-3.5-flash-lite` を上書きする |
 | `NEXT_GEMINI_TURN_DETECTION` | サーバーのみ | いいえ | 未設定：Gemini 既定のサーバー VAD。`custom`：調整済みのサーバー VAD（発話開始の感度は低く、発話終了の感度は高く、無音 500 ms） |
 | `NEXT_GEMINI_LANGUAGE_CODES` | サーバーのみ | いいえ | `language_codes`（英語と練習言語。例: `['en', 'el']`）を既定で送信する。`off` で送信しない（デバッグ用） |

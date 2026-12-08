@@ -69,7 +69,7 @@ async function main() {
       assert.equal(actual.instructions, undefined, 'Agent-level instructions are ignored in MLLM mode; they belong on the vendor');
       assert.equal(actual.turnDetection, undefined, 'No top-level cascading turn detection in MLLM mode');
       const mllm = actual.mllm as MllmShape;
-      assert.equal(mllm.enable, true);
+      assert.equal(mllm.enable, undefined, 'SDK enables MLLM in the serialized advanced_features block');
       assert.equal(mllm.vendor, 'gemini');
       assert.equal(mllm.params?.instructions, getScenarioPrompt(selection), JSON.stringify(body));
       assert.equal(mllm.greeting_message, getScenarioConfig(selection).greeting);

@@ -33,7 +33,7 @@ A curriculum-driven speaking coach for English-speaking learners. Choose one of 
 
 - **Frontend:** Next.js, React, TypeScript, the adopted agent-ui source (see [third-party notices](THIRD_PARTY_NOTICES.md)).
 - **Voice AI:** Agora Conversational AI, `agora-agents` SDK, RTC and RTM.
-- **Audio pipeline:** speech-to-speech (MLLM). Gemini Live (`models/gemini-3.8-live`) hears the learner's audio and speaks the coach's reply through Agora. There is no separate speech-to-text, LLM or text-to-speech stage.
+- **Audio pipeline:** speech-to-speech (MLLM). Gemini Live (`gemini-4-live`) hears the learner's audio and speaks the coach's reply through Agora. There is no separate speech-to-text, LLM or text-to-speech stage.
 - **Recap:** one text request per session to the Gemini API (`gemini-3.5-flash-lite`) over REST.
 - **Design:** a "sound stage" theme (midnight-indigo stage, rounded surfaces, one job per accent colour), implemented as token and override CSS in `styles/agent-ui/stage-theme.css` and `app/globals.css` over the adopted UI source. No font files are bundled.
 
@@ -90,7 +90,7 @@ NEXT_GEMINI_API_KEY=your_google_ai_studio_key
 | `NEXT_PUBLIC_AGORA_APP_ID` | Public, build and runtime | Yes | Agora project App ID |
 | `NEXT_AGORA_APP_CERTIFICATE` | Server only | Yes | Signs RTC/RTM and Conversational AI tokens |
 | `NEXT_GEMINI_API_KEY` | Server only | Yes | Gemini Live through Agora, and the recap route |
-| `NEXT_GEMINI_LIVE_MODEL` | Server only | No | Overrides the default `models/gemini-3.8-live` |
+| `NEXT_GEMINI_LIVE_MODEL` | Server only | No | Overrides the default `gemini-4-live` |
 | `NEXT_GEMINI_RECAP_MODEL` | Server only | No | Overrides the default `gemini-3.5-flash-lite` |
 | `NEXT_GEMINI_TURN_DETECTION` | Server only | No | Unset: Gemini's default server VAD. `custom`: tuned server VAD (low start / high end-of-speech sensitivity, 500 ms silence) |
 | `NEXT_GEMINI_LANGUAGE_CODES` | Server only | No | `language_codes` (English plus the practice language, e.g. `['en', 'el']`) is sent by default; `off` omits it (debugging only) |

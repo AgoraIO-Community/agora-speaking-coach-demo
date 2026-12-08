@@ -162,7 +162,7 @@ Audio pipeline: Gemini Live speech-to-speech through Agora Conversational AI, us
 
 | Setting | Value |
 |---|---|
-| Model | `models/gemini-3.8-live` (`NEXT_GEMINI_LIVE_MODEL` overrides) |
+| Model | `gemini-4-live` (`NEXT_GEMINI_LIVE_MODEL` overrides) |
 | Voice | `Aoede` default from `RUNTIME_PROFILE.mllm.voice`; a language pack may set its own `voice` (none does yet). To change it, set `voice` on the language pack or change the default in `lib/runtime-profile.ts` |
 | `language_codes` | Sent by default: `['en', <language geminiCode>]`, BCP-47 codes from Google's Live API language table (`pt` uses `pt-BR`). The SDK sends it for 3.8 models only. `NEXT_GEMINI_LANGUAGE_CODES=off` omits it (debugging only) |
 | Transcription | User and agent transcription on. Experimental, off by default: `NEXT_GEMINI_CUSTOM_VOCABULARY=on` adds `params.input_audio_transcription.custom_vocabulary` with the lesson's six expressions (Google documents speech biasing for `gemini-3.8-live`; Agora does not document passing it through) |
@@ -172,7 +172,7 @@ Audio pipeline: Gemini Live speech-to-speech through Agora Conversational AI, us
 | Tools | Disabled (`enable_tools: false`) unless the experimental coach tool is enabled |
 | Recap model | `gemini-3.5-flash-lite` over REST with `responseJsonSchema` (`NEXT_GEMINI_RECAP_MODEL` overrides) |
 
-`lib/runtime-profile.ts` holds the defaults as literals so client components can import it without bundling the server SDK; `verify:scenario` asserts the model literal equals the SDK's `GeminiLiveModels.Live38`.
+`lib/runtime-profile.ts` holds the defaults as literals so client components can import it without bundling the server SDK; `verify:scenario` asserts the model literal equals the SDK's `GeminiLiveModels.Live4`.
 
 The integration follows the installed `agora-agents` 2.14 SDK types and Google's Live API documentation; the Agora Real-time Voice (MLLM) recipe, which uses OpenAI Realtime, was consulted as the MLLM reference. `verify:api` checks serialization with intercepted transport.
 
@@ -195,3 +195,9 @@ The Agent start/stop routes explicitly mint tokens with `ConvoAITokenBuilder.bui
 ## Lint dependency security compatibility
 
 The registry audit reports GHSA-g3hv-75wg-m249 in minimatch 10.2.6, including the latest typescript-estree 8.72.2 dependency range. A parent-scoped pnpm override selects minimatch 11.0.1 only for `@typescript-eslint/typescript-estree>minimatch`; it does not replace unrelated consumers. Node.js 24 satisfies its runtime requirement, and the caller uses the retained CommonJS `minimatch` function with `dot: true`. Recheck and remove this compatibility override when the upstream dependency range includes a patched version. Run the complete verification suite and an official-registry audit after lockfile updates.
+
+## Gemini 4 and shared practice UI
+
+Agora SDK 2.16.1 is pinned. Gemini 4 Live uses preview routing for both start and stop, including the `agora-feature: gemini` header. No thinking budget is requested; omission uses provider defaults because no explicit off value is documented. Start-request tests cover all eight selected languages, sending English plus the selected pack code, as well as a lesson restart. Live recognition accuracy remains unverified.
+
+Conversation history sits below the coach, cards show wrapping reading aids, and End conversation uses an X. These UI changes are shared with the cascading variant.

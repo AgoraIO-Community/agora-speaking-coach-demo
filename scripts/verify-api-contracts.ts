@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { AgoraClient, Agent } from 'agora-agents';
+import { Agent } from 'agora-agents';
 import { RtcTokenBuilder } from 'agora-token';
 import { NextRequest } from 'next/server';
 import { getLesson, getPracticeLanguage, type LessonSelection } from '../lib/lessons';
@@ -226,43 +226,24 @@ async function verifyStopConversationValidation() {
 }
 
 async function verifyStopConversationSuccess() {
-  const { POST: stopConversation } =
-    await import('../app/api/stop-conversation/route');
-  const originalStopAgent = AgoraClient.prototype.stopAgent;
-  let stoppedAgentId: string | null = null;
-
-  AgoraClient.prototype.stopAgent = async function (
-    this: AgoraClient,
-    agentId: string,
-  ) {
-    stoppedAgentId = agentId;
-  } as typeof AgoraClient.prototype.stopAgent;
-
+  const { POST: stopConversation } = await import('../app/api/stop-conversation/route');
+  const originalFetch = globalThis.fetch;
+  let stopped = false;
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+    assert(url.hostname === 'us-west-1-preview.ai.agora.io', 'Stop must use Gemini preview');
+    assert(url.pathname.endsWith('/agents/mock-agent-id/leave'), 'Stop must preserve agent ID');
+    assert(new Headers(init?.headers).get('agora-feature') === 'gemini', 'Stop must send feature header');
+    stopped = true;
+    return new Response(null, { status: 200 });
+  };
   try {
-    const request = new NextRequest(
-      'http://localhost:3000/api/stop-conversation',
-      {
-        body: JSON.stringify({ agent_id: 'mock-agent-id' }),
-        method: 'POST',
-      },
-    );
-    const response = await stopConversation(request);
-    const body = await getJson(response);
-
-    assert(
-      response.status === 200,
-      'POST /api/stop-conversation should return 200 on success',
-    );
-    assert(
-      body.success === true,
-      'POST /api/stop-conversation should return success',
-    );
-    assert(
-      stoppedAgentId === 'mock-agent-id',
-      'POST /api/stop-conversation should call stopAgent with the requested agent id',
-    );
+    const response = await stopConversation(new NextRequest('http://localhost/api/stop-conversation', {
+      method: 'POST', body: JSON.stringify({ agent_id: 'mock-agent-id' }),
+    }));
+    assert(response.status === 200 && (await getJson(response)).success === true && stopped, 'Stop must complete via preview transport');
   } finally {
-    AgoraClient.prototype.stopAgent = originalStopAgent;
+    globalThis.fetch = originalFetch;
   }
 }
 
@@ -291,7 +272,10 @@ async function verifyRealTokenLifetimes() {
   const originalFetch = globalThis.fetch;
   const joins: { name: string; properties: Record<string, unknown> }[] = [];
   globalThis.fetch = async (input, init) => {
-    const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url).pathname;
+    const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url);
+    const path = url.pathname;
+    assert(url.hostname === 'us-west-1-preview.ai.agora.io', 'Gemini 4 start and stop must both use the preview host');
+    assert(new Headers(init?.headers).get('agora-feature') === 'gemini', 'Gemini 4 start and stop must send the preview feature header');
     const authorization = new Headers(init?.headers).get('Authorization');
     assert(typeof authorization === 'string' && authorization.startsWith('agora token='), 'SDK request must use server-only Agora token auth');
     inspect(path.endsWith('/join') ? 'start-rest' : 'stop-rest', authorization.slice('agora token='.length));
@@ -315,6 +299,7 @@ async function verifyRealTokenLifetimes() {
       ['es', 'ordering', 'expiry-regression'],
       ['el', 'where-you-live', 'greek-channel'],
       ['hi', 'asking-for-help', 'hindi-channel'],
+      ...['fr', 'de', 'pt', 'ja', 'ko'].map(language => [language, 'greetings', `${language}-channel`]),
     ]) {
       const next = await invite(new NextRequest('http://localhost/api/invite-agent', {
         method: 'POST', body: JSON.stringify({ requester_id: '4321', channel_name, practice_language, level: 'beginner', lesson_id }),
@@ -337,12 +322,13 @@ async function verifyRealTokenLifetimes() {
 }
 
 function verifyMllmWireFormat(joins: { name: string; properties: Record<string, unknown> }[]) {
-  assert(joins.length === 4, 'Expected four intercepted /join requests, got ' + joins.length);
+  assert(joins.length === 9, 'Expected all eight languages plus a lesson restart, got ' + joins.length);
   const expected: [LessonSelection, string][] = [
     [{ language: 'es', level: 'beginner', lessonId: 'greetings' }, 'expiry-regression'],
     [{ language: 'es', level: 'beginner', lessonId: 'ordering' }, 'expiry-regression'],
     [{ language: 'el', level: 'beginner', lessonId: 'where-you-live' }, 'greek-channel'],
     [{ language: 'hi', level: 'beginner', lessonId: 'asking-for-help' }, 'hindi-channel'],
+    ...(['fr', 'de', 'pt', 'ja', 'ko'] as const).map((language): [LessonSelection, string] => [{ language, level: 'beginner', lessonId: 'greetings' }, `${language}-channel`]),
   ];
   assert(new Set(joins.map(({ name }) => name)).size === joins.length, 'Agent names must be unique across restarts on one channel');
   joins.forEach(({ properties }, index) => {
@@ -351,9 +337,11 @@ function verifyMllmWireFormat(joins: { name: string; properties: Record<string, 
     const lesson = getLesson(selection);
     const mllm = properties.mllm as { vendor?: string; enable?: boolean; api_key?: string; params?: Record<string, unknown>; input_modalities?: string[]; output_modalities?: string[]; greeting_message?: string; turn_detection?: Record<string, unknown> };
     assert(properties.channel === channel, 'Channel must be preserved');
-    assert(mllm?.enable === true && mllm.vendor === 'gemini', 'mllm must be the enabled gemini vendor');
+    assert(mllm?.vendor === 'gemini' && !('enable' in mllm), 'Use gemini without mllm.enable (SDK metrics compatibility)');
+    assert((properties.advanced_features as { enable_mllm?: boolean })?.enable_mllm === true, 'SDK must enable MLLM via advanced_features');
     assert(mllm.api_key === 'synthetic-gemini-key', 'The server-side Gemini key is sent only inside the Agora REST body');
-    assert(mllm.params?.model === 'models/gemini-3.8-live', 'Default model must be Gemini 3.8 Live');
+    assert(mllm.params?.model === 'gemini-4-live', 'Default model must be Gemini 4 Live');
+    assert(!('thinking_level' in (mllm.params ?? {})), 'Do not request a thinking budget');
     assert(JSON.stringify(mllm.params?.language_codes) === JSON.stringify(['en', pack.geminiCode]), `language_codes (English plus the practice language) are sent by default for ${pack.id}: ` + JSON.stringify(mllm.params?.language_codes));
     const instructions = String(mllm.params?.instructions ?? '');
     assert(instructions === getScenarioPrompt(selection), 'mllm.params.instructions must be the selected lesson prompt');

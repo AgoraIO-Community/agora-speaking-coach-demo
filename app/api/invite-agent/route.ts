@@ -150,15 +150,17 @@ export async function POST(request: NextRequest) {
       new GeminiLive({
         apiKey: geminiApiKey,
         model: process.env.NEXT_GEMINI_LIVE_MODEL || RUNTIME_PROFILE.mllm.model,
+        // Do not request a thinking budget. No documented "off" value exists;
+        // omitting thinkingLevel leaves the provider's default behavior.
         // Optional per-pack voice, else the shared default.
         voice: resolveGeminiVoice(pack.voice),
         instructions: getScenarioPrompt(selection, mode, { reviewTerms, coachTool: Boolean(tools), learnerName }),
         ...(tools && { tools: [buildProgressTool(tools, channel_name, signSessionToken(tools.secret, 'tool', channel_name, toolExpiresAt))] }),
         greetingMessage: scenario.greeting,
-        // Hard language hints, on by default: English (instruction language) plus
+        // Language hints, on by default (not a recognition guarantee): English plus
         // the practice language as a BCP-47 code from Google's Live API language
-        // table (pt is pt-BR). The SDK sends params.language_codes for 3.8 models
-        // only. NEXT_GEMINI_LANGUAGE_CODES=off omits it (debugging escape hatch).
+        // table (pt is pt-BR). SDK 2.16.1 sends params.language_codes for Gemini
+        // 4 Live too. NEXT_GEMINI_LANGUAGE_CODES=off omits it (debugging escape hatch).
         ...(geminiLanguageCodesEnabled() && { languageCodes: ['en', pack.geminiCode] }),
         // EXPERIMENTAL, opt-in (NEXT_GEMINI_CUSTOM_VOCABULARY=on): bias input
         // transcription toward this lesson's six expressions. Google documents

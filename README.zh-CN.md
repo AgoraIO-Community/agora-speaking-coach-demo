@@ -33,7 +33,7 @@
 
 - **前端：** Next.js、React、TypeScript，以及采用的 agent-ui 源代码（参见[第三方声明](THIRD_PARTY_NOTICES.md)）。
 - **语音 AI：** Agora Conversational AI、`agora-agents` SDK、RTC 和 RTM。
-- **音频处理链路：** 语音到语音（MLLM）。Gemini Live（`models/gemini-3.8-live`）接收学习者的音频，并通过 Agora 播放教练的回复。不存在独立的语音转文字、大语言模型或文字转语音阶段。
+- **音频处理链路：** 语音到语音（MLLM）。Gemini Live（`gemini-4-live`）接收学习者的音频，并通过 Agora 播放教练的回复。不存在独立的语音转文字、大语言模型或文字转语音阶段。
 - **总结：** 每次会话通过 REST 向 Gemini API（`gemini-3.5-flash-lite`）发送一次文本请求。
 - **设计：** "sound stage"（舞台）主题（午夜靛蓝色舞台、圆角界面、每种强调色只承担一种用途），通过 `styles/agent-ui/stage-theme.css` 和 `app/globals.css` 中的设计令牌与覆盖样式实现，基于采用的 UI 源代码。未打包任何字体文件。
 
@@ -90,7 +90,7 @@ NEXT_GEMINI_API_KEY=your_google_ai_studio_key
 | `NEXT_PUBLIC_AGORA_APP_ID` | 公开，构建和运行时 | 是 | Agora 项目 App ID |
 | `NEXT_AGORA_APP_CERTIFICATE` | 仅服务端 | 是 | 为 RTC/RTM 和 Conversational AI 令牌签名 |
 | `NEXT_GEMINI_API_KEY` | 仅服务端 | 是 | 通过 Agora 使用 Gemini Live，以及总结路由 |
-| `NEXT_GEMINI_LIVE_MODEL` | 仅服务端 | 否 | 覆盖默认值 `models/gemini-3.8-live` |
+| `NEXT_GEMINI_LIVE_MODEL` | 仅服务端 | 否 | 覆盖默认值 `gemini-4-live` |
 | `NEXT_GEMINI_RECAP_MODEL` | 仅服务端 | 否 | 覆盖默认值 `gemini-3.5-flash-lite` |
 | `NEXT_GEMINI_TURN_DETECTION` | 仅服务端 | 否 | 未设置：使用 Gemini 默认的服务端 VAD。`custom`：调优后的服务端 VAD（低起始灵敏度 / 高结束灵敏度，500 毫秒静音） |
 | `NEXT_GEMINI_LANGUAGE_CODES` | 仅服务端 | 否 | 默认发送 `language_codes`（英语加练习语言，例如 `['en', 'el']`）；`off` 不发送（仅用于调试） |

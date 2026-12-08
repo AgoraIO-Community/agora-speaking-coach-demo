@@ -5,7 +5,7 @@
 // hears the learner's audio and speaks the coach's reply directly. There is no
 // separate STT, LLM or TTS stage; transcripts come from Gemini's own input and
 // output transcription events. `mllm.model` equals the agora-agents
-// `GeminiLiveModels.Live38` constant, kept as a literal so client components can
+// `GeminiLiveModels.Live4` constant, kept as a literal so client components can
 // import this file without bundling the server SDK (verify:scenario asserts the
 // two stay equal). The server reads an optional NEXT_GEMINI_LIVE_MODEL override.
 //
@@ -16,7 +16,7 @@ export const RUNTIME_PROFILE = {
   mllm: {
     provider: 'Google Gemini Live',
     vendor: 'gemini',
-    model: 'models/gemini-3.8-live',
+    model: 'gemini-4-live',
     voice: 'Aoede',
   },
   recap: {

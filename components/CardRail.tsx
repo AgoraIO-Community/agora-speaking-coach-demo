@@ -197,7 +197,7 @@ export function CardRail({
       <Tabs defaultValue="words" className="pill-tabs rail-tabs">
         <TabsList aria-label="Lesson material">
           <TabsTrigger value="words">
-            <Sparkles aria-hidden="true" /> Words to collect
+            <Sparkles aria-hidden="true" /> Words to practice
           </TabsTrigger>
           <TabsTrigger value="lesson">Lesson notes</TabsTrigger>
         </TabsList>
@@ -226,7 +226,7 @@ export function CardRail({
               />
             ))}
           </ol>
-          <p className="rail-caveat">Collected from the recognized transcript, not from pronunciation. Tap a card for its meaning.</p>
+          <p className="rail-caveat">Readings below the words help you say them aloud; listen to the coach for pronunciation. Tap a card for its meaning. Marks reflect the transcript, not pronunciation accuracy.</p>
         </TabsContent>
         <TabsContent value="lesson" className="scroll-pane">
           <ReadingConvention language={selection.language} />

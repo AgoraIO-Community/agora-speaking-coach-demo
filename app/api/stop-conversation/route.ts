@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { AgoraClient, Area } from 'agora-agents';
 import { ConvoAITokenBuilder } from 'agora-token';
 import { TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
+import { stopGeminiAgent } from '@/lib/gemini-routing';
 import { StopConversationRequest } from '@/types/conversation';
 
 function isAgentAlreadyStoppingOrStopped(error: unknown): boolean {
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
       ),
     });
     try {
-      await client.stopAgent(agent_id);
+      await stopGeminiAgent(client, agent_id);
     } catch (error) {
       if (isAgentAlreadyStoppingOrStopped(error)) {
         // Treat stop as idempotent: agent is already exiting (or gone).

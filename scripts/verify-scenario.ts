@@ -93,7 +93,7 @@ assert.doesNotMatch(config.greeting, /beginner|intermediate|advanced/i);
 assert.ok(!fs.existsSync('lib/prompt-context.ts') || !/getConversationContext|CONVERSATION_RULES/.test(fs.readFileSync('lib/prompt-context.ts', 'utf8')), 'Unused business prompt context was trimmed');
 
 // Runtime profile matches the installed SDK; vendor serialization per language.
-assert.equal(RUNTIME_PROFILE.mllm.model, GeminiLiveModels.Live38, 'runtime-profile model must equal GeminiLiveModels.Live38');
+assert.equal(RUNTIME_PROFILE.mllm.model, GeminiLiveModels.Live4, 'runtime-profile model must equal GeminiLiveModels.Live4 (requires SDK 2.16.1+)');
 assert.doesNotMatch(fs.readFileSync('lib/runtime-profile.ts', 'utf8'), /from 'agora-agents'/, 'Client components import runtime-profile; keep the server SDK out of it.');
 // Voice: pack voice first, then the shared default (blank pack voice falls back).
 assert.equal(RUNTIME_PROFILE.mllm.voice, 'Aoede', 'Default voice unchanged');
@@ -117,6 +117,7 @@ for (const pack of PRACTICE_LANGUAGES) {
     transcribeAgent: true,
   }).toConfig();
   assert.equal(mllm.vendor, 'gemini');
+  assert.ok(!('thinking_level' in (mllm.params ?? {})), 'No thinking budget requested');
   assert.deepEqual(mllm.params?.language_codes, ['en', pack.geminiCode]);
   assert.equal(mllm.params?.voice, RUNTIME_PROFILE.mllm.voice);
   assert.ok(String(mllm.params?.instructions).includes(`${pack.name} speaking coach`));

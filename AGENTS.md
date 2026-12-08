@@ -19,7 +19,7 @@ Audio pipeline: cascading through Agora Conversational AI. Agora ARES recognitio
 
 Inspect desktop/mobile direct entry, reload and inline startup failure/retry states. Confirm there is no introductory overlay and that the main start control directly starts the existing session flow. Inspect actual screenshots before acceptance. Inspector, Build and FAQ open only on explicit user actions.
 
-For transcript changes, verify desktop/mobile live text growth. The transcript is always shown during a session and has no hide control; preserve deliberate history reading and verify that Scroll to end resumes following.
+For transcript changes, verify desktop/mobile live text growth. Recent captions remain below the coach. Full history opens only from the Transcript button; verify keyboard close/focus return and turns received while closed. Preserve deliberate history reading while open.
 
 This direct-entry rule applies to the base template and all scenarios. It supersedes earlier introductory-dialog requirements and per-scenario exceptions. Keep this self-contained section synchronized with the workspace SCENARIO_UI_RULES.md.
 
@@ -44,7 +44,7 @@ Use Node.js 24 from .nvmrc and pnpm 9.15.9. Install with pnpm install --frozen-l
 - LandingPage owns token/invite bootstrap, RTM, renewal, stop and current-page state. ConversationComponent owns guarded RTC/toolkit initialization and transcripts.
 - Preserve RtcTokenBuilder.buildTokenWithRtm, matching RTC/RTM identities and RTM readiness before RTC/toolkit mount.
 - Keep the isReady StrictMode guard and stable RTC client ref. useJoin owns leave, the microphone hook owns track cleanup and usePublish owns publication. Never manually close hook-owned tracks or disable StrictMode.
-- Remap the toolkit local uid=0 sentinel; keep interrupted turns. Preserve deliberate transcript history reading; the in-session transcript is always shown, with no hide/show control.
+- Remap the toolkit local uid=0 sentinel; keep interrupted turns. Preserve deliberate transcript history reading; recent captions stay on screen; full history is available through the Transcript button.
 - `lib/agent-config.ts` owns instructions and greeting; `lib/prompt-context.ts` owns the concise conversation boundary. `lib/runtime-profile.ts` owns non-secret provider defaults (ARES, the LLM provider registry, Gemini TTS model, voice and style, speak tool limits, turn detection, recap model). `lib/llm-providers.ts` builds the coach model from the registry. `lib/speak-tool.ts` owns the speak tool definition, its tokens, text validation and the per-channel registry; `app/api/coach-speak/route.ts` runs it. `lib/spoken-lines.ts` (browser-safe) merges spoken lines into the transcript. `lib/recognition.ts` writes the two ARES languages on the start request.
 - `lib/lessons.ts` is the language registry (`PRACTICE_LANGUAGES`) and lesson lookup; `lib/curriculum/` holds `schema.ts`, the shared English `skeleton.ts` and one pack file per language. `lib/progress.ts` computes card marks and per-lesson progress from the transcript and `lib/game.ts` derives tasks, stars, medals and events from it (`lib/badges.ts` awards badges over saved history); `lib/recap.ts` holds the recap input limits, prompt and grounding rules. Components and routes derive everything language-dependent from these modules and must not hard-code a language name or id (`verify:curriculum` enforces it).
 - Changing lesson is done on screen: stop agent, start agent on the same channel, remount the conversation component. Language and level are fixed for a session.

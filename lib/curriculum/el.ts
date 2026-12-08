@@ -6,6 +6,7 @@ export const el = {
   name: 'Greek',
   nativeName: 'Ελληνικά',
   recognitionLocale: 'el-GR',
+  pronunciationNote: 'th as in thin; dh as in this; kh as in loch; gh is a soft, voiced sound at the back of the mouth. Greek vowels stay short and pure.',
   readingAid: {
     name: 'ELOT 743 / ISO 843-style transcription, stress accents kept',
     convention:
@@ -20,12 +21,12 @@ export const el = {
     greetings: {
       taskTerms: [[0, 1], [2, 3], [4, 5]],
       vocabulary: [
-        { text: 'Γεια σας', reading: 'Geia sas', english: 'Hello / Goodbye (polite).' },
-        { text: 'Καλημέρα', reading: 'Kaliméra', english: 'Good morning.' },
-        { text: 'Με λένε Άλεξ', reading: 'Me léne Álex', english: 'My name is Alex.', accept: ['Με λένε'], nameSlot: { text: 'Άλεξ', reading: 'Álex', english: 'Alex' } },
-        { text: 'Πώς σας λένε;', reading: 'Pós sas léne?', english: 'What is your name? (polite)' },
-        { text: 'Χαίρω πολύ', reading: 'Chaíro polý', english: 'Nice to meet you.' },
-        { text: 'Τα λέμε', reading: 'Ta léme', english: 'See you.' },
+        { text: 'Γεια σας', reading: 'Geia sas', pronunciation: 'yah sahs', english: 'Hello / Goodbye (polite).' },
+        { text: 'Καλημέρα', reading: 'Kaliméra', pronunciation: 'kah-lee-MEH-rah', english: 'Good morning.' },
+        { text: 'Με λένε Άλεξ', reading: 'Me léne Álex', pronunciation: 'meh LEH-neh Alex', english: 'My name is Alex.', accept: ['Με λένε'], nameSlot: { text: 'Άλεξ', reading: 'Álex', english: 'Alex' } },
+        { text: 'Πώς σας λένε;', reading: 'Pós sas léne?', pronunciation: 'pohs sahs LEH-neh?', english: 'What is your name? (polite)' },
+        { text: 'Χαίρω πολύ', reading: 'Chaíro polý', pronunciation: 'HEH-roh poh-LEE', english: 'Nice to meet you.' },
+        { text: 'Τα λέμε', reading: 'Ta léme', pronunciation: 'tah LEH-meh', english: 'See you.' },
       ],
       grammar: {
         point: 'Polite plural σας',
@@ -57,12 +58,12 @@ export const el = {
     'where-you-live': {
       taskTerms: [[0], [1], [2]],
       vocabulary: [
-        { text: 'Μένω στο Σικάγο', reading: 'Méno sto Sikágo', english: 'I live in Chicago.', accept: ['Μένω στο', 'Μένω στη', 'Μένω στην', 'Μένω στον'] },
-        { text: 'Είμαι από τη Βοστώνη', reading: 'Eímai apó ti Vostóni', english: 'I’m from Boston.', accept: ['Είμαι από'] },
-        { text: 'Από πού είστε;', reading: 'Apó poú eíste?', english: 'Where are you from? (polite)' },
-        { text: 'Πού μένετε;', reading: 'Poú ménete?', english: 'Where do you live? (polite)' },
-        { text: 'Κι εσείς;', reading: 'Ki eseís?', english: 'And you? (polite)' },
-        { text: 'Αλήθεια;', reading: 'Alítheia?', english: 'Really?' },
+        { text: 'Μένω στο Σικάγο', reading: 'Méno sto Sikágo', pronunciation: 'MEH-noh stoh see-KAH-ghoh', english: 'I live in Chicago.', accept: ['Μένω στο', 'Μένω στη', 'Μένω στην', 'Μένω στον'] },
+        { text: 'Είμαι από τη Βοστώνη', reading: 'Eímai apó ti Vostóni', pronunciation: 'EE-meh ah-POH tee voh-STOH-nee', english: 'I’m from Boston.', accept: ['Είμαι από'] },
+        { text: 'Από πού είστε;', reading: 'Apó poú eíste?', pronunciation: 'ah-POH poo EE-steh?', english: 'Where are you from? (polite)' },
+        { text: 'Πού μένετε;', reading: 'Poú ménete?', pronunciation: 'poo MEH-neh-teh?', english: 'Where do you live? (polite)' },
+        { text: 'Κι εσείς;', reading: 'Ki eseís?', pronunciation: 'kee eh-SEES?', english: 'And you? (polite)' },
+        { text: 'Αλήθεια;', reading: 'Alítheia?', pronunciation: 'ah-LEE-thee-ah?', english: 'Really?' },
       ],
       grammar: {
         point: 'σε + article = στο / στη',
@@ -94,12 +95,12 @@ export const el = {
     ordering: {
       taskTerms: [[1], [2, 3], [4]],
       vocabulary: [
-        { text: 'Συγγνώμη', reading: 'Syngnómi', english: 'Excuse me.', accept: ['Συγνώμη'] },
-        { text: 'Ένα σάντουιτς, παρακαλώ', reading: 'Éna sántouits, parakaló', english: 'A sandwich, please.' },
-        { text: 'Έναν καφέ, παρακαλώ', reading: 'Énan kafé, parakaló', english: 'A coffee, please.' },
-        { text: 'Ένα νερό, παρακαλώ', reading: 'Éna neró, parakaló', english: 'A water, please.' },
-        { text: 'Τον λογαριασμό, παρακαλώ', reading: 'Ton logariasmó, parakaló', english: 'The check, please.' },
-        { text: 'Ευχαριστώ πολύ', reading: 'Efcharistó polý', english: 'Thank you very much.' },
+        { text: 'Συγγνώμη', reading: 'Syngnómi', pronunciation: 'see-GHNOH-mee', english: 'Excuse me.', accept: ['Συγνώμη'] },
+        { text: 'Ένα σάντουιτς, παρακαλώ', reading: 'Éna sántouits, parakaló', pronunciation: 'EH-nah SAHN-doo-eets, pah-rah-kah-LOH', english: 'A sandwich, please.' },
+        { text: 'Έναν καφέ, παρακαλώ', reading: 'Énan kafé, parakaló', pronunciation: 'EH-nahn kah-FEH, pah-rah-kah-LOH', english: 'A coffee, please.' },
+        { text: 'Ένα νερό, παρακαλώ', reading: 'Éna neró, parakaló', pronunciation: 'EH-nah neh-ROH, pah-rah-kah-LOH', english: 'A water, please.' },
+        { text: 'Τον λογαριασμό, παρακαλώ', reading: 'Ton logariasmó, parakaló', pronunciation: 'tohn loh-ghah-ree-ah-ZMOH, pah-rah-kah-LOH', english: 'The check, please.' },
+        { text: 'Ευχαριστώ πολύ', reading: 'Efcharistó polý', pronunciation: 'ef-khah-ree-STOH poh-LEE', english: 'Thank you very much.' },
       ],
       grammar: {
         point: 'Θα ήθελα + accusative',
@@ -131,12 +132,12 @@ export const el = {
     'asking-for-help': {
       taskTerms: [[1], [2], [3]],
       vocabulary: [
-        { text: 'Με συγχωρείτε', reading: 'Me synchoreíte', english: 'Excuse me (polite).' },
-        { text: 'Δεν καταλαβαίνω', reading: 'Den katalavaíno', english: 'I don’t understand.' },
-        { text: 'Μπορείτε να το επαναλάβετε;', reading: 'Boreíte na to epanalávete?', english: 'Could you repeat that?' },
-        { text: 'Πιο αργά, παρακαλώ', reading: 'Pio argá, parakaló', english: 'More slowly, please.' },
-        { text: 'Πού είναι η τουαλέτα;', reading: 'Poú eínai i toualéta?', english: 'Where is the restroom?' },
-        { text: 'Σας ευχαριστώ πολύ', reading: 'Sas efcharistó polý', english: 'Thank you very much (polite).' },
+        { text: 'Με συγχωρείτε', reading: 'Me synchoreíte', pronunciation: 'meh seen-khoh-REE-teh', english: 'Excuse me (polite).' },
+        { text: 'Δεν καταλαβαίνω', reading: 'Den katalavaíno', pronunciation: 'dhen kah-tah-lah-VEH-noh', english: 'I don’t understand.' },
+        { text: 'Μπορείτε να το επαναλάβετε;', reading: 'Boreíte na to epanalávete?', pronunciation: 'boh-REE-teh nah toh eh-pah-nah-LAH-veh-teh?', english: 'Could you repeat that?' },
+        { text: 'Πιο αργά, παρακαλώ', reading: 'Pio argá, parakaló', pronunciation: 'pyoh ahr-GHAH, pah-rah-kah-LOH', english: 'More slowly, please.' },
+        { text: 'Πού είναι η τουαλέτα;', reading: 'Poú eínai i toualéta?', pronunciation: 'poo EE-neh ee too-ah-LEH-tah?', english: 'Where is the restroom?' },
+        { text: 'Σας ευχαριστώ πολύ', reading: 'Sas efcharistó polý', pronunciation: 'sahs ef-khah-ree-STOH poh-LEE', english: 'Thank you very much (polite).' },
       ],
       grammar: {
         point: 'Μπορείτε να…; (polite request)',

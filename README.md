@@ -357,3 +357,5 @@ Licensed under the [MIT License](LICENSE). Retain the [third-party notices](THIR
 - **[Recipes](https://recipes.agora.io/):** Explore more Agora demos and integrations.
 - **[Docs](https://docs.agora.io/en/ai):** Learn how to build and extend voice agents.
 - **[Console](https://console.agora.io/):** Create projects and manage credentials and usage.
+
+Recent captions stay under the coach. Open full history with the small Transcript button. Cards show text, reading aid and meaning together. Greek cards include approximate English sound guides with uppercase stress; these are not IPA and have not been reviewed by a native speaker.

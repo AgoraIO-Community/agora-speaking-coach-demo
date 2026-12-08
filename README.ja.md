@@ -361,3 +361,5 @@ flowchart TB
 - **[Recipes](https://recipes.agora.io/)：** Agora のデモと連携例を探せます。
 - **[Docs](https://docs.agora.io/en/ai)：** 音声 Agent の構築と拡張について学べます。
 - **[Console](https://console.agora.io/)：** プロジェクトを作成し、認証情報と使用量を管理します。
+
+直近の字幕はコーチの下に表示されます。小さな Transcript ボタンで会話全体を開けます。カードには原文・読み方・意味を同時に表示します。ギリシャ語には英語話者向けの近似的な発音ガイドを追加し、大文字で強勢を示します。IPAではなく、母語話者による確認は未実施です。

@@ -255,3 +255,6 @@ Name-card correction: every registered language shows the normalized name exactl
 
 
 LessonSetup receives saved history from LandingPage. The unified lesson browser derives completed nodes from per-language/level three-star records and solid links from the contiguous completed prefix. Selection changes preview content and the next start request, without writing progress. One active title, horizontal radio navigation and bounded previous/next arrows replace the separate vertical path panel. Word cards share available height; mobile uses page scrolling.
+
+
+personalizeLesson unifies vocabulary, grammar examples and learner dialogue across LessonSetup, the game engine and getLessonContext. Personalized target phrases are JSON-quoted prompt data, not additional instructions; romanized readings still never reach the model. Scene prompts retain unpersonalized fictional material until the learner introduces themselves. Landing panels have independent compositing layers for rendering stability.

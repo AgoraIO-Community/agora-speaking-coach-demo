@@ -198,6 +198,6 @@ export function getScenarioPrompt(selection: LessonSelection = DEFAULT_SELECTION
     '# Honest feedback', config.guardrails,
     '# What the learner sees', SCREEN_CONTEXT,
     '# First-version boundary', CONVERSATION_BOUNDARY,
-    '# Lesson material', `${language} text below is for the ${SPEAK} tool only, never for your reply.\n${getLessonContext(selection)}`,
+    '# Lesson material', `${language} text below is for the ${SPEAK} tool only, never for your reply.\n${getLessonContext(selection, practice ? learner : null)}`,
   ].join('\n\n');
 }

@@ -4,7 +4,7 @@
 // sent with each start request so the coach prompt can use it for that
 // session. Never logged, never mirrored to the optional progress store.
 // Pure module: no storage, network or React.
-import type { Term } from './curriculum/schema';
+import type { LessonContent, Term } from './curriculum/schema';
 
 export const LEARNER_NAME_MAX = 40;
 
@@ -64,4 +64,34 @@ export function personalizeTerms<T extends Term>(terms: readonly T[], name: stri
       accept,
     };
   });
+}
+
+/** Keep the practice cards and learner examples consistent; coach characters and error fixtures stay fictional. */
+export function personalizeLesson<T extends LessonContent>(lesson: T, name: string | null | undefined): T {
+  const learner = normalizeLearnerName(name);
+  if (!learner) return lesson;
+  const vocabulary = personalizeTerms(lesson.vocabulary, learner);
+  const slots = lesson.vocabulary.flatMap((term, index) => term.nameSlot ? [{ original: term, personalized: vocabulary[index], slot: term.nameSlot }] : []);
+  const example = <U extends Term>(term: U): U => {
+    let result = { ...term };
+    for (const { original, personalized, slot } of slots) {
+      if (!result.text.includes(slot.text)) continue;
+      // Prefer replacing the whole phrase, including language-specific name endings.
+      const replace = (value: string, whole: string, replacement: string, placeholder: string) =>
+        value.includes(whole) ? value.replaceAll(whole, () => replacement) : value.replaceAll(placeholder, () => learner);
+      result = {
+        ...result,
+        text: replace(result.text, original.text, personalized.text, slot.text),
+        english: replace(result.english, original.english, personalized.english, slot.english),
+        ...(result.reading && original.reading && personalized.reading && slot.reading
+          ? { reading: replace(result.reading, original.reading, personalized.reading, slot.reading) } : {}),
+      };
+    }
+    return result;
+  };
+  return {
+    ...lesson, vocabulary,
+    grammar: { ...lesson.grammar, example: example(lesson.grammar.example) },
+    dialogue: lesson.dialogue.map((entry) => entry.speaker === 'learner' ? example(entry) : entry),
+  };
 }

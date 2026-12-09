@@ -2,13 +2,13 @@
 
 Branch: `feat/cascading-luna-managed-tts`, based on cascading commit `bbb11b4`.
 
-The requested pipeline uses managed ARES with per-selected-language hints, BYOK GPT-6 Luna with `reasoning_effort: "none"`, `service_tier: "fast"`, and `max_completion_tokens: 400`, then managed MiniMax Speech 2.8 Turbo. The Cartesia comparison uses Sonic 3.6 with managed credentials. No SDK upgrade or custom TTS request patch is necessary with agora-agents 2.16.1.
+The current pipeline uses managed ARES with per-selected-language hints, managed GPT-4.1 mini with `max_tokens: 400` and temperature 0.6, then managed MiniMax Speech 2.8 Turbo. The LLM key and custom URL are omitted from its constructor; the SDK encodes the managed model as `openai_gpt_4_1_mini` in the session preset. No reasoning or service-tier parameters are sent. The Cartesia comparison uses Sonic 3.6 with managed credentials. No SDK upgrade or custom TTS request patch is necessary with agora-agents 2.16.1.
 
 ## Evidence boundaries
 
 - Intercepted actual SDK start requests verify Luna parameters, managed MiniMax preset, explicit Cartesia credential mode, and absence of TTS keys. Existing API checks verify ARES language hints for all eight languages.
 - Live TTS-only probes use managed gpt-4o-mini to isolate synthesis configuration. They never claim to validate Luna, microphone recognition, pronunciation quality, or speak-tool callbacks.
-- The local coach environment and Vercel preview environment do not currently contain NEXT_OPENAI_API_KEY. Full Luna testing is pending that key.
+- The prior Luna configuration required NEXT_OPENAI_API_KEY and was not tested live. The current managed GPT-4.1 mini default removes that requirement; the old TTS-only evidence does not establish an end-to-end conversation test for the new model.
 - Machine-readable results are in `managed-tts-evidence/`. Accepted start/speak requests alone do not establish that audible audio was delivered.
 
 ## SDK and documentation
@@ -18,7 +18,7 @@ MiniMax's SDK constructor without a key uses the `minimax_speech_2_8_turbo` sess
 - [Agora managed mode](https://docs.agora.io/en/ai/build/managed-mode)
 - [Agora Cartesia Engine integration](https://docs.agora.io/en/ai/models/tts/cartesia)
 - [Agora MiniMax Engine integration](https://docs.agora.io/en/ai/models/tts/minimax)
-- [GPT-6 Luna reasoning and tool support](https://developers.openai.com/api/docs/models/gpt-6-luna)
+- [Agora managed mode and GPT-4.1 mini](https://docs.agora.io/en/ai/build/managed-mode)
 - [OpenAI Fast mode](https://developers.openai.com/api/docs/guides/fast-mode)
 - [Cartesia example voice ID](https://www.cartesia.ai/integrations/vercel-ai-sdk)
 

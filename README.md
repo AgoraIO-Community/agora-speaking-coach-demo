@@ -2,7 +2,7 @@
 
 ## Managed TTS experiment
 
-This branch defaults to Agora ARES (English plus the selected language), OpenAI `gpt-6-luna` with `reasoning_effort: "none"` and `service_tier: "fast"`, and Agora-managed MiniMax `speech-2.8-turbo`. Set server-only `NEXT_OPENAI_API_KEY`; no MiniMax key is needed. Set `NEXT_PUBLIC_TTS_PROVIDER=cartesia` before building to compare Agora-managed Cartesia `sonic-3.6`, without a Cartesia key. Leave it unset or use `minimax` for MiniMax. The standalone recap still uses `NEXT_GEMINI_API_KEY`. Neither TTS path forces an English language code; multilingual audio quality must be evaluated separately.
+This branch defaults to Agora-managed ARES (English plus the selected language), GPT-4.1 mini (`gpt-4.1-mini`) and MiniMax `speech-2.8-turbo`. No OpenAI or TTS provider key is required. The SDK selects the managed LLM preset by omitting its key and custom URL. No reasoning or service-tier parameters are sent. Set `NEXT_PUBLIC_TTS_PROVIDER=cartesia` before building to compare managed Cartesia `sonic-3.6`. The separate written recap still uses `NEXT_GEMINI_API_KEY`. Model/provider overrides other than the managed default require the selected provider’s own key.
 
 Run `pnpm run verify:managed` for intercepted SDK serialization checks. `node --env-file=<private-env-file> --import tsx scripts/smoke-managed-tts.ts minimax --live` creates a short billed, isolated TTS-only session, then stops it; replace minimax with cartesia for comparison. It uses managed gpt-4o-mini only to isolate TTS, not as a fallback for the coach. See [test evidence](docs/managed-tts-review.md) for what was actually verified. The implementation and this section supersede older Gemini-TTS setup notes below.
 
@@ -41,7 +41,7 @@ A curriculum-driven speaking coach for English-speaking learners. Choose one of 
 
 - **Frontend:** Next.js, React, TypeScript, the adopted agent-ui source (see [third-party notices](THIRD_PARTY_NOTICES.md)).
 - **Voice AI:** Agora Conversational AI, `agora-agents` SDK, RTC and RTM.
-- **Audio pipeline:** cascading, through Agora. Agora ARES speech recognition hears only English and the practice language → a coach text model (Gemini `gemini-3.6-flash` by default; OpenAI, Anthropic or xAI selectable for evaluation) → Gemini TTS (`gemini-3.8-flash-tts`, voice `Aoede`). Practice-language words never go inside the English reply: the model calls a `speak` tool with native-script text, this app's `/api/coach-speak` validates it and asks Agora to say it as a separate utterance (see [How the speak tool works](#how-the-speak-tool-works)).
+- **Audio pipeline:** cascading, through Agora. Agora ARES speech recognition hears only English and the practice language → a coach text model (managed GPT-4.1 mini by default; Gemini, Anthropic or xAI selectable for evaluation) → managed MiniMax TTS (`speech-2.8-turbo`). Practice-language words never go inside the English reply: the model calls a `speak` tool with native-script text, this app's `/api/coach-speak` validates it and asks Agora to say it as a separate utterance (see [How the speak tool works](#how-the-speak-tool-works)).
 - **Recap:** one text request per session to the Gemini API (`gemini-3.5-flash-lite`) over REST.
 - **Design:** a "sound stage" theme (midnight-indigo stage, rounded surfaces, one job per accent colour), implemented as token and override CSS in `styles/agent-ui/stage-theme.css` and `app/globals.css` over the adopted UI source. No font files are bundled.
 
@@ -99,11 +99,11 @@ NEXT_PUBLIC_BASE_URL=https://your-tunnel.ngrok.app
 |---|---|---|---|
 | `NEXT_PUBLIC_AGORA_APP_ID` | Public, build and runtime | Yes | Agora project App ID |
 | `NEXT_AGORA_APP_CERTIFICATE` | Server only | Yes | Signs RTC/RTM and Conversational AI tokens, and (unless `NEXT_TOOL_TOKEN_SECRET` is set) the speak tool tokens |
-| `NEXT_GEMINI_API_KEY` | Server only | Yes | One key for Gemini TTS (the coach's voice), the default Gemini coach model and the recap route |
+| `NEXT_GEMINI_API_KEY` | Server only | Yes | Key for the separate recap and optional Gemini coach only |
 | `NEXT_PUBLIC_BASE_URL` | Public URL, server runtime | Yes | This app's public HTTPS URL. Agora calls `<url>/api/coach-speak` for the `speak` tool, so `localhost` does not work; use a deployment or a tunnel |
 | `NEXT_LLM_PROVIDER` | Server only | No | Coach model for evaluation: `gemini` (default), `openai`, `anthropic` or `xai`. Starting fails with an error naming the missing key if that provider's key is not set |
 | `NEXT_LLM_MODEL` | Server only | No | Overrides the selected provider's default model (see `LLM_PROVIDERS` in `lib/runtime-profile.ts`) |
-| `NEXT_OPENAI_API_KEY` | Server only | When `NEXT_LLM_PROVIDER=openai` | OpenAI key |
+| `NEXT_OPENAI_API_KEY` | Server only | Only for a BYOK model override | Ignored for managed GPT-4.1 mini |
 | `NEXT_ANTHROPIC_API_KEY` | Server only | When `NEXT_LLM_PROVIDER=anthropic` | Anthropic key |
 | `NEXT_XAI_API_KEY` | Server only | When `NEXT_LLM_PROVIDER=xai` | xAI key |
 | `NEXT_TOOL_TOKEN_SECRET` | Server only | No | Signs the per-session tool tokens instead of the App Certificate |
@@ -256,7 +256,7 @@ Recognition always runs with exactly two ARES languages, `en-US` plus the locale
 | Provider | `NEXT_LLM_PROVIDER` | Key | Default model | How Agora calls it |
 |---|---|---|---|---|
 | Google Gemini | `gemini` (default) | `NEXT_GEMINI_API_KEY` | `gemini-3.6-flash` | `Gemini` class, `style: "gemini"`, streamGenerateContent |
-| OpenAI | `openai` | `NEXT_OPENAI_API_KEY` | `gpt-6-luna` (`reasoning_effort: none`) | `OpenAI` class, chat completions |
+| OpenAI | `openai` | None for the default | `gpt-4.1-mini` (Agora managed) | `OpenAI` class, chat completions |
 | Anthropic | `anthropic` | `NEXT_ANTHROPIC_API_KEY` | `claude-haiku-5-5` | `Anthropic` class, `style: "anthropic"`, Messages API |
 | xAI | `xai` | `NEXT_XAI_API_KEY` | `grok-4.20-0309-non-reasoning` | `OpenAI` class on xAI's OpenAI-compatible URL, `vendor: "xai"` |
 
@@ -291,7 +291,7 @@ Not verified:
 - That each coach model calls `speak` reliably, keeps the English reply free of practice-language words, and ends its turn after the tool result.
 - The order of speech: whether Agora's `APPEND` waits for the model's text after the tool call, as the docs' wording suggests.
 - Whether Agora emits a transcript event for `speak` broadcasts (the browser fallback covers both cases).
-- Whether `reasoning_effort: none` is accepted for the OpenAI default through Agora, and tool calling with the Gemini and Anthropic styles (Agora's provider pages do not mention tools).
+- Tool calling with the optional Gemini and Anthropic styles (Agora's provider pages do not mention tools).
 - Interruption and barge-in.
 - The same-channel agent restart on lesson change, against real Agora.
 - Microphone denial, connection failure and stop/restart cleanup in a real browser session, beyond the inline startup-failure state.

@@ -17,16 +17,21 @@ export interface LlmSelection {
 
 /**
  * Reads NEXT_LLM_PROVIDER (default openai), NEXT_LLM_MODEL (optional override)
- * and the selected provider's key. Returns an error message naming the variable
+ * and the selected provider's key. The default GPT-4.1 mini uses managed credentials
+ * and ignores NEXT_OPENAI_API_KEY. Other model/provider overrides require BYOK.
+ * Returns an error message naming the variable
  * when the provider is unknown or its key is missing. Key values are never logged.
  */
 export function resolveLlmSelection(env: Readonly<Record<string, string | undefined>> = process.env): LlmSelection | string {
   const raw = env.NEXT_LLM_PROVIDER?.trim().toLowerCase() || DEFAULT_LLM_PROVIDER;
   if (!isLlmProviderId(raw)) return `Unsupported NEXT_LLM_PROVIDER: ${JSON.stringify(raw)}. Supported: ${LLM_PROVIDER_IDS.join(', ')}`;
   const entry = LLM_PROVIDERS[raw];
+  const model = env.NEXT_LLM_MODEL?.trim() || entry.model;
+  // Always use Agora-managed credentials for the default, even if a stale BYOK key exists.
+  if (raw === 'openai' && model === LLM_PROVIDERS.openai.model) return { provider: raw, model, apiKey: '' };
   const apiKey = env[entry.envKey]?.trim();
   if (!apiKey) return `Missing required environment variable: ${entry.envKey} (API key for the selected coach model provider "${raw}", ${entry.label})`;
-  return { provider: raw, model: env.NEXT_LLM_MODEL?.trim() || entry.model, apiKey };
+  return { provider: raw, model, apiKey };
 }
 
 export interface LlmBuildOptions {
@@ -72,12 +77,11 @@ export function buildLlm({ provider, model, apiKey }: LlmSelection, { systemProm
       // Gemini params map, and Google rejects a top-level `temperature`.
       return new Gemini({ ...shared, apiKey, model });
     case 'openai':
-      return new OpenAI({
-        ...shared, apiKey, model, url: LLM_PROVIDERS.openai.url,
-        // UNVERIFIED with Agora: OpenAI lists reasoning 'none' for this model;
-        // Agora passes params through to the provider.
-        params: { reasoning_effort: 'none', service_tier: 'fast', max_completion_tokens: maxTokens },
-      });
+      if (model === LLM_PROVIDERS.openai.model && !apiKey) {
+        // Omitting apiKey and url selects the SDK's Agora-managed preset.
+        return new OpenAI({ ...common, model: LLM_PROVIDERS.openai.model, maxTokens });
+      }
+      return new OpenAI({ ...common, apiKey, model, url: LLM_PROVIDERS.openai.url, maxTokens });
     case 'anthropic':
       return new Anthropic({
         ...common, apiKey, model, url: LLM_PROVIDERS.anthropic.url, maxTokens,

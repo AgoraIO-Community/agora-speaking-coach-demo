@@ -1,4 +1,4 @@
-// Cascading experiment: managed ARES → GPT-6 Luna (none/fast) → managed TTS.
+// Cascading experiment: managed ARES → managed GPT-4.1 mini → managed TTS.
 // MiniMax is the default; NEXT_PUBLIC_TTS_PROVIDER=cartesia selects the comparison.
 // The separate recap still uses NEXT_GEMINI_API_KEY.
 
@@ -22,13 +22,13 @@ export const LLM_PROVIDERS = {
   },
   openai: {
     label: 'OpenAI',
-    /** agora-agents `OpenAI` class, bring-your-own key: `style: "openai"`. */
+    /** agora-agents `OpenAI` managed preset; the default uses no provider key. */
     sdkClass: 'OpenAI',
     style: 'openai',
-    model: 'gpt-6-luna',
+    model: 'gpt-4.1-mini',
     envKey: 'NEXT_OPENAI_API_KEY',
     url: 'https://api.openai.com/v1/chat/completions',
-    note: "OpenAI's most efficient current model; reasoning_effort 'none' keeps first-token latency low.",
+    note: "Agora-managed GPT-4.1 mini; no provider key, reasoning or service-tier parameters.",
   },
   anthropic: {
     label: 'Anthropic Claude',

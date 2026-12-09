@@ -124,7 +124,8 @@ for (const id of LLM_PROVIDER_IDS) {
   assert.ok(!/NEXT_PUBLIC/.test(entry.envKey), `${id}: key is server-only`);
 }
 assert.equal(resolveLlmSelection({ NEXT_LLM_PROVIDER: 'gemini', NEXT_GEMINI_API_KEY: 'k' }).constructor, Object, 'gemini with the shared key resolves');
-assert.match(String(resolveLlmSelection({})), /Missing required environment variable: NEXT_OPENAI_API_KEY/);
+assert.deepEqual(resolveLlmSelection({}), { provider: 'openai', model: 'gpt-4.1-mini', apiKey: '' });
+assert.match(String(resolveLlmSelection({ NEXT_LLM_MODEL: 'byok-evaluation-model' })), /Missing required environment variable: NEXT_OPENAI_API_KEY/);
 // Speak tool contract: every lesson expression, example and dialogue line fits and passes validation,
 // so the cap never blocks lesson content; romanized readings never pass for non-Latin packs.
 for (const pack of PRACTICE_LANGUAGES) {

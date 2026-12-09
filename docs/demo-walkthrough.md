@@ -115,7 +115,7 @@ Run steps 1 to 6 in Greek, then in Hindi, then in one existing language (for exa
 
 | Expected | Observed / timing |
 |---|---|
-| Start with `NEXT_GEMINI_API_KEY` unset or invalid, or the network off. An inline startup error appears and the page remains usable. A missing key reports `Missing required environment variable: NEXT_GEMINI_API_KEY` from the invite route; a missing public URL reports `... NEXT_PUBLIC_BASE_URL`; `NEXT_LLM_PROVIDER=openai` without its key reports `... NEXT_OPENAI_API_KEY` | |
+| Start with `NEXT_GEMINI_API_KEY` unset or invalid, or the network off. An inline startup error appears and the page remains usable. A missing key reports `Missing required environment variable: NEXT_GEMINI_API_KEY` from the invite route; a missing public URL reports `... NEXT_PUBLIC_BASE_URL`; the default managed GPT-4.1 mini starts without an OpenAI key; other BYOK model overrides require their provider key | |
 | Stop the tunnel mid-session. The coach keeps coaching in English; target expressions are not spoken and the server logs nothing for them (Agora cannot reach the app). Restart the tunnel with the same URL and it recovers | |
 | Break the recap request (network off at End). The recap is marked unavailable and the lessons summary still shows | |
 

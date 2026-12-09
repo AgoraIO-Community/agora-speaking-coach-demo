@@ -133,15 +133,21 @@ async function main() {
     for (const [provider, envKey] of Object.entries(providerKeys) as [keyof typeof providerKeys, string][]) {
       process.env.NEXT_LLM_PROVIDER = provider;
       const missing = await invite({ practice_language: 'el' });
-      assert.equal(missing.status, 500);
-      assert.match((await missing.json()).error, new RegExp(`Missing required environment variable: ${envKey}`));
+      if (provider === 'openai') {
+        assert.equal(missing.status, 200, 'Managed default starts without an OpenAI key');
+        assert.equal(shape().llm.api_key, undefined);
+        extraStarts += 1;
+      } else {
+        assert.equal(missing.status, 500);
+        assert.match((await missing.json()).error, new RegExp(`Missing required environment variable: ${envKey}`));
+      }
       process.env[envKey] = `synthetic-${provider}-key`;
       assert.equal((await invite({ practice_language: 'el' })).status, 200);
       extraStarts += 1;
       const { llm, tts } = shape();
       assert.equal(llm.style, LLM_PROVIDERS[provider].style, provider);
       assert.equal(llm.url, LLM_PROVIDERS[provider].url);
-      assert.equal(llm.api_key, `synthetic-${provider}-key`);
+      assert.equal(llm.api_key, provider === 'openai' ? undefined : `synthetic-${provider}-key`);
       assert.equal(llm.params?.model, LLM_PROVIDERS[provider].model);
       assert.deepEqual(llm.system_messages, [{ role: 'system', content: getScenarioPrompt(elSelection) }]);
       assert.equal(llm.tools?.[0].function.name, 'speak', `${provider}: same speak tool`);
@@ -151,7 +157,10 @@ async function main() {
         assert.equal(llm.params?.max_tokens, RUNTIME_PROFILE.llm.maxTokens);
       }
       if (provider === 'xai') assert.equal(llm.vendor, 'xai');
-      if (provider === 'openai') assert.equal(llm.params?.reasoning_effort, 'none');
+      if (provider === 'openai') {
+        assert.equal(llm.params?.reasoning_effort, undefined);
+        assert.equal(llm.params?.service_tier, undefined);
+      }
       process.env.NEXT_LLM_MODEL = 'evaluation-model';
       await invite({ practice_language: 'el' });
       extraStarts += 1;

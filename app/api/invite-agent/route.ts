@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     // as a clear error naming the variable. Values are never logged.
     const appId = requireEnv('NEXT_PUBLIC_AGORA_APP_ID');
     const appCertificate = requireEnv('NEXT_AGORA_APP_CERTIFICATE');
-    // The default coach is BYOK OpenAI; managed TTS needs no provider key.
+    // The default GPT-4.1 mini coach and managed TTS need no provider keys.
     const llmSelection = resolveLlmSelection();
     if (typeof llmSelection === 'string') throw new Error(llmSelection);
     // The speak tool is how target-language speech is produced, so it is required.

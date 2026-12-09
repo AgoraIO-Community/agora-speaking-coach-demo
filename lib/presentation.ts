@@ -41,7 +41,7 @@ export const presentation: ScenarioPresentation = {
     "sdkUrl": "https://github.com/AgoraIO/agora-agents-ts",
     "consoleUrl": "https://console.agora.io/",
     "cliUrl": "https://github.com/AgoraIO/cli",
-    "configurationNote": "Requires NEXT_GEMINI_API_KEY (Google AI Studio; recap only; NEXT_OPENAI_API_KEY for the default GPT-6 Luna coach) and NEXT_PUBLIC_BASE_URL (this app's public URL, which Agora calls for the speak tool) in .env.local on the server, alongside the Agora App ID and App Certificate.",
+    "configurationNote": "Requires NEXT_GEMINI_API_KEY (Google AI Studio; recap only; the default GPT-4.1 mini coach uses Agora-managed credentials without an OpenAI key) and NEXT_PUBLIC_BASE_URL (this app's public URL, which Agora calls for the speak tool) in .env.local on the server, alongside the Agora App ID and App Certificate.",
     "extensionPoints": [
       { "title": "Add a language (one pack + one registry line)", "path": "lib/curriculum/" },
       { "title": "Register languages and lesson lookup", "path": "lib/lessons.ts" },

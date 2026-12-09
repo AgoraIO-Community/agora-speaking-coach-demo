@@ -2,7 +2,7 @@
 
 ## Managed TTS experiment
 
-This branch defaults to Agora ARES (English plus the selected language), OpenAI `gpt-6-luna` with `reasoning_effort: "none"` and `service_tier: "fast"`, and Agora-managed MiniMax `speech-2.8-turbo`. Set server-only `NEXT_OPENAI_API_KEY`; no MiniMax key is needed. Set `NEXT_PUBLIC_TTS_PROVIDER=cartesia` before building to compare Agora-managed Cartesia `sonic-3.6`, without a Cartesia key. Leave it unset or use `minimax` for MiniMax. The standalone recap still uses `NEXT_GEMINI_API_KEY`. Neither TTS path forces an English language code; multilingual audio quality must be evaluated separately.
+This branch defaults to Agora-managed ARES (English plus the selected language), GPT-4.1 mini (`gpt-4.1-mini`) and MiniMax `speech-2.8-turbo`. No OpenAI or TTS provider key is required. The SDK selects the managed LLM preset by omitting its key and custom URL. No reasoning or service-tier parameters are sent. Set `NEXT_PUBLIC_TTS_PROVIDER=cartesia` before building to compare managed Cartesia `sonic-3.6`. The separate written recap still uses `NEXT_GEMINI_API_KEY`. Model/provider overrides other than the managed default require the selected provider’s own key.
 
 Run `pnpm run verify:managed` for intercepted SDK serialization checks. `node --env-file=<private-env-file> --import tsx scripts/smoke-managed-tts.ts minimax --live` creates a short billed, isolated TTS-only session, then stops it; replace minimax with cartesia for comparison. It uses managed gpt-4o-mini only to isolate TTS, not as a fallback for the coach. See [test evidence](docs/managed-tts-review.md) for what was actually verified. The implementation and this section supersede older Gemini-TTS setup notes below.
 
@@ -19,7 +19,7 @@ The conversation header shows a small, muted countdown (10:00 left) immediately 
 
 ## System Overview
 
-One Next.js process owns the browser application and its HTTP routes. Agora cloud owns the managed agent, which runs a cascading pipeline: Agora ARES speech recognition (English plus the practice language only), a coach text model (Gemini by default; see the provider registry below) and Gemini TTS. The model's normal reply is English. Practice-language text goes through the `speak` tool: Agora calls `POST /api/coach-speak` on this app, which validates the text and asks Agora's agent speak endpoint to say it after the reply. The browser is not a local speech or model runtime. The curriculum is TypeScript data in `lib/curriculum/`, registered in `lib/lessons.ts`. The server also makes one text request per session to the Gemini API for the written recap.
+One Next.js process owns the browser application and its HTTP routes. Agora cloud owns the managed agent, which runs a cascading pipeline: Agora ARES speech recognition (English plus the practice language only), a coach text model (Gemini by default; see the provider registry below) and managed MiniMax TTS. The model's normal reply is English. Practice-language text goes through the `speak` tool: Agora calls `POST /api/coach-speak` on this app, which validates the text and asks Agora's agent speak endpoint to say it after the reply. The browser is not a local speech or model runtime. The curriculum is TypeScript data in `lib/curriculum/`, registered in `lib/lessons.ts`. The server also makes one text request per session to the Gemini API for the written recap.
 
 ## Component Topology
 
@@ -209,13 +209,13 @@ Coach model providers (all through Agora's own integrations; same prompt and too
 | Id | Key | Default model | SDK class / wire |
 |---|---|---|---|
 | `gemini` | `NEXT_GEMINI_API_KEY` | `gemini-3.6-flash` | `Gemini`, `style: gemini`, streamGenerateContent with the key in the URL (Agora's Gemini LLM page) |
-| `openai` | `NEXT_OPENAI_API_KEY` | `gpt-6-luna`, `reasoning_effort: none` | `OpenAI`, `https://api.openai.com/v1/chat/completions` |
+| `openai` | None for the default | `gpt-4.1-mini` (Agora managed) | `OpenAI`, `https://api.openai.com/v1/chat/completions` |
 | `anthropic` | `NEXT_ANTHROPIC_API_KEY` | `claude-haiku-5-5` | `Anthropic`, `style: anthropic`, Messages API, `anthropic-version: 2023-06-01`, `max_tokens` |
 | `xai` | `NEXT_XAI_API_KEY` | `grok-4.20-0309-non-reasoning` | `OpenAI` with `https://api.x.ai/v1/chat/completions` and `vendor: xai` (Agora's xAI page) |
 
 `lib/runtime-profile.ts` holds the defaults as literals so client components can import it without bundling the server SDK; `verify:scenario` asserts the TTS model literal equals `GeminiTTSModels.Flash38`. `verify:api` and `verify:conversation` check serialization with intercepted transport.
 
-Live verification is limited. An earlier live session exposed a Gemini request-shape bug in the coach model request; it has been fixed and the request re-verified against the vendor API directly, but a full end-to-end live session of this pipeline has not been completed since. Not verified: how any language sounds through Gemini TTS; whether Agora accepts the two-language ARES string from this request path and how ARES handles an accented beginner; tool-call reliability and English-only replies for each coach model; whether `APPEND` waits for the model's post-tool text (speech ordering between the reply and the speak line); whether Agora emits RTM transcripts for speak broadcasts; tool calling with the `anthropic` style and `reasoning_effort` for OpenAI through Agora; interruption; the same-channel restart on lesson change; and any response timing.
+Live verification is limited. An earlier live session exposed a Gemini request-shape bug in the coach model request; it has been fixed and the request re-verified against the vendor API directly, but a full end-to-end live session of this pipeline has not been completed since. Not verified: how any language sounds through Gemini TTS; whether Agora accepts the two-language ARES string from this request path and how ARES handles an accented beginner; tool-call reliability and English-only replies for each coach model; whether `APPEND` waits for the model's post-tool text (speech ordering between the reply and the speak line); whether Agora emits RTM transcripts for speak broadcasts; tool calling with the `anthropic` style; interruption; the same-channel restart on lesson change; and any response timing.
 
 ## Usage FAQ ownership
 

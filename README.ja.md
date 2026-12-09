@@ -2,7 +2,7 @@
 
 ## マネージド TTS 実験ブランチ
 
-既定は Agora ARES → GPT-6 Luna（`reasoning_effort: "none"`、`service_tier: "fast"`）→ Agora 管理の MiniMax `speech-2.8-turbo` です。サーバー側に `NEXT_OPENAI_API_KEY` が必要ですが、MiniMax キーは不要です。ビルド前に `NEXT_PUBLIC_TTS_PROVIDER=cartesia` を設定すると、キーなしで管理型 Cartesia `sonic-3.6` を比較できます。まとめには引き続き `NEXT_GEMINI_API_KEY` を使います。`pnpm run verify:managed` は SDK のシリアライズを検証します。独立した TTS 実行テストは管理型 gpt-4o-mini を使うため、Luna の検証ではありません。[検証記録](docs/managed-tts-review.md)を参照してください。この節は下記の旧 Gemini TTS 設定に優先します。
+既定は Agora 管理の ARES → GPT-4.1 mini (`gpt-4.1-mini`) → MiniMax `speech-2.8-turbo` です。OpenAI や TTS のキーは不要で、reasoning や service-tier パラメーターは送信しません。ビルド前に `NEXT_PUBLIC_TTS_PROVIDER=cartesia` を指定すると管理型 Cartesia `sonic-3.6` を使用できます。独立したまとめには `NEXT_GEMINI_API_KEY` が必要です。他のモデルやプロバイダーへの変更には独自キーが必要です。`pnpm run verify:managed` はキーなしの SDK シリアライズを検証します。以前の TTS テストは音声会話全体の検証ではありません。[検証記録](docs/managed-tts-review.md)を参照してください。この節は下記の旧パイプライン説明に優先します。
 
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
@@ -258,7 +258,7 @@ flowchart TB
 | プロバイダー | `NEXT_LLM_PROVIDER` | キー | 既定のモデル | Agora からの呼び出し方 |
 |---|---|---|---|---|
 | Google Gemini | `gemini`（既定） | `NEXT_GEMINI_API_KEY` | `gemini-3.6-flash` | `Gemini` クラス、`style: "gemini"`、streamGenerateContent |
-| OpenAI | `openai` | `NEXT_OPENAI_API_KEY` | `gpt-6-luna`（`reasoning_effort: none`） | `OpenAI` クラス、chat completions |
+| OpenAI | `openai` | `NEXT_OPENAI_API_KEY` | `gpt-4.1-mini` (Agora managed) | `OpenAI` クラス、chat completions |
 | Anthropic | `anthropic` | `NEXT_ANTHROPIC_API_KEY` | `claude-haiku-5-5` | `Anthropic` クラス、`style: "anthropic"`、Messages API |
 | xAI | `xai` | `NEXT_XAI_API_KEY` | `grok-4.20-0309-non-reasoning` | xAI の OpenAI 互換 URL に対する `OpenAI` クラス、`vendor: "xai"` |
 

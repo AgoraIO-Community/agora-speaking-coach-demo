@@ -2,7 +2,7 @@
 
 ## 托管 TTS 实验分支
 
-默认管线为 Agora ARES → GPT-6 Luna（`reasoning_effort: "none"`、`service_tier: "fast"`）→ Agora 托管 MiniMax `speech-2.8-turbo`。配置服务器端 `NEXT_OPENAI_API_KEY`；不需要 MiniMax 密钥。构建前设置 `NEXT_PUBLIC_TTS_PROVIDER=cartesia` 可测试托管 Cartesia `sonic-3.6`，无需 Cartesia 密钥。总结仍使用 `NEXT_GEMINI_API_KEY`。`pnpm run verify:managed` 检查 SDK 序列化。实时 TTS 测试独立使用托管 gpt-4o-mini，不能证明 Luna 管线可用。详见 [测试记录](docs/managed-tts-review.md)。本节取代下方旧 Gemini TTS 说明。
+默认管线为 Agora 托管 ARES → GPT-4.1 mini (`gpt-4.1-mini`) → MiniMax `speech-2.8-turbo`。默认不需要 OpenAI 或 TTS 密钥，也不发送 reasoning 或 service-tier 参数。构建前设置 `NEXT_PUBLIC_TTS_PROVIDER=cartesia` 可使用托管 Cartesia `sonic-3.6`。独立总结仍使用 `NEXT_GEMINI_API_KEY`。其他模型或供应商覆盖需要自备密钥。`pnpm run verify:managed` 检查无密钥 SDK 序列化；此前 TTS 测试不是完整语音对话验证。详见[验证记录](docs/managed-tts-review.md)。本节优先于下方旧版管线说明。
 
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
@@ -258,7 +258,7 @@ flowchart TB
 | 提供商 | `NEXT_LLM_PROVIDER` | 密钥 | 默认模型 | Agora 的调用方式 |
 |---|---|---|---|---|
 | Google Gemini | `gemini`（默认） | `NEXT_GEMINI_API_KEY` | `gemini-3.6-flash` | `Gemini` 类，`style: "gemini"`，streamGenerateContent |
-| OpenAI | `openai` | `NEXT_OPENAI_API_KEY` | `gpt-6-luna`（`reasoning_effort: none`） | `OpenAI` 类，chat completions |
+| OpenAI | `openai` | `NEXT_OPENAI_API_KEY` | `gpt-4.1-mini` (Agora managed) | `OpenAI` 类，chat completions |
 | Anthropic | `anthropic` | `NEXT_ANTHROPIC_API_KEY` | `claude-haiku-5-5` | `Anthropic` 类，`style: "anthropic"`，Messages API |
 | xAI | `xai` | `NEXT_XAI_API_KEY` | `grok-4.20-0309-non-reasoning` | `OpenAI` 类，使用 xAI 的 OpenAI 兼容 URL，`vendor: "xai"` |
 

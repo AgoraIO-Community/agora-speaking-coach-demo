@@ -49,3 +49,6 @@ Follow [deployment instructions](https://github.com/AgoraIO-Community/agora-spea
 
 
 Language picker: `DISPLAY_LANGUAGE_IDS` in `lib/lessons.ts` controls visible languages and order independently of the full `PRACTICE_LANGUAGES` registry. Visible order: Spanish, French, Greek, Portuguese, Japanese, Korean, Mandarin, Hindi. German remains registered with its original lessons and saved-progress support. Mandarin includes four original beginner lessons in simplified characters with tone-marked Hanyu Pinyin; native-speaker review and live recognition/pronunciation acceptance remain pending.
+
+
+Browse the horizontal lesson journey and preview in one panel. Arrows and numbered steps change the selected lesson. Completion comes from saved three-star progress; exploring future lessons keeps the route dotted and does not mark lessons complete.

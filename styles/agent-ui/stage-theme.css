@@ -1,8 +1,8 @@
 /*
  * "Sound stage" roles over the adopted agent-ui kit: a midnight-indigo stage,
  * chunky rounded surfaces and five accents with one job each. Token and override
- * CSS only — the kit's source files above stay as adopted. Light/dark classes are
- * not used: this theme is the only appearance.
+ * CSS only — the kit's source files above stay as adopted. Light and dark appearances share
+ * semantic roles; the saved preference is applied before hydration.
  */
 :root,
 :root:not(.dark),
@@ -19,7 +19,7 @@
   --violet-text: #b3a3ff;
   --coral: #ff5c8a; /* learner, mic */
   --yellow: #ffd23f; /* primary call to action, highlights */
-  --mint: #3de0a6; /* said / success */
+  --apricot: #ffae5c; /* said / success */
   --sky: #4cc9f0; /* info, secondary */
   --dark-ink: #1a1238;
 
@@ -49,8 +49,8 @@
   --accent-foreground: #f7f5ff;
   --destructive: #ff8095;
   --destructive-surface: rgb(255 92 138 / 0.14);
-  --success: #3de0a6;
-  --success-surface: rgb(61 224 166 / 0.14);
+  --success: #ffae5c;
+  --success-surface: rgb(255 174 92 / 0.14);
   --border: rgb(184 178 218 / 0.22);
   --input: rgb(184 178 218 / 0.45);
   --ring: #ffd23f;
@@ -94,7 +94,7 @@
 [data-tone='0'] { --tone: var(--violet); --tone-text: var(--violet-text); --tone-ink: #ffffff; }
 [data-tone='1'] { --tone: var(--coral); --tone-text: var(--coral); --tone-ink: var(--dark-ink); }
 [data-tone='2'] { --tone: var(--yellow); --tone-text: var(--yellow); --tone-ink: var(--dark-ink); }
-[data-tone='3'] { --tone: var(--mint); --tone-text: var(--mint); --tone-ink: var(--dark-ink); }
+[data-tone='3'] { --tone: var(--apricot); --tone-text: var(--apricot); --tone-ink: var(--dark-ink); }
 [data-tone='4'] { --tone: var(--sky); --tone-text: var(--sky); --tone-ink: var(--dark-ink); }
 
 /* Controls: solid and chunky, no glass sheen. */
@@ -251,7 +251,7 @@
   backdrop-filter: blur(2px);
 }
 :root [data-slot='dialog-content'] {
-  background: linear-gradient(180deg, #2a2163, #1f1850);
+  background: linear-gradient(180deg, var(--popover), var(--surface-strong));
   border: 1.5px solid var(--line-bright);
   border-radius: var(--radius-panel);
   color: var(--foreground);
@@ -290,4 +290,69 @@
 :root:not(.dark) :is(.ag-input, .ag-textarea, .ag-select, .ag-input-group) {
   background-color: var(--surface-raised);
   box-shadow: none;
+}
+
+/* Light stage: saturated accents on soft lavender and white surfaces. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --stage-0: #f7f4ff;
+  --stage-1: #eee8ff;
+  --surface: #ffffff;
+  --surface-strong: #ffffff;
+  --surface-raised: #f0eaff;
+  --line: #ded6ed;
+  --line-bright: #c9b9ed;
+  --background: #f7f4ff;
+  --foreground: #292043;
+  --card: #ffffff;
+  --card-foreground: #292043;
+  --popover: #ffffff;
+  --popover-foreground: #292043;
+  --primary: #7040e8;
+  --primary-hover: #6031d3;
+  --primary-pressed: #5124bd;
+  --secondary: #ede5ff;
+  --secondary-foreground: #39235f;
+  --muted: #eee8f8;
+  --muted-foreground: #6b5c80;
+  --accent: #eee5ff;
+  --accent-foreground: #39235f;
+  --violet: #7944ee;
+  --violet-text: #6830cf;
+  --coral: #c72e65;
+  --yellow: #ffca3a;
+  --apricot: #ffad57;
+  --sky: #087fa4;
+  --success: #a84e00;
+  --success-surface: #fff0d9;
+  --destructive: #bd264a;
+  --destructive-surface: #ffedf1;
+  --border: #ded6ed;
+  --input: #b1a1ca;
+  --ring: #7040e8;
+  --overlay: rgb(35 20 65 / 0.35);
+  --shadow-panel: 0 6px 0 #e3daef, 0 14px 32px rgb(76 39 120 / 0.07);
+  --control-glass-fill: #f0eaff;
+  --control-glass-fill-hover: #e7dcff;
+  --control-glass-edge: #d2c3ec;
+}
+:root[data-theme='light'] [data-tone='1'] { --tone: #ff76a0; --tone-text: #b62053; }
+:root[data-theme='light'] [data-tone='2'] { --tone-text: #8c5400; }
+:root[data-theme='light'] [data-tone='3'] { --tone-text: #a84e00; }
+:root[data-theme='light'] [data-tone='4'] { --tone: #54c9ef; --tone-text: #006b8e; }
+:root[data-theme='light'] :is(.ag-button-outline, .ag-button-secondary, .ag-button-glass:not(.ag-button-glass-primary)) {
+  background: var(--surface-raised);
+}
+:root[data-theme='light'] :is(.ag-button-ghost, .ag-button-outline, .ag-button-secondary):not(:disabled):hover {
+  background: var(--accent);
+}
+:root[data-theme='light'] :is(.ag-tabs-list, .stage-status) { background: var(--surface-raised); }
+:root[data-theme='light'] .ag-tab[data-state='active'] { background: var(--primary); color: white; }
+:root[data-theme='light'] [data-slot='tooltip-content'] { color: #ffffff; }
+
+/* Rounded display type with locally available system families; no font downloads. */
+:root, :root:not(.dark), :root.dark {
+  --font-sans: 'Avenir Next', 'Trebuchet MS', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Arial Rounded MT Bold', 'Avenir Next', ui-rounded, system-ui, sans-serif;
+  --font-script: 'Avenir Next', system-ui, 'Kohinoor Devanagari', 'Devanagari Sangam MN', 'Nirmala UI', 'Hiragino Sans', 'Yu Gothic', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }

@@ -3,6 +3,7 @@ import type { LanguagePack } from './schema';
 
 export const hi = {
   id: 'hi',
+  flag: { symbol: '🇮🇳', country: 'India' },
   name: 'Hindi',
   nativeName: 'हिन्दी',
   geminiCode: 'hi',

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Check, Crown, Ear, EyeOff, RotateCcw, Sparkles, Undo2, Waves } from 'lucide-react';
+import { Check, CircleDashed, Crown, Ear, Sparkles, Undo2, Waves } from 'lucide-react';
 import { ErrorFixtures, GrammarPoint, ModelDialogue, ReadingConvention } from './LessonMaterials';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
@@ -40,26 +40,23 @@ function FlipCard({
   spotlight: boolean;
   pop: boolean;
 }) {
-  const [flipped, setFlipped] = useState(false);
   const { tier, index } = card;
   const following = !!follow && follow.reachedCount > 0;
   const collected = isCollected(tier);
   return (
     <li className="flip-slot">
-      <button
-        type="button"
-        className="flip-card"
+      <article
+        className="flip-card expression-card"
         data-tone={toneOf(index)}
         data-tier={tier}
         data-pop={pop}
         data-following={following}
         data-spotlight={spotlight}
         data-speaker={following ? speaker : undefined}
-        aria-pressed={flipped}
-        aria-label={`${card.text}${card.reading ? ` (${card.reading})` : ''}. ${flipped ? `Meaning: ${card.english}. ` : ''}${collected && card.saidMatch === 'close' ? 'The coach understood you (close match)' : TIER_COPY[tier]}. Flip card`}
-        onClick={() => setFlipped((value) => !value)}
+        aria-label={`${card.text}. ${card.english}. ${collected && card.saidMatch === 'close' ? 'The coach understood you (close match)' : TIER_COPY[tier]}`}
       >
-        <span className="flip-inner" data-flipped={flipped}>
+        <span className="flip-inner">
+          <span className="expression-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
           <span className="flip-face flip-front">
             <span className="flip-text" lang={language}>
               {following
@@ -80,11 +77,12 @@ function FlipCard({
                 {card.reading}
               </span>
             ) : null}
+            <span className="expression-meaning" lang="en">{card.english}</span>
             <span className="flip-chips">
               {tier === 'unseen' ? (
                 <span className="tier-chip" data-tier="unseen">
-                  <EyeOff aria-hidden="true" />
-                  Not heard yet
+                  <CircleDashed aria-hidden="true" />
+                  Ready to practice
                 </span>
               ) : card.heard ? (
                 <span className="tier-chip" data-tier="heard">
@@ -94,20 +92,13 @@ function FlipCard({
               ) : null}
             </span>
           </span>
-          <span className="flip-face flip-back">
-            <span className="flip-english" lang="en">
-              {card.english}
-            </span>
-            <span className="flip-hint">
-              <RotateCcw aria-hidden="true" /> Tap to flip back
-            </span>
-          </span>
+
         </span>
         {collected ? (
           card.saidMatch === 'close' && tier !== 'own' && tier !== 'again' ? (
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="said-stamp" data-tier={tier} data-close="true">
+                <span className="said-stamp" data-tier={tier} data-close="true" tabIndex={0}>
                   <Waves aria-hidden="true" />
                   The coach understood you
                 </span>
@@ -128,7 +119,7 @@ function FlipCard({
             ))}
           </span>
         ) : null}
-      </button>
+      </article>
     </li>
   );
 }
@@ -226,7 +217,7 @@ export function CardRail({
               />
             ))}
           </ol>
-          <p className="rail-caveat">Collected from the recognized transcript, not from pronunciation. Tap a card for its meaning.</p>
+          <p className="rail-caveat">Collected from the recognized transcript, not from pronunciation. Use each expression in your conversation.</p>
         </TabsContent>
         <TabsContent value="lesson" className="scroll-pane">
           <ReadingConvention language={selection.language} />

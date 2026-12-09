@@ -3,7 +3,7 @@ import { SessionMetaSlotContext } from './lesson-ui';
 
 /**
  * App main area, sized to the viewport on desktop. `ready` is the landing view,
- * `session` the practice stage grid (bar, coach, chat, dock, words) and `ended` the recap.
+ * `session` the practice stage grid (bar, coach, transcript, dock, words) and `ended` the recap.
  */
 export function ConversationWorkspace({
   children,

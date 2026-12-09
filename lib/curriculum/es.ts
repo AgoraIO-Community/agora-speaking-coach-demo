@@ -3,6 +3,7 @@ import type { LanguagePack } from './schema';
 
 export const es = {
   id: 'es',
+  flag: { symbol: '🇪🇸', country: 'Spain' },
   name: 'Spanish',
   nativeName: 'Español',
   geminiCode: 'es',

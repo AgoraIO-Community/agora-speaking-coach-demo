@@ -7,7 +7,7 @@ import { Dialog } from './ui/dialog';
 import { LessonBar } from './LessonBar';
 import { CardRail } from './CardRail';
 import { CoachStage } from './CoachStage';
-import { LessonTermsContext } from './lesson-ui';
+import { LessonTermsContext, languageToneOf } from './lesson-ui';
 import { RecapView, type RecapState } from './RecapView';
 import { ScenarioFaq } from './ScenarioFaq';
 import { Alert, AlertDescription } from './ui/alert';
@@ -23,7 +23,10 @@ import type {
 } from '../types/conversation';
 import {
   DEFAULT_SELECTION,
+  PRACTICE_LANGUAGES,
   getLesson,
+  getUnits,
+  lessonKey,
   type LessonId,
   type LessonSelection,
   type SessionMode,
@@ -41,7 +44,7 @@ import { practiceWeek, reviewTermsFor } from '@/lib/history';
 import { localDay } from '@/lib/local-history';
 import { normalizeLearnerName, personalizeTerms } from '@/lib/learner-name';
 import { isHistoryEmpty, useSavedProgress, useTurnReporting } from './use-saved-progress';
-import { makeNodeMeta, ProgressExtras } from './ProgressViews';
+import { ProgressExtras } from './ProgressViews';
 import { ShareRecap } from './ShareRecap';
 import { useGameFx } from './game-fx';
 import { getScenarioPresentation } from '@/lib/presentation';
@@ -702,7 +705,7 @@ export default function LandingPage() {
       : null;
 
   return (
-    <div className="app-shell" data-mode={mode}>
+    <div className="app-shell" data-mode={mode} data-tone={languageToneOf(PRACTICE_LANGUAGES.findIndex((pack) => pack.id === selection.language))}>
       <div className="stage-backdrop" aria-hidden="true">
         <i />
         <i />
@@ -739,8 +742,6 @@ export default function LandingPage() {
                   ? { state: 'error', micEnabled: activity.micEnabled }
                   : activity
               }
-              messages={inspection.messages}
-              selection={selection}
               switchingTo={switchingTo}
               stopped={agentJoinError}
               tasks={(sceneGame ?? lessonGame)?.tasks ?? []}
@@ -796,7 +797,7 @@ export default function LandingPage() {
                 />
               )
             }
-            renderNodeMeta={makeNodeMeta(saved.history, selection)}
+            completedLessonIds={getUnits(selection.level).flatMap((unit) => unit.lessons.map((lesson) => lesson.id)).filter((lessonId) => (saved.history.lessons[lessonKey({ ...selection, lessonId })]?.bestStars ?? 0) === 3)}
             learnerName={saved.learnerName}
             onLearnerNameChange={saved.setLearnerName}
           />

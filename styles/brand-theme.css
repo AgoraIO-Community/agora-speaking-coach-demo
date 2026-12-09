@@ -1,0 +1,103 @@
+/* Agora blue owns actions; language accents are deliberately distinct. */
+:root, :root:not(.dark), :root.dark {
+  --violet: #00c2ff;
+  --violet-text: #70ddff;
+  --primary: #00bdef;
+  --primary-foreground: #062c40;
+  --primary-hover: #4bd6ff;
+  --primary-pressed: #00a4d5;
+  --stage-0: #0b1929;
+  --stage-1: #102a42;
+  --background: #0b1929;
+  --surface: #122b43;
+  --surface-strong: #122b43;
+  --surface-raised: #193951;
+  --card: #122b43;
+  --popover: #153149;
+  --secondary: #193951;
+  --muted: #163149;
+  --accent: #19445e;
+  --line: #294b64;
+  --line-bright: #3e718f;
+  --border: #294b64;
+  --input: #5887a2;
+  --ring: #4bd6ff;
+  --action-ink: var(--primary-foreground);
+}
+:root[data-theme='light'] {
+  --violet: #008ebd;
+  --violet-text: #006e98;
+  --stage-0: #f2faff;
+  --stage-1: #e1f4ff;
+  --background: #f2faff;
+  --surface: #ffffff;
+  --surface-strong: #ffffff;
+  --surface-raised: #e6f4fc;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --secondary: #e2f3fc;
+  --muted: #e9f4fa;
+  --accent: #def3ff;
+  --foreground: #173245;
+  --muted-foreground: #516d7f;
+  --line: #cee2ed;
+  --line-bright: #aad0e3;
+  --border: #cee2ed;
+  --input: #8eb7cc;
+  --ring: #0088bc;
+}
+:root [data-tone='0'] { --tone: #00aee8; --tone-text: #6edaff; --tone-ink: #073047; }
+:root [data-tone='1'] { --tone: #eb609f; --tone-text: #ff9bc9; --tone-ink: #3d1530; }
+:root [data-tone='2'] { --tone: #e9b43e; --tone-text: #ffda80; --tone-ink: #3e2c0a; }
+:root [data-tone='3'] { --tone: #f18343; --tone-text: #ffb086; --tone-ink: #402111; }
+:root [data-tone='4'] { --tone: #a17ce3; --tone-text: #d0b6ff; --tone-ink: #2f1b4e; }
+:root [data-tone='5'] { --tone: #37ada2; --tone-text: #87dfd2; --tone-ink: #073d36; }
+:root [data-tone='6'] { --tone: #e65e64; --tone-text: #ff9da2; --tone-ink: #42191b; }
+:root [data-tone='7'] { --tone: #b88360; --tone-text: #e7bc9e; --tone-ink: #382317; }
+:root[data-theme='light'] [data-tone='0'] { --tone: #00aee8; --tone-text: #00678d; }
+:root[data-theme='light'] [data-tone='1'] { --tone: #eb609f; --tone-text: #a12e63; }
+:root[data-theme='light'] [data-tone='2'] { --tone: #e9b43e; --tone-text: #805606; }
+:root[data-theme='light'] [data-tone='3'] { --tone: #f18343; --tone-text: #9f4515; }
+:root[data-theme='light'] [data-tone='4'] { --tone: #a17ce3; --tone-text: #6940a3; }
+:root[data-theme='light'] [data-tone='5'] { --tone: #37ada2; --tone-text: #146c63; }
+:root[data-theme='light'] [data-tone='6'] { --tone: #e65e64; --tone-text: #a12e38; }
+:root[data-theme='light'] [data-tone='7'] { --tone: #b88360; --tone-text: #7d4b2b; }
+:root :is(.ag-button-primary, .ag-button-glass-primary) { color: var(--primary-foreground); }
+:root .landing .start-button.ag-button,
+:root .landing .start-button.ag-button:not(:disabled):hover { background: linear-gradient(180deg, #52d9ff, #00b5ed); border-color: #8ce6ff; border-bottom-color: #0088bc; color: #063149; box-shadow: 0 5px 0 rgb(0 108 152 / 0.2), 0 12px 28px rgb(0 174 232 / 0.2); }
+:root .landing .hero-headline > span { color: var(--violet-text); }
+:root .landing .preview-tabs .ag-tab[data-state='active'] { background: var(--primary); color: var(--primary-foreground); }
+:root .landing .lang-tile[data-checked='true']::after { color: #006589; border-color: #006589; }
+:root .landing .mascot-expression .term-text { font-size: clamp(15px, 1.1vw, 19px); color: var(--tone-text); font-family: var(--font-script); font-weight: 800; line-height: 1.3; }
+:root .landing .mascot-expression .term-english { font-size: 11px; color: var(--foreground); opacity: 0.85; }
+:root .landing .mascot-expression .term-reading { font-size: 11px; color: var(--foreground); opacity: 0.9; }
+:root .landing .mascot-expression-label { text-align: left; font-size: 9px; }
+:root .landing .mascot-expression { text-align: left; }
+:root[data-theme='dark'] .landing .panel { background: linear-gradient(145deg, #153b56, #10263d); border-color: #356e90; box-shadow: 0 5px 0 #081623, 0 10px 30px rgb(2 12 22 / 0.25); }
+:root[data-theme='dark'] .landing .hero-eyebrow { background: #114f70; color: #9ce7ff; }
+:root[data-theme='dark'] .landing .hero-features svg { background: #123d59; border-color: #297da3; color: #74dbff; }
+:root[data-theme='dark'] .landing .learning-step[data-selected='true'] { background: #07567a; border-color: #249bc3; }
+:root[data-theme='dark'] .landing .learning-step-dot { background: #173d56; border-color: #3d87ac; }
+:root[data-theme='dark'] .landing .learning-step[data-selected='true'] .learning-step-dot { background: #00b9ee; border-color: #9deaff; color: #063149; }
+:root[data-theme='dark'] .landing .hero-description,
+:root[data-theme='dark'] .landing .start-note { color: #bfd8e7; }
+:root[data-theme='dark'] .landing { background: radial-gradient(ellipse at 48% 28%, color-mix(in srgb, var(--tone) 24%, transparent), transparent 70%), linear-gradient(130deg, color-mix(in srgb, var(--tone) 9%, #0b1929), #0b1929 58%, color-mix(in srgb, var(--tone) 6%, #0b1929)); }
+:root .coach-mascot { animation: coach-rig-float 5s ease-in-out infinite; transform-origin: 50% 80%; }
+:root .coach-mascot .mascot-art { animation: none !important; transform: none !important; }
+:root .mascot-vector { overflow: visible; }
+:root .mascot-eyes { transform-box: fill-box; transform-origin: center; animation: coach-eye-blink 6s linear infinite; }
+:root .mascot-speaking-mouth { transform-box: fill-box; transform-origin: center; animation: coach-mouth 850ms ease-in-out infinite; }
+:root .coach-mascot[data-celebrating='true'] { animation: mascot-hop 600ms ease-in-out 3; }
+@keyframes coach-rig-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes coach-eye-blink { 0%,94%,98%,100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes coach-mouth { 0%,100% { transform: scaleY(0.65); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { :root .coach-mascot, :root .coach-mascot * { animation: none !important; } }
+/* Identical type hierarchy in greeting and lesson-example balloons. */
+:root .landing .hello-bubble .hello-native,
+:root .landing .mascot-expression .term-text { font-family: var(--font-script); font-size: clamp(15px, 1.1vw, 19px); line-height: 1.3; font-weight: 800; color: var(--tone-text); }
+:root .landing .hello-bubble .hello-english,
+:root .landing .mascot-expression .term-english { font-size: 11px; line-height: 1.35; opacity: 0.9; }
+:root .landing .hello-bubble .hello-personal,
+:root .landing .mascot-expression-label { font-size: 10px; font-weight: 750; }
+:root .recap-hero { background: linear-gradient(150deg, #057bac, #075286 55%, #123855); border-color: #55bde2; }
+:root .recap-hero .next-card { background: rgb(2 32 54 / 0.48); }

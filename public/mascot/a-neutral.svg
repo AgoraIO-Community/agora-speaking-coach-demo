@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="230 180 330 370" width="600" height="700">
+  <title>Agora a mascot - neutral</title>
+  <g id="feet">
+    <ellipse id="foot-left" cx="335" cy="522" rx="34" ry="12" fill="#0094C6"/>
+    <ellipse id="foot-right" cx="440" cy="522" rx="34" ry="12" fill="#0094C6"/>
+  </g>
+  <g id="body">
+    <circle id="ring" cx="381" cy="381" r="127" fill="#00C2FF"/>
+    <path id="stem" d="M455 280 Q470 256 509 254 L509 509 Q470 507 455 482 Z" fill="#00C2FF"/>
+    <circle id="hole" cx="381" cy="381" r="70" fill="#FFFFFF"/>
+  </g>
+  <g id="face">
+    <g id="eye-left"><ellipse cx="358" cy="368" rx="10" ry="14" fill="#0B1F3A"/><circle cx="362" cy="362" r="3.5" fill="#FFFFFF"/></g>
+    <g id="eye-right"><ellipse cx="404" cy="368" rx="10" ry="14" fill="#0B1F3A"/><circle cx="408" cy="362" r="3.5" fill="#FFFFFF"/></g>
+    <g id="mouth"><path d="M368 404 L394 404" fill="none" stroke="#0B1F3A" stroke-width="7" stroke-linecap="round"/></g>
+    <g id="extras"></g>
+  </g>
+  
+</svg>

@@ -3,6 +3,7 @@ import type { LanguagePack } from './schema';
 
 export const ja = {
   id: 'ja',
+  flag: { symbol: '🇯🇵', country: 'Japan' },
   name: 'Japanese',
   nativeName: '日本語',
   geminiCode: 'ja',

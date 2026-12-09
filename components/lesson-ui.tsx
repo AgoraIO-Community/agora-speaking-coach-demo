@@ -11,6 +11,11 @@ import {
 
 /** Accent rotation for tiles and cards: chosen by position, never by language. */
 export const TONES = 5;
+/** Eight distinct language accents; vocabulary cards keep their separate rotation. */
+export function languageToneOf(index: number): string {
+  return String(((index % 8) + 8) % 8);
+}
+
 export function toneOf(index: number): string {
   return String(((index % TONES) + TONES) % TONES);
 }

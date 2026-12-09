@@ -1,0 +1,35 @@
+/* Session view uses the available screen; the coach itself never scrolls. */
+@media (min-width: 1024px) {
+  :root .app-main-session {
+    grid-template-columns: minmax(0, 1fr) minmax(310px, 370px);
+    grid-template-rows: auto minmax(0, 1fr) clamp(140px, 26dvh, 260px) auto auto;
+    grid-template-areas: 'bar bar' 'stage words' 'transcript words' 'feedback words' 'dock words';
+    gap: 12px 20px;
+    overflow: hidden;
+    min-height: 0;
+  }
+  :root .app-main-session .coach-stage {
+    display: grid;
+    grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas: 'mascot status' 'mascot tasks';
+    align-content: center;
+    align-items: center;
+    gap: 10px 22px;
+    min-height: 0;
+    padding: 8px 22px;
+    overflow: hidden;
+  }
+  :root .app-main-session .coach-stage > .coach-orb { grid-area: mascot; justify-self: center; width: min(100%, 190px); height: min(20dvh, 190px); }
+  :root .app-main-session .coach-stage .coach-mascot { display: block; position: relative; width: 100%; height: 100%; }
+  :root .app-main-session .coach-stage .mascot-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+  :root .app-main-session .stage-status { grid-area: status; justify-self: start; margin: 0; font-size: 12px; }
+  :root .app-main-session .task-stars { grid-area: tasks; width: 100%; margin: 0; }
+  :root .app-main-session .task-list { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; gap: 5px; }
+  :root .app-main-session .task { min-height: 0; padding: 6px 10px; border-radius: 12px; font-size: 11px; line-height: 1.3; }
+  :root .app-main-session .task-star svg { width: 16px; height: 16px; }
+  :root .app-main-session .practice-transcript { min-height: 0; height: auto; padding: 10px 14px; }
+  :root .app-main-session .rail-panel { padding: 14px; }
+  :root .app-main-session .flip-grid { overflow-y: auto; min-height: 0; }
+  :root .app-main-session .demo-dock-host { padding-block: 0; }
+}

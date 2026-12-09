@@ -118,12 +118,16 @@ export interface LessonContent {
 }
 
 export interface LanguagePack {
+  /** Decorative country association for the picker, not an exclusive language origin. Never prompt material. */
+  flag?: { symbol: string; country: string };
   /** BCP 47 code: request value and `lang` attribute. */
   id: string;
   /** English name used in the prompt and UI. */
   name: string;
   /** Name in the language itself, shown on the picker. */
   nativeName: string;
+  /** Compact picker labels; full names remain available to assistive technology. */
+  pickerLabel?: { nativeName: string; name: string };
   /**
    * Provider setting: BCP-47 code sent in Gemini Live `language_codes` with
    * English (see Google's Live API language table; Portuguese is `pt-BR`).

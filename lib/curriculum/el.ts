@@ -3,6 +3,7 @@ import type { LanguagePack } from './schema';
 
 export const el = {
   id: 'el',
+  flag: { symbol: '🇬🇷', country: 'Greece' },
   name: 'Greek',
   nativeName: 'Ελληνικά',
   geminiCode: 'el',

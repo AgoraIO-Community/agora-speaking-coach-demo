@@ -3,6 +3,7 @@ import type { LanguagePack } from './schema';
 
 export const ko = {
   id: 'ko',
+  flag: { symbol: '🇰🇷', country: 'South Korea' },
   name: 'Korean',
   nativeName: '한국어',
   geminiCode: 'ko',

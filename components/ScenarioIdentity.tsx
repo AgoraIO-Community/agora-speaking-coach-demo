@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { ThemeToggle } from './ThemeToggle';
 import { Activity, ArrowUpRight, CircleHelp, Code2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { DialogTrigger } from './ui/dialog';
@@ -38,6 +39,7 @@ export function ScenarioIdentity({
         </div>
       </div>
       <nav className="header-actions" aria-label="Demo tools">
+        <ThemeToggle />
         <DialogTrigger asChild>
           <Button variant="ghost" size="sm" aria-label="Open FAQ" title="FAQ">
             <CircleHelp data-icon="inline-start" />

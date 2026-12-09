@@ -37,10 +37,13 @@ A curriculum-driven speaking coach for English-speaking learners. Choose one of 
 - **Recap:** one text request per session to the Gemini API (`gemini-3.5-flash-lite`) over REST.
 - **Design:** a "sound stage" theme (midnight-indigo stage, rounded surfaces, one job per accent colour), implemented as token and override CSS in `styles/agent-ui/stage-theme.css` and `app/globals.css` over the adopted UI source. No font files are bundled.
 
+- **Appearance:** switch between dark and light from the header; the browser remembers your choice separately from progress. Agora blue controls and eight distinct language accents keep practice vibrant. One live transcript below the coach replaces the duplicate Conversation sidebar; scroll up to read history and use **Scroll to end** to follow again. The existing blue Agora “a” mascot reacts to session state and celebrates completed tasks; its animation respects reduced motion. Flag badges illustrate each language card; Brazilian Portuguese uses Brazil. Language names remain the primary labels.
 <a id="quick-start"></a>
 <a id="run-it"></a>
 <a id="try-it"></a>
 <a id="conversation"></a>
+
+- **Setup layout:** a viewport-sized desktop introduction, eight language choices, animated coach and lesson journey. Selecting a lesson updates “Inside this lesson”; its expressions are read-only and use Previous/Next controls. Only Start practice starts voice. Saved progress opens on request. Mobile places a swipeable language row below the introduction, then stacks the remaining sections for readable text.
 
 ## Getting Started
 

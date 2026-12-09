@@ -834,6 +834,7 @@ export default function LandingPage() {
                 />
               )
             }
+            history={saved.history}
             renderNodeMeta={makeNodeMeta(saved.history, selection)}
             learnerName={saved.learnerName}
             onLearnerNameChange={saved.setLearnerName}

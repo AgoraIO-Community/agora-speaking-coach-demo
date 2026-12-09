@@ -1,6 +1,6 @@
 'use client';
 
-import { Info, Loader2, Mic } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Info, Loader2, Mic } from 'lucide-react';
 import { Button } from './ui/button';
 import { Alert, AlertDescription } from './ui/alert';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
@@ -16,22 +16,17 @@ import {
 } from './LessonMaterials';
 import { getHello, toneOf } from './lesson-ui';
 import { LEARNER_NAME_MAX, normalizeLearnerName, personalizeTerms } from '@/lib/learner-name';
+import { EMPTY_HISTORY, type LocalHistory } from '@/lib/history';
 import type { ScenarioPresentation } from '@/lib/presentation';
 import {
   LEVELS,
   getLesson,
   getUnits,
-  isLessonId,
+  lessonKey,
   isPracticeLanguage,
   DISPLAY_LANGUAGES,
   type LessonSelection,
 } from '@/lib/lessons';
-
-// Fixed geometry for the winding lesson path (px).
-const ROW = 44;
-const LABEL = 22;
-const TRACK = 78;
-const NODE_X = [21, 57];
 
 /** Decorative "hello" in every language, drifting behind the landing view. */
 function HelloCloud({ level }: { level: LessonSelection['level'] }) {
@@ -99,126 +94,91 @@ function LanguageTiles({
 }
 
 function LessonPath({
-  selection,
-  disabled,
-  onChange,
-  renderNodeMeta,
+  selection, disabled, onChange, history,
 }: {
   selection: LessonSelection;
   disabled: boolean;
   onChange: (selection: LessonSelection) => void;
-  /** Optional per-lesson extras (best stars, scene medal) from a later game layer. */
-  renderNodeMeta?: (lessonId: string) => React.ReactNode;
+  history: LocalHistory;
 }) {
   const level = LEVELS.find(({ id }) => id === selection.level) ?? LEVELS[0];
-  const units = getUnits(selection.level);
-  // Lay out rows once so the connector can be drawn through the node centres.
-  let y = 0;
-  let nodeIndex = 0;
-  const rows: (
-    | { kind: 'unit'; key: string; label: string; top: number }
-    | { kind: 'lesson'; key: string; id: string; title: string; number: number; top: number; x: number }
-  )[] = [];
-  units.forEach((unit, unitIndex) => {
-    rows.push({ kind: 'unit', key: unit.id, label: `Unit ${unitIndex + 1} · ${unit.title}`, top: y });
-    y += LABEL;
-    unit.lessons.forEach((outline) => {
-      rows.push({
-        kind: 'lesson',
-        key: outline.id,
-        id: outline.id,
-        title: outline.title,
-        number: nodeIndex + 1,
-        top: y,
-        x: NODE_X[nodeIndex % 2],
-      });
-      nodeIndex += 1;
-      y += ROW;
-    });
-  });
-  const nodes = rows.filter((row) => row.kind === 'lesson');
+  const nodes = getUnits(selection.level).flatMap((unit) => unit.lessons.map(({ id, title }) => ({ id, title })));
   const selectedIndex = nodes.findIndex((node) => node.id === selection.lessonId);
-  const segments = nodes.slice(1).map((node, index) => {
-    const from = nodes[index];
-    const y0 = from.top + ROW / 2;
-    const y1 = node.top + ROW / 2;
-    const mid = (y0 + y1) / 2;
-    return {
-      d: `M ${from.x} ${y0} C ${from.x} ${mid}, ${node.x} ${mid}, ${node.x} ${y1}`,
-      done: index < selectedIndex,
-    };
-  });
+  const completed = nodes.map((node) =>
+    (history.lessons[lessonKey({ ...selection, lessonId: node.id })]?.bestStars ?? 0) === 3,
+  );
+  const firstIncomplete = completed.findIndex((done) => !done);
+  const frontier = firstIncomplete === -1 ? nodes.length : firstIncomplete;
+  const select = (index: number) => {
+    if (!disabled && nodes[index]) onChange({ ...selection, lessonId: nodes[index].id });
+  };
   return (
-    <section className="panel path-panel" aria-labelledby="path-heading">
+    <div className="journey-header">
       <div className="panel-head panel-head-row">
-        <h2 id="path-heading" className="panel-title">
-          Your lesson
-        </h2>
+        <p className="panel-title">Your journey</p>
         <Tooltip>
           <TooltipTrigger asChild>
             <button type="button" className="level-chip" aria-describedby="level-alignment">
-              {level.title}
-              <Info aria-hidden="true" />
+              {level.title}<Info aria-hidden="true" />
             </button>
           </TooltipTrigger>
           <TooltipContent className="level-tip">{level.alignment}</TooltipContent>
         </Tooltip>
-        <span id="level-alignment" className="sr-only">
-          {level.alignment}
-        </span>
+        <span id="level-alignment" className="sr-only">{level.alignment}</span>
       </div>
-      <fieldset className="lesson-path" disabled={disabled} style={{ height: y }}>
-        <legend className="sr-only">Unit and lesson</legend>
-        <svg className="path-line" width={TRACK} height={y} aria-hidden="true">
-          {segments.map((segment, index) => (
-            <path key={index} d={segment.d} data-done={segment.done} />
-          ))}
-        </svg>
-        {rows.map((row) =>
-          row.kind === 'unit' ? (
-            <p key={row.key} className="path-unit" style={{ top: row.top, height: LABEL }}>
-              {row.label}
-            </p>
-          ) : (
-            <label
-              key={row.key}
-              className="path-node"
-              data-checked={selection.lessonId === row.id}
-              data-done={row.number - 1 < selectedIndex}
-              style={{ top: row.top, height: ROW, ['--node-x' as string]: `${row.x}px` }}
-            >
-              <input
-                type="radio"
-                name="lesson"
-                className="visually-hidden-input"
-                value={row.id}
-                checked={selection.lessonId === row.id}
-                onChange={({ target: { value } }) => {
-                  if (isLessonId(value)) onChange({ ...selection, lessonId: value });
-                }}
-              />
-              <span className="path-dot" aria-hidden="true">
-                {row.number}
-              </span>
-              <span className="path-title">{row.title}</span>
-              {renderNodeMeta ? <span className="path-meta">{renderNodeMeta(row.id)}</span> : null}
-            </label>
-          ),
-        )}
-      </fieldset>
-    </section>
+      <div className="journey-navigation">
+        <button type="button" className="journey-arrow" aria-label="Previous lesson"
+          disabled={disabled || selectedIndex <= 0} onClick={() => select(selectedIndex - 1)}>
+          <ChevronLeft aria-hidden="true" />
+        </button>
+        <fieldset className="journey-path" disabled={disabled}>
+          <legend className="sr-only">Choose a lesson</legend>
+          {nodes.map((node, index) => {
+            const active = index === selectedIndex;
+            const future = index > frontier && !completed[index];
+            return (
+              <div key={node.id} className="journey-step" data-tone={toneOf(index)}>
+                {index > 0 ? (
+                  <span className="journey-link" aria-hidden="true"
+                    data-complete={index <= frontier}
+                    data-highlight={index > frontier && index <= selectedIndex} />
+                ) : null}
+                <label className="journey-node" data-active={active} data-complete={completed[index]}
+                  data-future={future} title={node.title}>
+                  <input type="radio" name="lesson" className="visually-hidden-input" value={node.id}
+                    checked={active} onChange={() => select(index)}
+                    aria-label={`Lesson ${index + 1}: ${node.title}${completed[index] ? ', completed' : index === frontier ? ', up next' : ', not completed'}`} />
+                  <span className="journey-dot" aria-hidden="true">
+                    {completed[index] ? <Check /> : index + 1}
+                  </span>
+                </label>
+              </div>
+            );
+          })}
+        </fieldset>
+        <button type="button" className="journey-arrow" aria-label="Next lesson"
+          disabled={disabled || selectedIndex >= nodes.length - 1} onClick={() => select(selectedIndex + 1)}>
+          <ChevronRight aria-hidden="true" />
+        </button>
+      </div>
+      <p className="journey-position" aria-live="polite">
+        Lesson {selectedIndex + 1} of {nodes.length}
+        <span aria-hidden="true"> · </span>
+        {completed[selectedIndex] ? 'Completed' : selectedIndex > frontier ? 'Exploring ahead' : 'Up next'}
+      </p>
+    </div>
   );
 }
 
 function LessonPreview({ selection, learnerName }: { selection: LessonSelection; learnerName: string | null }) {
   const base = getLesson(selection);
-  // Name cards show the learner's own name where the card's script allows it (lib/learner-name.ts).
+  // Name cards show the learner’s name as typed in every language.
   const lesson = learnerName ? { ...base, vocabulary: personalizeTerms(base.vocabulary, learnerName) } : base;
   return (
-    <section className="panel preview-panel" aria-labelledby="preview-heading">
+    <div className="journey-content">
       <div className="panel-head">
         <p className="panel-eyebrow">{lesson.unit.title}</p>
-        <h2 id="preview-heading" className="preview-title">
+        <h2 id="preview-heading" className="preview-title" aria-live="polite">
           {lesson.title}
         </h2>
       </div>
@@ -230,7 +190,7 @@ function LessonPreview({ selection, learnerName }: { selection: LessonSelection;
           <TabsTrigger value="dialogue">Dialogue</TabsTrigger>
           <TabsTrigger value="mistakes">Mistakes</TabsTrigger>
         </TabsList>
-        <TabsContent value="words" className="scroll-pane">
+        <TabsContent value="words" className="scroll-pane journey-words">
           <ReadingConvention language={selection.language} />
           <MiniCards lesson={lesson} language={selection.language} />
         </TabsContent>
@@ -250,7 +210,7 @@ function LessonPreview({ selection, learnerName }: { selection: LessonSelection;
           <ErrorFixtures lesson={lesson} language={selection.language} />
         </TabsContent>
       </Tabs>
-    </section>
+    </div>
   );
 }
 
@@ -264,6 +224,7 @@ export function LessonSetup({
   onStart,
   extras,
   renderNodeMeta,
+  history = EMPTY_HISTORY,
   learnerName,
   onLearnerNameChange,
 }: {
@@ -276,6 +237,7 @@ export function LessonSetup({
   /** Optional slot under the language tiles (e.g. a practice calendar or badge shelf). */
   extras?: React.ReactNode;
   renderNodeMeta?: (lessonId: string) => React.ReactNode;
+  history?: LocalHistory;
   /** The name as typed (optional); saved in this browser by the caller. */
   learnerName: string;
   onLearnerNameChange: (name: string) => void;
@@ -351,13 +313,11 @@ export function LessonSetup({
           ) : null}
         </div>
       </section>
-      <LessonPath
-        selection={selection}
-        disabled={isLoading}
-        onChange={onSelectionChange}
-        renderNodeMeta={renderNodeMeta}
-      />
-      <LessonPreview selection={selection} learnerName={name} />
+      <section className="panel journey-panel" aria-labelledby="preview-heading">
+        <LessonPath selection={selection} disabled={isLoading} onChange={onSelectionChange} history={history} />
+        {renderNodeMeta ? <div className="journey-meta">{renderNodeMeta(selection.lessonId)}</div> : null}
+        <LessonPreview selection={selection} learnerName={name} />
+      </section>
     </div>
   );
 }

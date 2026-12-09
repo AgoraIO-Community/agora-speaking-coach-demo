@@ -155,3 +155,6 @@ Name-card correction: every registered language shows the normalized name exactl
 
 
 Landing journey: keep navigation and lesson material in one panel. Read completion from saved history (bestStars === 3) for the selected language and level, never from the browsing index. Only contiguous completed lessons make solid connectors to the next step. Future browsing uses dotted yellow links/highlights; retain access to all lessons, keyboard radio navigation and disabled endpoint arrows.
+
+
+Use personalizeLesson for setup/game lesson data and the practice prompt. Its name targets must match the displayed cards; learner grammar/dialogue examples use the same name while coach characters and error fixtures stay fictional. Scene prompts keep their existing introduction boundary. Preserve isolation/translateZ on landing panels: hosted browser checks reproduced disappearing labels without separate paint layers.

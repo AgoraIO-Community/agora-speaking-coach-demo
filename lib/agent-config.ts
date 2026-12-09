@@ -186,6 +186,6 @@ export function getScenarioPrompt(selection: LessonSelection = DEFAULT_SELECTION
     '# Honest feedback', config.guardrails,
     '# What the learner sees', SCREEN_CONTEXT,
     '# First-version boundary', CONVERSATION_BOUNDARY,
-    '# Lesson material', getLessonContext(selection),
+    '# Lesson material', getLessonContext(selection, practice ? learner : null),
   ].join('\n\n');
 }

@@ -456,6 +456,9 @@ fieldset {
 .landing > :not(.hello-cloud) {
   position: relative;
   z-index: 1;
+  /* Separate panel painting from the animated background to avoid clipped text. */
+  isolation: isolate;
+  transform: translateZ(0);
 }
 
 /* Language tiles */

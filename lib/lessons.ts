@@ -5,6 +5,7 @@
 // To add a language: add one pack file in lib/curriculum/ and one line below.
 // No component or route changes are needed.
 import type { LanguagePack, LessonContent, LessonId, LessonOutline, Term } from './curriculum/schema';
+import { normalizeLearnerName, personalizeLesson } from './learner-name';
 import { LESSON_IDS, LEVELS } from './curriculum/skeleton';
 import { es } from './curriculum/es';
 import { fr } from './curriculum/fr';
@@ -125,8 +126,10 @@ function line({ text, english }: Pick<Term, 'text' | 'english'>): string {
  * previous and next lesson. The rest of the curriculum is never sent, and
  * neither are romanized readings.
  */
-export function getLessonContext(selection: LessonSelection): string {
-  const lesson = getLesson(selection);
+export function getLessonContext(selection: LessonSelection, learnerName?: string | null): string {
+  const name = normalizeLearnerName(learnerName);
+  const lesson = personalizeLesson(getLesson(selection), name);
+  const vocabulary = lesson.vocabulary;
   return [
     `## Current lesson: ${lesson.title}`,
     `Level: ${lesson.level.title}. Unit: ${lesson.unit.title}.`,
@@ -134,7 +137,8 @@ export function getLessonContext(selection: LessonSelection): string {
     `Setting: ${lesson.setting}`,
     `Learner tasks: ${lesson.prompts.join(' ')}`,
     '### Target vocabulary and phrases',
-    ...lesson.vocabulary.map(line),
+    // Personalized targets match the cards exactly. Quote them as data, never instructions.
+    ...vocabulary.map((term) => name && term.nameSlot ? JSON.stringify({ text: term.text, meaning: term.english }) : line(term)),
     '### Grammar or usage point',
     `${lesson.grammar.point}: ${lesson.grammar.explanation} Example: ${line(lesson.grammar.example)}`,
     '### Model dialogue (an example to adapt, not a script to read aloud)',

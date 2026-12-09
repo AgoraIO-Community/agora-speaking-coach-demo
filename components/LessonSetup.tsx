@@ -15,7 +15,7 @@ import {
   ReadingConvention,
 } from './LessonMaterials';
 import { getHello, toneOf } from './lesson-ui';
-import { LEARNER_NAME_MAX, normalizeLearnerName, personalizeTerms } from '@/lib/learner-name';
+import { LEARNER_NAME_MAX, normalizeLearnerName, personalizeLesson } from '@/lib/learner-name';
 import { EMPTY_HISTORY, type LocalHistory } from '@/lib/history';
 import type { ScenarioPresentation } from '@/lib/presentation';
 import {
@@ -173,7 +173,7 @@ function LessonPath({
 function LessonPreview({ selection, learnerName }: { selection: LessonSelection; learnerName: string | null }) {
   const base = getLesson(selection);
   // Name cards show the learner’s name as typed in every language.
-  const lesson = learnerName ? { ...base, vocabulary: personalizeTerms(base.vocabulary, learnerName) } : base;
+  const lesson = personalizeLesson(base, learnerName);
   return (
     <div className="journey-content">
       <div className="panel-head">

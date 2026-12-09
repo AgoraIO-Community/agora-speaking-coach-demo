@@ -24,7 +24,7 @@ A curriculum-driven speaking coach for English-speaking learners. Choose one of 
 
 ## Features
 
-- Eight languages: Spanish, French, German, Portuguese, Japanese, Korean, Greek and Hindi.
+- Eight visible languages: Spanish, French, Greek, Portuguese, Japanese, Korean, Mandarin and Hindi. German remains registered.
 - A curriculum held as data: one Beginner level, two units of two lessons each. Every lesson has can-do objectives, six vocabulary terms, one grammar or usage point, a four-line model dialogue and two common-error fixtures.
 - Native script, a romanization and the English meaning wherever lesson content is shown for Greek, Hindi, Japanese and Korean.
 - Live voice practice with the lesson shown on screen. The coach follows that lesson, speaks English by default, switches to target-language-only practice only when you ask for immersion, and asks you to repeat when it cannot recognize what you said.
@@ -188,7 +188,7 @@ One TTS voice reading an English sentence with Greek words spliced into it prono
 
 In the scene round each character line is one `speak` call and the English reply stays empty, except for a short English hint when you ask for help. Greetings are spoken by TTS without the model, so they are English only.
 
-**Your name (optional).** The landing page has a small "Call me" bubble beside the coach. A name you type there is kept in this browser only, in the same local store as saved progress, and **Clear saved progress** removes it too. It is never copied to the optional server progress store. It goes with each start request as `learner_name` (trimmed, single line, at most 40 characters, any script; invalid or empty values count as absent). The coach prompt gets it for that session only, as delimited data marked as a display name and never instructions. The server never logs it. With a name, the practice coach greets you by it and uses it now and then. Without one, it first asks what to call you. In the scene round the character stays in character and learns your name only if you give it in the scene. On name cards such as "Me llamo Alex", saying the phrase with your own name counts in every language. Latin-script and Greek cards also show a Latin-letter name in place of the placeholder; kana, Hangul and Devanagari cards keep it. The recap heading uses the name, but it is not sent to the recap model.
+**Your name (optional).** The landing page has a small "Call me" bubble beside the coach. A name you type there is kept in this browser only, in the same local store as saved progress, and **Clear saved progress** removes it too. It is never copied to the optional server progress store. It goes with each start request as `learner_name` (trimmed, single line, at most 40 characters, any script; invalid or empty values count as absent). The coach prompt gets it for that session only, as delimited data marked as a display name and never instructions. The server never logs it. With a name, the practice coach greets you by it and uses it now and then. Without one, it first asks what to call you. In the scene round the character stays in character and learns your name only if you give it in the scene. On name cards such as "Me llamo Alex", saying the phrase with your own name counts in every language. Name cards in every language show the name as typed, without automatic transliteration. The recap heading uses the name, but it is not sent to the recap model.
 
 The coach follows the lesson shown on screen. If you ask for another lesson by voice, it tells you to choose it on screen. Choosing another lesson stops the agent, starts a new one on the same channel, and remounts the conversation component. Language and level are fixed for a session.
 
@@ -369,3 +369,8 @@ Recent captions stay under the coach. Open full history with the small Transcrip
 
 
 View URLs: `/`, `/practice`, and `/recap` share a persistent session layout. The root URL is the landing/setup view. Direct practice/recap entry without current session state returns to setup without microphone access. Browser navigation out of active practice uses the guarded stop flow; stop failure keeps practice open. Recap is retained while navigating to setup within this tab, but is not persisted across reloads. Practice cards retain colored progress highlights, streaming word highlights and collection badges while keeping sound guides visible.
+
+
+Language picker: `DISPLAY_LANGUAGE_IDS` in `lib/lessons.ts` controls visible languages and order independently of the full `PRACTICE_LANGUAGES` registry. Visible order: Spanish, French, Greek, Portuguese, Japanese, Korean, Mandarin, Hindi. German remains registered with its original lessons and saved-progress support. Mandarin includes four original beginner lessons in simplified characters with tone-marked Hanyu Pinyin; native-speaker review and live recognition/pronunciation acceptance remain pending.
+
+Name-card correction: every registered language shows the normalized name exactly as typed in the phrase, reading aid and English meaning. No automatic transliteration. For Korean, personalized cards use the formal name phrase 제 이름은 …입니다 to avoid guessing a suffix from the spelling of a foreign name. Original phrases remain accepted by transcript matching.

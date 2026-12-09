@@ -1,9 +1,9 @@
 import type { ScenarioPresentation } from '@/types/presentation';
-import { PRACTICE_LANGUAGES } from './lessons';
+import { DISPLAY_LANGUAGES } from './lessons';
 export type { ScenarioPresentation } from '@/types/presentation';
 
-// The language list derives from PRACTICE_LANGUAGES, so adding a pack updates this copy.
-const languageNames = PRACTICE_LANGUAGES.map(({ name }) => name);
+// The language list derives from DISPLAY_LANGUAGES, so adding a pack updates this copy.
+const languageNames = DISPLAY_LANGUAGES.map(({ name }) => name);
 const languageList = `${languageNames.slice(0, -1).join(', ')} or ${languageNames.at(-1)}`;
 export const presentation: ScenarioPresentation = {
   id: '06-speaking-coach',

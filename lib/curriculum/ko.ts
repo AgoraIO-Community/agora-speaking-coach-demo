@@ -21,7 +21,7 @@ export const ko = {
       taskTerms: [[0], [1, 2], [3, 4, 5]],
       vocabulary: [
         { text: '안녕하세요', reading: 'Annyeonghaseyo', english: 'Hello.' },
-        { text: '저는 알렉스예요', reading: 'Jeoneun Allekseuyeyo', english: 'I’m Alex.', nameSlot: { text: '알렉스', reading: 'Allekseu', english: 'Alex', frames: ['저는 {name:open}예요', '저는 {name:closed}이에요'] } },
+        { text: '저는 알렉스예요', reading: 'Jeoneun Allekseuyeyo', english: 'I’m Alex.', nameSlot: { displayFrame: '제 이름은 {name}입니다', readingFrame: 'Je ireumeun {name}imnida', text: '알렉스', reading: 'Allekseu', english: 'Alex', frames: ['저는 {name:open}예요', '저는 {name:closed}이에요'] } },
         { text: '성함이 어떻게 되세요?', reading: 'Seonghami eotteoke doeseyo?', english: 'May I ask your name? (polite)' },
         { text: '만나서 반갑습니다', reading: 'Mannaseo bangapseumnida', english: 'Nice to meet you.' },
         { text: '또 봬요', reading: 'Tto bwaeyo', english: 'See you again.' },

@@ -14,13 +14,19 @@ import { ja } from './curriculum/ja';
 import { ko } from './curriculum/ko';
 import { el } from './curriculum/el';
 import { hi } from './curriculum/hi';
+import { zh } from './curriculum/zh';
 
 export type { LanguagePack, LessonContent, LessonId, LessonOutline, Term };
 export { LESSON_IDS, LEVELS };
 
-export const PRACTICE_LANGUAGES = [es, fr, de, pt, ja, ko, el, hi] as const satisfies readonly LanguagePack[];
+export const PRACTICE_LANGUAGES = [es, fr, de, pt, ja, ko, el, hi, zh] as const satisfies readonly LanguagePack[];
 
 export type PracticeLanguage = (typeof PRACTICE_LANGUAGES)[number]['id'];
+// Picker order is independent of the supported curriculum registry.
+// German remains registered for saved progress and can be shown by adding 'de'.
+export const DISPLAY_LANGUAGE_IDS = ['es', 'fr', 'el', 'pt', 'ja', 'ko', 'zh', 'hi'] as const satisfies readonly PracticeLanguage[];
+export const DISPLAY_LANGUAGES = DISPLAY_LANGUAGE_IDS.map((id) => PRACTICE_LANGUAGES.find((pack) => pack.id === id)!);
+
 export type LevelId = (typeof LEVELS)[number]['id'];
 
 /** What the learner picked on the landing page; the whole session derives from it. */

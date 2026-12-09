@@ -1,3 +1,4 @@
+import { DISPLAY_LANGUAGES } from '../lib/lessons';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Anthropic, Gemini, OpenAI } from 'agora-agents';
@@ -105,7 +106,7 @@ assert.equal(resolveTtsVoice('Kore'), 'Kore');
 assert.equal(resolveTtsVoice(' Kore '), 'Kore');
 assert.equal(resolveTtsVoice('  '), 'English_captivating_female1');
 // ARES: English plus the practice locale from Agora's real-time transcription table, never open detection.
-const ARES_LOCALES: Record<string, string> = { es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', ko: 'ko-KR', el: 'el-GR', hi: 'hi-IN' };
+const ARES_LOCALES: Record<string, string> = { es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', ko: 'ko-KR', el: 'el-GR', hi: 'hi-IN', zh: 'zh-CN' };
 for (const pack of PRACTICE_LANGUAGES) {
   assert.equal(pack.recognitionLocale, ARES_LOCALES[pack.id], `${pack.id}: recognitionLocale must be the documented ARES locale`);
   assert.deepEqual(recognitionLanguages(pack.recognitionLocale), ['en-US', pack.recognitionLocale]);
@@ -185,7 +186,7 @@ for (const pack of PRACTICE_LANGUAGES) {
 
 assert.equal(presentation.name, 'Multilingual Speaking Coach');
 assert.ok(presentation.builtWith.includes('managed MiniMax / Cartesia TTS') && presentation.builtWith.includes('Agora ARES'));
-for (const { name } of PRACTICE_LANGUAGES) assert.ok(presentation.summary.includes(name), 'Summary lists ' + name);
+for (const { name } of DISPLAY_LANGUAGES) assert.ok(presentation.summary.includes(name), 'Summary lists ' + name);
 assert.match(presentation.boundaryShort, /No pronunciation scores/);
 for (const { path } of presentation.developer.extensionPoints) assert.ok(fs.existsSync(path), 'Extension point must exist: ' + path);
 assert.doesNotMatch(JSON.stringify([config, presentation]), /it-support|troubleshoot|printer|needs-human|Deepgram|translator/i);

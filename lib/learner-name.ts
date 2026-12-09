@@ -25,16 +25,9 @@ export function normalizeLearnerName(value: unknown): string | null {
   return /\p{L}/u.test(capped) ? capped : null;
 }
 
-const LATIN_NAME = /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}\s]+$/u;
-const DISPLAY_SCRIPT = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Common}\p{Script=Inherited}\s]+$/u;
-
-/**
- * Whether a card's placeholder can show this name: the card's placeholder is
- * written in Latin or Greek letters and the name in Latin letters. Kana,
- * Hangul and Devanagari cards keep their placeholder (no transliteration).
- */
+/** Names remain exactly as typed; never invent a transliteration. */
 export function canShowNameOnCard(placeholder: string, name: string): boolean {
-  return DISPLAY_SCRIPT.test(placeholder) && LATIN_NAME.test(name);
+  return Boolean(placeholder && normalizeLearnerName(name));
 }
 
 /** A name frame with its slot filled with a literal name (a function replacer, so `$&` in a name stays literal). */
@@ -48,7 +41,7 @@ function fillFrame(frame: string, name: string): string {
  * are returned unchanged.
  * - Every term with a `nameSlot` also accepts its text and frames with the
  *   learner's own name typed in (for transcripts that keep the name as typed).
- * - Where `canShowNameOnCard` allows it, the card shows the learner's name in
+ * - For every supported script, the card shows the learner's name in
  *   place of the placeholder (text, reading and English), and the original
  *   text stays an accepted form.
  */
@@ -59,13 +52,13 @@ export function personalizeTerms<T extends Term>(terms: readonly T[], name: stri
     const slot = term.nameSlot;
     if (!slot || !term.text.includes(slot.text)) return term;
     const show = canShowNameOnCard(slot.text, learner);
-    const text = show ? term.text.replace(slot.text, () => learner) : term.text;
+    const text = show ? (slot.displayFrame ? fillFrame(slot.displayFrame, learner) : term.text.replace(slot.text, () => learner)) : term.text;
     const extra = [term.text.replace(slot.text, () => learner), ...(slot.frames ?? []).map((frame) => fillFrame(frame, learner))];
     const accept = Array.from(new Set([...(term.accept ?? []), ...(show ? [term.text] : []), ...extra])).filter((form) => form !== text);
     return {
       ...term,
       text,
-      ...(show && term.reading && slot.reading ? { reading: term.reading.replace(slot.reading, () => learner) } : {}),
+      ...(show && term.reading && slot.reading ? { reading: slot.readingFrame ? fillFrame(slot.readingFrame, learner) : term.reading.replace(slot.reading, () => learner) } : {}),
       ...(term.pronunciation ? { pronunciation: term.pronunciation.replace(slot.english, () => show ? learner : slot.english) } : {}),
       ...(show ? { english: term.english.replace(slot.english, () => learner) } : {}),
       accept,

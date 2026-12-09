@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { DISPLAY_LANGUAGE_IDS } from '../lib/lessons';
+assert.deepEqual(DISPLAY_LANGUAGE_IDS, ['es', 'fr', 'el', 'pt', 'ja', 'ko', 'zh', 'hi']);
 import fs from 'node:fs';
 import path from 'node:path';
 import type { LanguagePack, LessonOutline, LevelOutline, Term } from '../lib/curriculum/schema';
@@ -23,7 +25,7 @@ assert.deepEqual(getUnits('beginner'), beginner.units);
 
 // --- Language packs conform to the schema with equal depth ---
 const ids = PRACTICE_LANGUAGES.map(({ id }) => id);
-assert.deepEqual([...ids].sort(), ['de', 'el', 'es', 'fr', 'hi', 'ja', 'ko', 'pt'], 'The eight required languages');
+assert.deepEqual([...ids].sort(), ['de', 'el', 'es', 'fr', 'hi', 'ja', 'ko', 'pt', 'zh'], 'The supported language registry');
 assert.equal(new Set(ids).size, ids.length, 'Language ids are unique');
 assert.ok(isPracticeLanguage(DEFAULT_SELECTION.language));
 
@@ -83,7 +85,7 @@ for (const pack of PRACTICE_LANGUAGES as readonly LanguagePack[]) {
   const script = terms.map(([, term]) => term.text).join(' ');
   if (NON_LATIN.test(script)) assert.ok(pack.readingAid, where('non-Latin script requires readingAid'));
 }
-for (const required of ['el', 'hi', 'ja', 'ko']) {
+for (const required of ['el', 'hi', 'ja', 'ko', 'zh']) {
   assert.ok((PRACTICE_LANGUAGES as readonly LanguagePack[]).find(({ id }) => id === required)?.readingAid, required + ' must declare a reading aid');
 }
 

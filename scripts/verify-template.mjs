@@ -24,7 +24,7 @@ for (const file of ['tailwind.config.ts', 'components/ScenarioShell.tsx']) {
 }
 assert.equal(JSON.parse(read('components.json')).tailwind.config, '', 'Tailwind 4 uses CSS configuration.');
 assert.match(read('postcss.config.mjs'), /@tailwindcss\/postcss/);
-for (const file of ['app/page.tsx', 'components/LandingPage.tsx']) {
+for (const file of ['app/(coach)/page.tsx', 'components/LandingPage.tsx']) {
   assert.ok(!/entry=recipes|skipEntryDialog/.test(read(file)), 'Do not couple entry behavior to Recipes: ' + file);
 }
 assert.ok(read('app/api/invite-agent/route.ts').includes('RUNTIME_PROFILE.mllm.model'), 'Invite must consume runtime-profile: mllm.model');

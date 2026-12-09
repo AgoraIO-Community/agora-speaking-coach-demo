@@ -23,7 +23,7 @@ import {
   getUnits,
   isLessonId,
   isPracticeLanguage,
-  PRACTICE_LANGUAGES,
+  DISPLAY_LANGUAGES,
   type LessonSelection,
 } from '@/lib/lessons';
 
@@ -37,7 +37,7 @@ const NODE_X = [21, 57];
 function HelloCloud({ level }: { level: LessonSelection['level'] }) {
   return (
     <div className="hello-cloud" aria-hidden="true">
-      {PRACTICE_LANGUAGES.map(({ id }, index) => (
+      {DISPLAY_LANGUAGES.map(({ id }, index) => (
         <span key={id} lang={id} className="hello-float" data-slot-index={index % 8} data-tone={toneOf(index)}>
           {getHello(id, level).text}
         </span>
@@ -67,7 +67,7 @@ function LanguageTiles({
       </div>
       <fieldset className="lang-grid" disabled={disabled}>
         <legend className="sr-only">Practice language</legend>
-        {PRACTICE_LANGUAGES.map(({ id, name, nativeName }, index) => {
+        {DISPLAY_LANGUAGES.map(({ id, name, nativeName }, index) => {
           const hello = getHello(id, selection.level);
           const checked = selection.language === id;
           return (

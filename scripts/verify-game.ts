@@ -372,6 +372,7 @@ for (const language of ['es', 'el', 'hi', 'ja', 'ko'] as const) {
     ['hi', 'नमस्ते, मेरा नाम प्रिया है।', 'Priya'],
     ['ja', 'こんにちは。プリヤです。', 'Priya'],
     ['ko', '안녕하세요. 저는 프리야예요.', 'Priya'],
+    ['zh', '你好，我叫普里娅。', 'Priya'],
   ];
   for (const [language, text, name] of own) {
     for (const withName of [name, undefined]) {
@@ -400,13 +401,13 @@ for (const language of ['es', 'el', 'hi', 'ja', 'ko'] as const) {
   const heard = getLessonGame([seg(at('ja', 'greetings'), [coach('プリヤです、と言ってみてください。')])])!;
   assert.ok(heard.cards[nameCard('ja')].heard && !heard.cards[nameCard('ja')].firstSaidTurnId, 'ja: coach modeling with the name is heard, not said');
 
-  // Display: Latin-letter names replace the placeholder on Latin and Greek cards only.
+  // Display: learner names replace the placeholder in every script.
   for (const pack of PRACTICE_LANGUAGES as readonly LanguagePack[]) {
     const index = nameCard(pack.id as PracticeLanguage);
     const base = vocab(at(pack.id as PracticeLanguage, 'greetings'))[index];
     const card = personalizeTerms(vocab(at(pack.id as PracticeLanguage, 'greetings')), 'Priya')[index];
     const shows = canShowNameOnCard(base.nameSlot!.text, 'Priya');
-    assert.equal(shows, ['es', 'fr', 'de', 'pt', 'el'].includes(pack.id), `${pack.id}: name shown on card only for Latin/Greek placeholders`);
+    assert.equal(shows, true, `${pack.id}: typed names display in every language`);
     if (shows) {
       assert.ok(card.text.includes('Priya') && !card.text.includes(base.nameSlot!.text), `${pack.id}: card shows the name`);
       assert.ok(card.english.includes('Priya'), `${pack.id}: English meaning uses the name`);
@@ -416,8 +417,8 @@ for (const language of ['es', 'el', 'hi', 'ja', 'ko'] as const) {
       assert.equal(card.text, base.text, `${pack.id}: card keeps its placeholder (no transliteration)`);
       assert.equal(card.reading, base.reading);
     }
-    // A non-Latin name never replaces a placeholder on screen.
-    assert.equal(personalizeTerms(vocab(at(pack.id as PracticeLanguage, 'greetings')), 'Δημήτρης')[index].text, base.text, `${pack.id}: Greek-script name not shown on card`);
+    // Names written in a non-Latin script stay exactly as typed.
+    assert.ok(personalizeTerms(vocab(at(pack.id as PracticeLanguage, 'greetings')), 'Δημήτρης')[index].text.includes('Δημήτρης'), `${pack.id}: names keep their original script`);
   }
   // Pure and deterministic; no name → unchanged; `$&` in a name stays literal.
   const greet = vocab(at('es', 'greetings'));

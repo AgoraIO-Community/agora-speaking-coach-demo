@@ -1,3 +1,4 @@
+import { DISPLAY_LANGUAGES } from '../lib/lessons';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { GeminiLive, GeminiLiveModels } from 'agora-agents';
@@ -102,7 +103,7 @@ assert.equal(resolveGeminiVoice('Kore'), 'Kore');
 assert.equal(resolveGeminiVoice(' Kore '), 'Kore');
 assert.equal(resolveGeminiVoice('  '), 'Aoede');
 // language_codes: BCP-47 codes from Google's Live API language table (bare language, or pt-BR for Brazilian Portuguese).
-const DOCUMENTED_CODES: Record<string, string> = { es: 'es', fr: 'fr', de: 'de', pt: 'pt-BR', ja: 'ja', ko: 'ko', el: 'el', hi: 'hi' };
+const DOCUMENTED_CODES: Record<string, string> = { es: 'es', fr: 'fr', de: 'de', pt: 'pt-BR', ja: 'ja', ko: 'ko', el: 'el', hi: 'hi', zh: 'zh' };
 for (const pack of PRACTICE_LANGUAGES) assert.equal(pack.geminiCode, DOCUMENTED_CODES[pack.id], `${pack.id}: geminiCode must be the documented Live API code`);
 for (const pack of PRACTICE_LANGUAGES) {
   const selection = { ...DEFAULT_SELECTION, language: pack.id } as LessonSelection;
@@ -126,7 +127,7 @@ for (const pack of PRACTICE_LANGUAGES) {
 
 assert.equal(presentation.name, 'Multilingual Speaking Coach');
 assert.ok(presentation.builtWith.includes('Gemini Live'));
-for (const { name } of PRACTICE_LANGUAGES) assert.ok(presentation.summary.includes(name), 'Summary lists ' + name);
+for (const { name } of DISPLAY_LANGUAGES) assert.ok(presentation.summary.includes(name), 'Summary lists ' + name);
 assert.match(presentation.boundaryShort, /No pronunciation scores/);
 for (const { path } of presentation.developer.extensionPoints) assert.ok(fs.existsSync(path), 'Extension point must exist: ' + path);
 assert.doesNotMatch(JSON.stringify([config, presentation]), /it-support|troubleshoot|printer|needs-human|Deepgram|MiniMax|translator/i);

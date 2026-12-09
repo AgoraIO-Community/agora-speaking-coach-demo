@@ -198,7 +198,7 @@ The registry audit reports GHSA-g3hv-75wg-m249 in minimatch 10.2.6, including th
 
 ## Gemini 4 and shared practice UI
 
-Agora SDK 2.16.1 is pinned. Gemini 4 Live uses preview routing for both start and stop, including the `agora-feature: gemini` header. No thinking budget is requested; omission uses provider defaults because no explicit off value is documented. Start-request tests cover all eight selected languages, sending English plus the selected pack code, as well as a lesson restart. Live recognition accuracy remains unverified.
+Agora SDK 2.16.1 is pinned. Gemini 4 Live uses preview routing for both start and stop, including the `agora-feature: gemini` header. No thinking budget is requested; omission uses provider defaults because no explicit off value is documented. Start-request tests cover all nine registered languages, sending English plus the selected pack code, as well as a lesson restart. Live recognition accuracy remains unverified.
 
 Conversation history sits below the coach, cards show wrapping reading aids, and End conversation uses an X. These UI changes are shared with the cascading variant.
 
@@ -210,3 +210,8 @@ Reference rules: https://unstats.un.org/unsd/geoinfo/ungegn/docs/20th-gegn-docs/
 
 
 View URLs: `/`, `/practice`, and `/recap` share a persistent session layout. The root URL is the landing/setup view. Direct practice/recap entry without current session state returns to setup without microphone access. Browser navigation out of active practice uses the guarded stop flow; stop failure keeps practice open. Recap is retained while navigating to setup within this tab, but is not persisted across reloads. Practice cards retain colored progress highlights, streaming word highlights and collection badges while keeping sound guides visible.
+
+
+Language picker: `DISPLAY_LANGUAGE_IDS` in `lib/lessons.ts` controls visible languages and order independently of the full `PRACTICE_LANGUAGES` registry. Visible order: Spanish, French, Greek, Portuguese, Japanese, Korean, Mandarin, Hindi. German remains registered with its original lessons and saved-progress support. Mandarin includes four original beginner lessons in simplified characters with tone-marked Hanyu Pinyin; native-speaker review and live recognition/pronunciation acceptance remain pending.
+
+Name-card correction: every registered language shows the normalized name exactly as typed in the phrase, reading aid and English meaning. No automatic transliteration. For Korean, personalized cards use the formal name phrase 제 이름은 …입니다 to avoid guessing a suffix from the spelling of a foreign name. Original phrases remain accepted by transcript matching.

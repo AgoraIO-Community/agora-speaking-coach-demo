@@ -47,6 +47,9 @@ export interface Term {
  *   `{name:closed}` requires one (예요 / 이에요).
  */
 export interface NameSlot {
+  /** Optional display phrase avoiding suffixes that depend on an unknown name pronunciation. */
+  displayFrame?: string;
+  readingFrame?: string;
   text: string;
   reading?: string;
   english: string;

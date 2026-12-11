@@ -1,87 +1,120 @@
-/* Agora blue owns actions; language accents are deliberately distinct. */
+/* Agora website palette, from design-system/foundations/tokens.md.
+ * Keep the coach composition and behavior; share neutral surfaces and cyan signal.
+ * Language selection is conveyed by labels and checked state, not eight hues.
+ */
 :root, :root:not(.dark), :root.dark {
-  --violet: #00c2ff;
-  --violet-text: #70ddff;
-  --primary: #00bdef;
-  --primary-foreground: #062c40;
-  --primary-hover: #4bd6ff;
-  --primary-pressed: #00a4d5;
-  --stage-0: #0b1929;
-  --stage-1: #102a42;
-  --background: #0b1929;
-  --surface: #122b43;
-  --surface-strong: #122b43;
-  --surface-raised: #193951;
-  --card: #122b43;
-  --popover: #153149;
-  --secondary: #193951;
-  --muted: #163149;
-  --accent: #19445e;
-  --line: #294b64;
-  --line-bright: #3e718f;
-  --border: #294b64;
-  --input: #5887a2;
-  --ring: #4bd6ff;
+  --brand-canvas: #000000;
+  --brand-raised: #0a0a0a;
+  --brand-card: #1a1a1a;
+  --brand-card-hover: #242424;
+  --brand-ink: #fcf9f8;
+  --brand-muted: #b3b3b3;
+  --brand-line: #383838;
+  --brand-line-strong: #626262;
+  --brand-signal: #00c2ff;
+  --brand-focus: #a0faff;
+  --brand-secondary: #c46ffb;
+  --brand-action-ink: #0f0f0f;
+  --violet: var(--brand-signal);
+  --violet-text: var(--brand-signal);
+  --coral: var(--brand-secondary);
+  --yellow: var(--brand-signal);
+  --apricot: var(--brand-muted);
+  --sky: var(--brand-signal);
+  --dark-ink: var(--brand-action-ink);
+  --primary: var(--brand-signal);
+  --primary-foreground: var(--brand-action-ink);
+  --primary-hover: var(--brand-focus);
+  --primary-pressed: var(--brand-signal);
+  --stage-0: var(--brand-canvas);
+  --stage-1: var(--brand-raised);
+  --background: var(--brand-canvas);
+  --foreground: var(--brand-ink);
+  --surface: var(--brand-card);
+  --surface-strong: var(--brand-card);
+  --surface-raised: var(--brand-card-hover);
+  --card: var(--brand-card);
+  --card-foreground: var(--brand-ink);
+  --popover: var(--brand-card);
+  --popover-foreground: var(--brand-ink);
+  --secondary: var(--brand-card-hover);
+  --secondary-foreground: var(--brand-ink);
+  --muted: var(--brand-raised);
+  --muted-foreground: var(--brand-muted);
+  --accent: var(--brand-card-hover);
+  --accent-foreground: var(--brand-ink);
+  --line: var(--brand-line);
+  --line-bright: var(--brand-line-strong);
+  --border: var(--brand-line);
+  --input: var(--brand-line-strong);
+  --ring: var(--brand-focus);
   --action-ink: var(--primary-foreground);
+  --control-glass-fill: var(--brand-card);
+  --control-glass-fill-hover: var(--brand-card-hover);
+  --control-glass-edge: var(--brand-line);
+  --overlay: rgb(0 0 0 / 0.66);
+  --shadow-panel: 0 18px 50px rgb(0 0 0 / 0.25);
+  scrollbar-color: var(--brand-line-strong) var(--brand-raised);
 }
 :root[data-theme='light'] {
-  --violet: #008ebd;
-  --violet-text: #006e98;
-  --stage-0: #f2faff;
-  --stage-1: #e1f4ff;
-  --background: #f2faff;
-  --surface: #ffffff;
-  --surface-strong: #ffffff;
-  --surface-raised: #e6f4fc;
-  --card: #ffffff;
-  --popover: #ffffff;
-  --secondary: #e2f3fc;
-  --muted: #e9f4fa;
-  --accent: #def3ff;
-  --foreground: #173245;
-  --muted-foreground: #516d7f;
-  --line: #cee2ed;
-  --line-bright: #aad0e3;
-  --border: #cee2ed;
-  --input: #8eb7cc;
-  --ring: #0088bc;
+  --brand-canvas: #fcf9f8;
+  --brand-raised: #f1f0f0;
+  --brand-card: #fcf9f8;
+  --brand-card-hover: #f1f0f0;
+  --brand-ink: #0f0f0f;
+  --brand-muted: #626262;
+  --brand-line: #d6d6d6;
+  --brand-line-strong: #8a8a8a;
+  --brand-signal: #075c9a;
+  --brand-focus: #075c9a;
+  --brand-secondary: #9443c7;
+  --brand-action-ink: #fcf9f8;
+  --primary-hover: #0f0f0f;
+  --overlay: rgb(0 0 0 / 0.35);
 }
-:root [data-tone='0'] { --tone: #00aee8; --tone-text: #6edaff; --tone-ink: #073047; }
-:root [data-tone='1'] { --tone: #eb609f; --tone-text: #ff9bc9; --tone-ink: #3d1530; }
-:root [data-tone='2'] { --tone: #e9b43e; --tone-text: #ffda80; --tone-ink: #3e2c0a; }
-:root [data-tone='3'] { --tone: #f18343; --tone-text: #ffb086; --tone-ink: #402111; }
-:root [data-tone='4'] { --tone: #a17ce3; --tone-text: #d0b6ff; --tone-ink: #2f1b4e; }
-:root [data-tone='5'] { --tone: #37ada2; --tone-text: #87dfd2; --tone-ink: #073d36; }
-:root [data-tone='6'] { --tone: #e65e64; --tone-text: #ff9da2; --tone-ink: #42191b; }
-:root [data-tone='7'] { --tone: #b88360; --tone-text: #e7bc9e; --tone-ink: #382317; }
-:root[data-theme='light'] [data-tone='0'] { --tone: #00aee8; --tone-text: #00678d; }
-:root[data-theme='light'] [data-tone='1'] { --tone: #eb609f; --tone-text: #a12e63; }
-:root[data-theme='light'] [data-tone='2'] { --tone: #e9b43e; --tone-text: #805606; }
-:root[data-theme='light'] [data-tone='3'] { --tone: #f18343; --tone-text: #9f4515; }
-:root[data-theme='light'] [data-tone='4'] { --tone: #a17ce3; --tone-text: #6940a3; }
-:root[data-theme='light'] [data-tone='5'] { --tone: #37ada2; --tone-text: #146c63; }
-:root[data-theme='light'] [data-tone='6'] { --tone: #e65e64; --tone-text: #a12e38; }
-:root[data-theme='light'] [data-tone='7'] { --tone: #b88360; --tone-text: #7d4b2b; }
+:root [data-tone], :root[data-theme='light'] [data-tone] {
+  --tone: var(--brand-signal);
+  --tone-text: var(--brand-signal);
+  --tone-ink: var(--brand-action-ink);
+}
 :root :is(.ag-button-primary, .ag-button-glass-primary) { color: var(--primary-foreground); }
-:root .landing .start-button.ag-button,
-:root .landing .start-button.ag-button:not(:disabled):hover { background: linear-gradient(180deg, #52d9ff, #00b5ed); border-color: #8ce6ff; border-bottom-color: #0088bc; color: #063149; box-shadow: 0 5px 0 rgb(0 108 152 / 0.2), 0 12px 28px rgb(0 174 232 / 0.2); }
+:root .landing .start-button.ag-button { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); box-shadow: none; }
+:root .landing .start-button.ag-button:not(:disabled):hover { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--primary-foreground); box-shadow: none; }
+:root .landing, :root[data-theme='dark'] .landing { background: var(--stage-0); }
+:root .landing .panel, :root[data-theme='dark'] .landing .panel { background: var(--surface-strong); border-color: var(--line); box-shadow: none; }
 :root .landing .hero-headline > span { color: var(--violet-text); }
+:root[data-theme='dark'] .landing .hero-headline > span { color: var(--brand-secondary); }
+:root .landing .hero-eyebrow, :root[data-theme='dark'] .landing .hero-eyebrow { background: var(--surface-raised); color: var(--muted-foreground); }
+:root .landing .hero-features li:nth-child(3) svg,
+:root .landing .hero-features li:nth-child(4) svg,
+:root .landing .hero-features svg, :root[data-theme='dark'] .landing .hero-features svg,
+:root[data-theme='dark'] .landing .hero-features li:nth-child(3) svg,
+:root[data-theme='dark'] .landing .hero-features li:nth-child(4) svg { background: var(--surface-raised); border-color: var(--line); color: var(--brand-signal); }
 :root .landing .preview-tabs .ag-tab[data-state='active'] { background: var(--primary); color: var(--primary-foreground); }
-:root .landing .lang-tile[data-checked='true']::after { color: #006589; border-color: #006589; }
+:root .landing .lang-tile { --language-fade: var(--surface-strong); background: var(--surface-strong); border-color: var(--input); box-shadow: none; }
+:root .landing .lang-tile[data-checked='true'],
+:root[data-theme='dark'] .landing .lang-tile[data-checked='true'] { background: var(--surface-raised); border-color: var(--brand-signal); box-shadow: none; }
+:root[data-theme='dark'] .landing .lang-tile:not([data-checked='true']) { background: var(--surface-strong); border-color: var(--input); }
+:root .landing .lang-tile[data-checked='true']::after { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); box-shadow: none; }
+:root .landing .landing-stage .hello-bubble,
+:root .landing .mascot-expression,
+:root[data-theme='dark'] .landing .mascot-expression { --language-fade: var(--surface-strong); background: var(--surface-strong); color: var(--foreground); border-color: var(--line); box-shadow: none; }
+:root .landing .learning-step[data-selected='true'], :root[data-theme='dark'] .landing .learning-step[data-selected='true'] { background: var(--surface-raised); border-color: var(--brand-signal); }
+:root .landing .learning-step-dot, :root[data-theme='dark'] .landing .learning-step-dot { background: var(--surface-strong); border-color: var(--input); color: var(--foreground); }
+:root .landing .learning-step[data-selected='true'] .learning-step-dot,
+:root[data-theme='dark'] .landing .learning-step[data-selected='true'] .learning-step-dot { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+:root .landing .hero-description, :root .landing .start-note,
+:root[data-theme='dark'] .landing .hero-description, :root[data-theme='dark'] .landing .start-note { color: var(--muted-foreground); }
+:root .app-shell .app-header, :root .app-shell .demo-dock-host .ag-voice-dock,
+:root[data-theme='light'] .app-shell .demo-dock-host .ag-voice-dock { background: var(--surface-strong); }
+:root .recap-hero { background: var(--surface-strong); color: var(--foreground); border-color: var(--line); }
+:root .recap-hero .next-card { background: var(--surface-raised); }
+:root[data-theme='light'] .recap-hero { --yellow: var(--brand-signal); --muted-foreground: var(--brand-muted); }
 :root .landing .mascot-expression .term-text { font-size: clamp(15px, 1.1vw, 19px); color: var(--tone-text); font-family: var(--font-script); font-weight: 800; line-height: 1.3; }
 :root .landing .mascot-expression .term-english { font-size: 11px; color: var(--foreground); opacity: 0.85; }
 :root .landing .mascot-expression .term-reading { font-size: 11px; color: var(--foreground); opacity: 0.9; }
 :root .landing .mascot-expression-label { text-align: left; font-size: 9px; }
 :root .landing .mascot-expression { text-align: left; }
-:root[data-theme='dark'] .landing .panel { background: linear-gradient(145deg, #153b56, #10263d); border-color: #356e90; box-shadow: 0 5px 0 #081623, 0 10px 30px rgb(2 12 22 / 0.25); }
-:root[data-theme='dark'] .landing .hero-eyebrow { background: #114f70; color: #9ce7ff; }
-:root[data-theme='dark'] .landing .hero-features svg { background: #123d59; border-color: #297da3; color: #74dbff; }
-:root[data-theme='dark'] .landing .learning-step[data-selected='true'] { background: #07567a; border-color: #249bc3; }
-:root[data-theme='dark'] .landing .learning-step-dot { background: #173d56; border-color: #3d87ac; }
-:root[data-theme='dark'] .landing .learning-step[data-selected='true'] .learning-step-dot { background: #00b9ee; border-color: #9deaff; color: #063149; }
-:root[data-theme='dark'] .landing .hero-description,
-:root[data-theme='dark'] .landing .start-note { color: #bfd8e7; }
-:root[data-theme='dark'] .landing { background: radial-gradient(ellipse at 48% 28%, color-mix(in srgb, var(--tone) 24%, transparent), transparent 70%), linear-gradient(130deg, color-mix(in srgb, var(--tone) 9%, #0b1929), #0b1929 58%, color-mix(in srgb, var(--tone) 6%, #0b1929)); }
 :root .coach-mascot { animation: coach-rig-float 5s ease-in-out infinite; transform-origin: 50% 80%; }
 :root .coach-mascot .mascot-art { animation: none !important; transform: none !important; }
 :root .mascot-vector { overflow: visible; }
@@ -99,5 +132,3 @@
 :root .landing .mascot-expression .term-english { font-size: 11px; line-height: 1.35; opacity: 0.9; }
 :root .landing .hello-bubble .hello-personal,
 :root .landing .mascot-expression-label { font-size: 10px; font-weight: 750; }
-:root .recap-hero { background: linear-gradient(150deg, #057bac, #075286 55%, #123855); border-color: #55bde2; }
-:root .recap-hero .next-card { background: rgb(2 32 54 / 0.48); }

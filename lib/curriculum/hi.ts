@@ -6,7 +6,7 @@ export const hi = {
   flag: { symbol: '🇮🇳', country: 'India' },
   name: 'Hindi',
   nativeName: 'हिन्दी',
-  geminiCode: 'hi',
+  languageCode: 'hi',
   readingAid: {
     name: 'IAST-based romanization (Hindi pronunciation)',
     convention:

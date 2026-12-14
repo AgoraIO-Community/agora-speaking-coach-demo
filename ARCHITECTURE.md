@@ -12,17 +12,17 @@ The conversation header shows a small, muted countdown (10:00 left) immediately 
 
 ## System Overview
 
-One Next.js process owns the browser application and its HTTP routes. Agora cloud owns the managed agent, which runs Gemini Live as a speech-to-speech (MLLM) model: it hears the learner's audio and speaks the coach's reply directly, with no separate STT, LLM or TTS stage. The browser is not a local speech or model runtime. The curriculum is TypeScript data in `lib/curriculum/`, registered in `lib/lessons.ts`. The server also makes one text request per session to the Gemini API for the written recap.
+One Next.js process owns the browser application and its HTTP routes. Agora cloud owns the managed agent, which runs OpenAI Realtime as a speech-to-speech (MLLM) model: it hears the learner's audio and speaks the coach's reply directly, with no separate STT, LLM or TTS stage. The browser is not a local speech or model runtime. The curriculum is TypeScript data in `lib/curriculum/`, registered in `lib/lessons.ts`. The server also makes one text request per session to the OpenAI API for the written recap.
 
 ## Component Topology
 
 ```text
-Browser microphone <-> Agora RTC <-> managed agent <-> Gemini Live (speech-to-speech)
-Browser transcript <- Agora RTM <- managed agent (Gemini input/output transcription)
+Browser microphone <-> Agora RTC <-> managed agent <-> OpenAI Realtime (speech-to-speech)
+Browser transcript <- Agora RTM <- managed agent (OpenAI input/output transcription)
 Browser -- HTTPS --> Next.js: GET  /api/generate-agora-token
                               POST /api/invite-agent
                               POST /api/stop-conversation
-                              POST /api/recap --> Gemini text API (REST)
+                              POST /api/recap --> OpenAI text API (REST)
                               optional: POST /api/judge-tasks, GET/PUT/DELETE /api/progress,
                                         /api/session-progress (coach tool)
 Curriculum data -> selected lesson -> prompt -> agent (no tools by default)
@@ -32,9 +32,9 @@ Curriculum data -> selected lesson -> prompt -> agent (no tools by default)
 
 1. The learner chooses language, level, unit and lesson on the landing view. Loading the page starts no session and requests no microphone access.
 2. **Start practice** bootstraps RTM state when needed, then fetches a combined RTC/RTM token.
-3. The browser logs into/subscribes to RTM and invites the managed agent. The invite body carries `requester_id`, `channel_name` and the lesson selection. The server validates it, builds the prompt for that one lesson and starts a Gemini Live agent.
+3. The browser logs into/subscribes to RTM and invites the managed agent. The invite body carries `requester_id`, `channel_name` and the lesson selection. The server validates it, builds the prompt for that one lesson and starts an OpenAI Realtime agent.
 4. RTC hooks join and publish the microphone after the StrictMode guard; the toolkit binds both transports.
-5. Audio travels over RTC. Transcript, agent state, errors and reported metrics travel over RTM. Transcripts are Gemini's own input and output transcription.
+5. Audio travels over RTC. Transcript, agent state, errors and reported metrics travel over RTM. Transcripts are OpenAI Realtime's own input and output transcription.
 6. Card marks, tasks, stars and game events are computed in the browser from the recognized transcript by `lib/progress.ts` and `lib/game.ts`. At the end of a session the derived facts are merged into browser-saved history (`lib/history.ts`, `lib/local-history.ts`) and badges are awarded (`lib/badges.ts`).
 7. **Lesson switch.** The learner picks another lesson in the lesson bar. The browser stops the current agent; only if that stop succeeds does it invite a new agent on the same channel, RTM login and ten-minute deadline with the new `lesson_id`, and the conversation component remounts. The transcript of the earlier lesson is kept as a segment for the recap. If stopping or starting fails, an inline alert offers retry. Language and level are not switchable mid-session.
 8. Renewal keeps the joined RTC UID, RTM login UID and channel consistent.
@@ -63,7 +63,7 @@ Components and routes derive everything language-dependent from `lib/lessons.ts`
 
 ## Authentication And Secrets
 
-The App Certificate and the Gemini API key stay in the Next.js server environment. Tokens are scoped and expiring; the browser receives tokens, never the certificate or the Gemini key. The public App ID is embedded into the client build and must match the server's project. The Gemini key is passed to Agora in the agent start request and used by the recap route. Sample endpoints do not implement production user authentication or abuse controls.
+The App Certificate and the OpenAI API key stay in the Next.js server environment. Tokens are scoped and expiring; the browser receives tokens, never the certificate or the OpenAI key. The public App ID is embedded into the client build and must match the server's project. The OpenAI key is passed to Agora in the agent start request and used by the recap route. Sample endpoints do not implement production user authentication or abuse controls.
 
 ## Runtime Modes
 
@@ -74,7 +74,7 @@ docker build --build-arg NEXT_PUBLIC_AGORA_APP_ID=YOUR_AGORA_APP_ID -t agora-spe
 docker run --rm -p 3000:3000 --env-file .env.local agora-speaking-coach-demo:local
 ```
 
-Replace `YOUR_AGORA_APP_ID` with the public App ID used in `.env.local`. Next.js embeds that identifier in the browser bundle, so changing projects requires rebuilding the image. The App Certificate and Gemini key are supplied only at container runtime. `pnpm run verify:docker` builds the image with synthetic credentials, starts an isolated localhost-bound container and checks the home page and a scenario route. It does not contact Agora or Google and was not run for this change.
+Replace `YOUR_AGORA_APP_ID` with the public App ID used in `.env.local`. Next.js embeds that identifier in the browser bundle, so changing projects requires rebuilding the image. The App Certificate and OpenAI key are supplied only at container runtime. `pnpm run verify:docker` builds the image with synthetic credentials, starts an isolated localhost-bound container and checks the home page and a scenario route. It does not contact Agora or OpenAI and was not run for this change.
 
 ## API And External Contracts
 
@@ -97,7 +97,7 @@ Both parameters optional; a missing or non-positive `uid` gets a random one, a m
 |---|---|
 | 400 | `{ error: 'channel_name and requester_id are required' }` |
 | 400 | `{ error: 'Unsupported practice_language: "xx". Supported: es, fr, ... }` (same shape for `level` and `lesson_id`) |
-| 500 | `{ error: <message> }`, including `Missing required environment variable: NEXT_GEMINI_API_KEY (...)` |
+| 500 | `{ error: <message> }`, including `Missing required environment variable: OPENAI_API_KEY (...)` |
 
 Each start uses a unique agent name, because names are unique per project and a lesson switch starts a new agent on the same channel.
 
@@ -120,7 +120,7 @@ Responses:
 |---|---|---|
 | 200 | `{ available: true, strength, improvements: [{ quote, suggestion }] }` | Model result after grounding; at most two improvements |
 | 200 | `{ available: false, reason: 'Not enough evidence for personal feedback: ...' }` | No learner turns; no model call is made |
-| 200 | `{ available: false, reason }` | Missing `NEXT_GEMINI_API_KEY`, non-OK model response, unusable result, timeout or network failure |
+| 200 | `{ available: false, reason }` | Missing `OPENAI_API_KEY`, non-OK model response, unusable result, timeout or network failure |
 | 400 | `{ error: 'Request body must be JSON' }` | Unparseable body |
 | 400 | `{ error: 'Unsupported practice_language: ... Supported: ...' }` | Unknown language |
 | 400 | `{ error: 'transcript must be an array of { role, text }' }` | Missing or non-array transcript |
@@ -131,7 +131,7 @@ Input is trimmed to the most recent 80 turns, 400 characters per turn and 12,000
 
 - `POST /api/judge-tasks` (`NEXT_TASK_JUDGE=1`): the recap text model may mark an open task done from a finished learner turn; a verdict is kept only if its turn exists, the task is open and its quote is a verbatim substring of that turn. Off or failing returns `200 { available: false }`.
 - `/api/progress` (`PROGRESS_STORE=memory|file`): a mirror of the browser's derived progress per anonymous learner cookie. Not a login and not cross-device identity. `memory` is per process; `file` needs a writable disk.
-- `/api/session-progress` and the `get_lesson_progress` coach tool (`NEXT_COACH_TOOLS=1` plus `NEXT_PUBLIC_BASE_URL`): experimental and untested. The browser reports task and card progress; Agora's cloud calls the same route as an inline REST tool. Progress is held in server memory, so this needs a single instance and a public URL (a tunnel locally). Whether Agora passes REST tools to Gemini Live in MLLM mode has not been tested.
+- `/api/session-progress` and the `get_lesson_progress` coach tool (`NEXT_COACH_TOOLS=1` plus `NEXT_PUBLIC_BASE_URL`): experimental and untested. The browser reports task and card progress; Agora's cloud calls the same route as an inline REST tool. Progress is held in server memory, so this needs a single instance and a public URL (a tunnel locally). Whether Agora passes REST tools to OpenAI Realtime in MLLM mode has not been tested.
 
 No business tool is registered. New integrations require implementation and separate verification. See the [contributor guide](AGENTS.md) and [README](README.md#what-you-can-do).
 
@@ -146,9 +146,9 @@ No business tool is registered. New integrations require implementation and sepa
 | Model dialogue lines (coach first, alternating) | 4 |
 | Common-error fixtures (learner form, corrected form, English explanation) | 2 |
 
-A pack also declares `id`, `name`, `nativeName`, `geminiCode`, a `framework` citation and, for Greek, Hindi, Japanese and Korean, a `readingAid` with its romanization convention; every term in such a pack must then carry a `reading`. The pack type requires every lesson ID in the skeleton, so equal coverage is enforced by the compiler and by `verify:curriculum`. Error fixtures are teaching examples, never learner history.
+A pack also declares `id`, `name`, `nativeName`, `languageCode`, a `framework` citation and, for Greek, Hindi, Japanese and Korean, a `readingAid` with its romanization convention; every term in such a pack must then carry a `reading`. The pack type requires every lesson ID in the skeleton, so equal coverage is enforced by the compiler and by `verify:curriculum`. Error fixtures are teaching examples, never learner history.
 
-`lib/lessons.ts` registers packs in `PRACTICE_LANGUAGES`. Adding a language is one pack file plus one registry line; the picker, lesson views, cards, prompt, greeting, Gemini language code and request validation derive from it.
+`lib/lessons.ts` registers packs in `PRACTICE_LANGUAGES`. Adding a language is one pack file plus one registry line; the picker, lesson views, cards, prompt, greeting, BCP-47 language code and request validation derive from it.
 
 Each pack cites CEFR A1 / ACTFL Novice as the framework that organizes its lessons. Language-specific frameworks (JF Standard, JLPT, TOPIK, the Greek Certificate of Attainment) and the verification status of every framework are recorded in [docs/curriculum-sources.md](docs/curriculum-sources.md). Several references there are not verified (for example every CEFR page returned HTTP 403), and this document does not restate them as verified. Frameworks organize lessons; they never rate the learner. All content was authored without native-speaker review.
 
@@ -158,25 +158,21 @@ Each pack cites CEFR A1 / ACTFL Novice as the framework that organizes its lesso
 
 ## Speech And Model Configuration
 
-Audio pipeline: Gemini Live speech-to-speech through Agora Conversational AI, using `GeminiLive` and `withMllm()` from the `agora-agents` SDK. This replaces the earlier Deepgram, OpenAI and MiniMax cascade.
+Audio uses `OpenAIRealtime` and `withMllm()` from `agora-agents`. It remains speech-to-speech, not a cascading STT/LLM/TTS pipeline.
 
 | Setting | Value |
 |---|---|
-| Model | `models/gemini-3.8-live` (`NEXT_GEMINI_LIVE_MODEL` overrides) |
-| Voice | `Aoede` default from `RUNTIME_PROFILE.mllm.voice`; a language pack may set its own `voice` (none does yet). To change it, set `voice` on the language pack or change the default in `lib/runtime-profile.ts` |
-| `language_codes` | Sent by default: `['en', <language geminiCode>]`, BCP-47 codes from Google's Live API language table (`pt` uses `pt-BR`). The SDK sends it for 3.8 models only. `NEXT_GEMINI_LANGUAGE_CODES=off` omits it (debugging only) |
-| Transcription | User and agent transcription on. Experimental, off by default: `NEXT_GEMINI_CUSTOM_VOCABULARY=on` adds `params.input_audio_transcription.custom_vocabulary` with the lesson's six expressions (Google documents speech biasing for `gemini-3.8-live`; Agora does not document passing it through) |
-| Modalities | Audio in, audio out |
-| Turn detection | Gemini's default server VAD (no `turn_detection` block). `NEXT_GEMINI_TURN_DETECTION=custom` sends server VAD with 300 ms prefix padding, 500 ms silence, low start sensitivity, high end sensitivity. Speaking over the coach interrupts it |
-| Instructions and greeting | On the vendor (`mllm.params.instructions`); agent-level instructions are ignored in MLLM mode |
-| Tools | Disabled (`enable_tools: false`) unless the experimental coach tool is enabled |
-| Recap model | `gemini-3.5-flash-lite` over REST with `responseJsonSchema` (`NEXT_GEMINI_RECAP_MODEL` overrides) |
+| Model | `gpt-realtime-2.1`; server-only `OPENAI_REALTIME_MODEL` override |
+| Voice | `coral` from `RUNTIME_PROFILE.mllm.voice`, or an optional pack voice |
+| Input captions | `input_audio_transcription.model=gpt-4o-mini-transcribe`; no forced language because practice switches between English and the target language |
+| Modalities | Audio input, text and audio output |
+| Turn detection | Provider default; no Gemini-specific sensitivities or top-level cascading VAD |
+| Instructions and greeting | Vendor `params.instructions` and `greeting_message` |
+| Recap and optional task judge | Separate OpenAI Responses requests, `gpt-6.1-terra`, `store:false`, strict JSON schema and `reasoning.effort=none`; `OPENAI_RECAP_MODEL` may select another model supporting these settings |
 
-`lib/runtime-profile.ts` holds the defaults as literals so client components can import it without bundling the server SDK; `verify:scenario` asserts the model literal equals the SDK's `GeminiLiveModels.Live38`.
+`lib/runtime-profile.ts` holds non-secret defaults. SDK serialization tests intercept transport and verify the selected lesson prompt, input transcription, modality and RTM configuration. They cannot establish live provider interoperability. The optional progress tool remains off and live-unverified.
 
-The integration follows the installed `agora-agents` 2.14 SDK types and Google's Live API documentation; the Agora Real-time Voice (MLLM) recipe, which uses OpenAI Realtime, was consulted as the MLLM reference. `verify:api` checks serialization with intercepted transport.
-
-Live sessions on this build confirmed session start, the greeting, turn-taking (after a turn-detection fix) and greeting the learner by name. Not yet confirmed live: language codes sent by default, the speaking-style prompt block, six-expression coaching and romanized-reading card matching. Observed: target-language pronunciation is weak when the model switches between English and the practice language within a reply, and Greek learner recognition was weak before language codes were enabled (unverified since). Not verified: whether Agora passes `custom_vocabulary` through, interruption, the same-channel restart on lesson change, the coach tool and response timings. Google documents `language_codes` as a recognition bias for Live transcription and states native audio models choose their spoken language themselves.
+Agora documents the adapter but illustrates the older model. OpenAI recommends `gpt-realtime-2.1` as the replacement for `gpt-realtime`, retiring January 20, 2027. Input caption model `gpt-4o-mini-transcribe` retires February 26, 2027; validate an Agora-supported replacement before then. The current realtime model, bilingual captions, interruptions, lesson restart and text recap require live acceptance with credentials. Earlier provider observations do not verify this migration. See [README verification and sources](README.md#2-live-sessions).
 
 ## Usage FAQ ownership
 

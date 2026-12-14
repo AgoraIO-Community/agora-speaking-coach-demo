@@ -6,7 +6,7 @@ export const ja = {
   flag: { symbol: '🇯🇵', country: 'Japan' },
   name: 'Japanese',
   nativeName: '日本語',
-  geminiCode: 'ja',
+  languageCode: 'ja',
   readingAid: {
     name: 'Modified Hepburn romaji',
     convention:

@@ -24,7 +24,7 @@ const questions = [
   {
     question: 'How does the voice pipeline work?',
     answer:
-      'Your browser joins an Agora RTC channel. A Gemini Live speech-to-speech model joins the same channel, listens to your audio and replies with audio. There is no separate speech-to-text, text model or text-to-speech step.',
+      'Your browser joins an Agora RTC channel. A OpenAI Realtime speech-to-speech model joins the same channel, listens to your audio and replies with audio. There is no separate speech-to-text, text model or text-to-speech step.',
   },
   {
     question: 'How do I change lesson?',

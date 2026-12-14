@@ -132,3 +132,34 @@
 :root .landing .mascot-expression .term-english { font-size: 11px; line-height: 1.35; opacity: 0.9; }
 :root .landing .hello-bubble .hello-personal,
 :root .landing .mascot-expression-label { font-size: 10px; font-weight: 750; }
+
+/* Ended-state recap must inherit the palette too, including action labels. */
+:root .recap-hero .recap-note { color: var(--brand-muted); }
+:root .recap-hero :is(.share-button, .build-link.ag-button, .secondary-start.ag-button) {
+  background: var(--brand-card);
+  color: var(--brand-signal);
+  border-color: var(--brand-line-strong);
+}
+:root .recap-hero :is(.share-button, .build-link.ag-button, .secondary-start.ag-button):hover {
+  background: var(--brand-card-hover);
+  color: var(--brand-signal);
+}
+:root .recap-hero .start-button.ag-button {
+  background: var(--brand-signal);
+  color: var(--brand-action-ink);
+  border-color: var(--brand-signal);
+  box-shadow: none;
+}
+:root .recap-hero .start-button.ag-button:not(:disabled):hover {
+  background: var(--primary-hover);
+  color: var(--brand-action-ink);
+}
+:root[data-theme] .recap-hero {
+  --yellow: var(--brand-signal);
+  --muted-foreground: var(--brand-muted);
+}
+:root .recap-hero .setup-link { color: var(--brand-signal); }
+:root .recap-hero .setup-link:hover { color: var(--brand-ink); }
+:root .recap-hero .panel-eyebrow { color: var(--brand-signal); }
+:root .recap-hero .next-label { color: var(--brand-signal); }
+:root .recap-hero .recap-stat > strong { color: var(--brand-signal); }

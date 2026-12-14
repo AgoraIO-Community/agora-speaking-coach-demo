@@ -6,7 +6,7 @@ export const es = {
   flag: { symbol: '🇪🇸', country: 'Spain' },
   name: 'Spanish',
   nativeName: 'Español',
-  geminiCode: 'es',
+  languageCode: 'es',
   framework: {
     name: 'CEFR A1 / ACTFL Novice',
     url: 'https://www.coe.int/en/web/common-european-framework-reference-languages',

@@ -7,7 +7,7 @@ import {
 } from '@/lib/recap';
 import type { RecapRequest } from '@/types/conversation';
 
-const GEMINI_API = 'https://generativelanguage.googleapis.com/v1beta/models';
+import { requestStructuredFeedback } from '@/lib/openai-text';
 
 function unavailable(reason: string) {
   return NextResponse.json({ available: false, reason } satisfies RecapResult);
@@ -38,37 +38,17 @@ export async function POST(request: Request) {
   // No learner turns: say so without calling any model.
   if (learner.length === 0) return NextResponse.json(NOT_ENOUGH_EVIDENCE);
 
-  const apiKey = process.env.NEXT_GEMINI_API_KEY;
-  if (!apiKey) return unavailable('The written recap is not configured on this server (NEXT_GEMINI_API_KEY is missing).');
-  const model = process.env.NEXT_GEMINI_RECAP_MODEL || RUNTIME_PROFILE.recap.model;
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return unavailable('The written recap is not configured on this server (OPENAI_API_KEY is missing).');
+  const model = process.env.OPENAI_RECAP_MODEL || RUNTIME_PROFILE.recap.model;
 
   try {
-    const response = await fetch(`${GEMINI_API}/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: buildRecapInstruction(getPracticeLanguage(body.practice_language).name) }] },
-        contents: [{ role: 'user', parts: [{ text: formatTranscript(turns) }] }],
-        generationConfig: {
-          temperature: 0.2,
-          responseMimeType: 'application/json',
-          responseJsonSchema: RECAP_RESPONSE_SCHEMA,
-        },
-      }),
-      signal: AbortSignal.timeout(20000),
+    const candidate = await requestStructuredFeedback({
+      apiKey, model, name: 'recap',
+      instruction: buildRecapInstruction(getPracticeLanguage(body.practice_language).name),
+      transcript: formatTranscript(turns), schema: RECAP_RESPONSE_SCHEMA,
+      timeoutMs: 20000,
     });
-    if (!response.ok) {
-      console.error('Recap model request failed with status', response.status);
-      return unavailable(`The recap model request failed (HTTP ${response.status}).`);
-    }
-    const data = await response.json() as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    const text = data.candidates?.[0]?.content?.parts?.map(({ text: part }) => part ?? '').join('') ?? '';
-    let candidate: unknown;
-    try {
-      candidate = JSON.parse(text);
-    } catch {
-      return unavailable('The recap model returned no usable result.');
-    }
     return NextResponse.json(groundRecap(candidate, learner));
   } catch (error) {
     console.error('Recap model request error:', error instanceof Error ? error.name : 'unknown');

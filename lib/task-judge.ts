@@ -61,13 +61,13 @@ export const formatJudgeTurns = (turns: readonly JudgeTurn[]) => turns.map(({ id
 
 /** JSON Schema for `generationConfig.responseJsonSchema`. */
 export const JUDGE_RESPONSE_SCHEMA = {
-  type: 'object',
+  type: 'object', additionalProperties: false,
   properties: {
     judged: {
       type: 'array',
       maxItems: 3,
       items: {
-        type: 'object',
+        type: 'object', additionalProperties: false,
         properties: { task: { type: 'integer' }, turnId: { type: 'string' }, quote: { type: 'string' } },
         required: ['task', 'turnId', 'quote'],
       },

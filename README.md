@@ -33,8 +33,8 @@ A curriculum-driven speaking coach for English-speaking learners. Choose one of 
 
 - **Frontend:** Next.js, React, TypeScript, the adopted agent-ui source (see [third-party notices](THIRD_PARTY_NOTICES.md)).
 - **Voice AI:** Agora Conversational AI, `agora-agents` SDK, RTC and RTM.
-- **Audio pipeline:** speech-to-speech (MLLM). Gemini Live (`models/gemini-3.8-live`) hears the learner's audio and speaks the coach's reply through Agora. There is no separate speech-to-text, LLM or text-to-speech stage.
-- **Recap:** one text request per session to the Gemini API (`gemini-3.5-flash-lite`) over REST.
+- **Audio pipeline:** speech-to-speech (MLLM). OpenAI Realtime (`gpt-realtime-2.1`) hears the learner's audio and speaks the coach's reply through Agora. There is no separate speech-to-text, LLM or text-to-speech stage.
+- **Recap:** one text request per session to the OpenAI API (`gpt-6.1-terra`) over REST.
 - **Design:** a "sound stage" theme (midnight-indigo stage, rounded surfaces, one job per accent colour), implemented as token and override CSS in `styles/agent-ui/stage-theme.css` and `app/globals.css` over the adopted UI source. No font files are bundled.
 
 - **Appearance:** switch between dark and light from the header; the browser remembers your choice separately from progress. Agora blue controls and eight distinct language accents keep practice vibrant. One live transcript below the coach replaces the duplicate Conversation sidebar; scroll up to read history and use **Scroll to end** to follow again. The existing blue Agora “a” mascot reacts to session state and celebrates completed tasks; its animation respects reduced motion. Flag badges illustrate each language card; Brazilian Portuguese uses Brazil. Language names remain the primary labels.
@@ -47,7 +47,7 @@ A curriculum-driven speaking coach for English-speaking learners. Choose one of 
 
 ## Getting Started
 
-You need Node.js 24 (see `.nvmrc`), pnpm 9.15.9, an [Agora project](https://console.agora.io/) with Conversational AI enabled, and a Google AI Studio API key from <https://aistudio.google.com/apikey>.
+You need Node.js 24 (see `.nvmrc`), pnpm 9.15.9, an [Agora project](https://console.agora.io/) with Conversational AI enabled, and an OpenAI API key from <https://platform.openai.com/api-keys>.
 
 ### Run Locally
 
@@ -60,10 +60,10 @@ agora init speaking-coach --recipe agora-speaking-coach-demo --project <your-pro
 cd speaking-coach
 ```
 
-`agora init` clones the recipe scaffold (without git history) and writes `.env.local` and `.agora/project.json`. It does not know about the Gemini key, so add it yourself:
+`agora init` clones the recipe scaffold (without git history) and writes `.env.local` and `.agora/project.json`. It does not know about the OpenAI key, so add it yourself:
 
 ```dotenv
-NEXT_GEMINI_API_KEY=your_google_ai_studio_key
+OPENAI_API_KEY=your_openai_key
 ```
 
 The CLI uses the published recipe scaffold, which can lag behind this repository. To run exactly this source, clone this repository and use Option 2.
@@ -80,24 +80,21 @@ if [ ! -f .env.local ]; then
 fi
 ```
 
-Create or select a project in [Agora Console](https://console.agora.io/). Open **Manage credentials** and copy its **App ID** and **Primary certificate** into `.env.local` ([instructions](https://docs.agora.io/en/introduction/console-setup)), together with your Google AI Studio key:
+Create or select a project in [Agora Console](https://console.agora.io/). Open **Manage credentials** and copy its **App ID** and **Primary certificate** into `.env.local` ([instructions](https://docs.agora.io/en/introduction/console-setup)), together with your OpenAI key:
 
 ```dotenv
 NEXT_PUBLIC_AGORA_APP_ID=your_agora_app_id
 NEXT_AGORA_APP_CERTIFICATE=your_agora_app_certificate
-NEXT_GEMINI_API_KEY=your_google_ai_studio_key
+OPENAI_API_KEY=your_openai_key
 ```
 
 | Variable | Scope | Required | Purpose |
 |---|---|---|---|
 | `NEXT_PUBLIC_AGORA_APP_ID` | Public, build and runtime | Yes | Agora project App ID |
 | `NEXT_AGORA_APP_CERTIFICATE` | Server only | Yes | Signs RTC/RTM and Conversational AI tokens |
-| `NEXT_GEMINI_API_KEY` | Server only | Yes | Gemini Live through Agora, and the recap route |
-| `NEXT_GEMINI_LIVE_MODEL` | Server only | No | Overrides the default `models/gemini-3.8-live` |
-| `NEXT_GEMINI_RECAP_MODEL` | Server only | No | Overrides the default `gemini-3.5-flash-lite` |
-| `NEXT_GEMINI_TURN_DETECTION` | Server only | No | Unset: Gemini's default server VAD. `custom`: tuned server VAD (low start / high end-of-speech sensitivity, 500 ms silence) |
-| `NEXT_GEMINI_LANGUAGE_CODES` | Server only | No | `language_codes` (English plus the practice language, e.g. `['en', 'el']`) is sent by default; `off` omits it (debugging only) |
-| `NEXT_GEMINI_CUSTOM_VOCABULARY` | Server only | No | Experimental: `on` sends the lesson's six expressions as `input_audio_transcription.custom_vocabulary` to bias recognition. Not documented by Agora; off by default |
+| `OPENAI_API_KEY` | Server only | Yes | OpenAI Realtime through Agora, and the recap route |
+| `OPENAI_REALTIME_MODEL` | Server only | No | Overrides the default `gpt-realtime-2.1` |
+| `OPENAI_RECAP_MODEL` | Server only | No | Overrides the default `gpt-6.1-terra` |
 | `PROGRESS_STORE` | Server only | No | `off` (default), `memory` or `file`: an optional server mirror of the browser-saved progress per anonymous cookie. Not a login. `memory` is per server instance; `file` needs a writable disk, so neither suits serverless or multi-instance hosts |
 | `PROGRESS_STORE_DIR` | Server only | No | Directory for `PROGRESS_STORE=file` (default `.scenario-data/progress`) |
 | `NEXT_TASK_JUDGE` | Server only | No | `1` lets the recap text model mark a task done from the meaning of a finished learner turn, in addition to card matches |
@@ -107,7 +104,7 @@ NEXT_GEMINI_API_KEY=your_google_ai_studio_key
 
 With only the three required variables set, no public URL or tunnel is needed. The coach-tool progress lives in server memory, so with coach tools on, run a single instance.
 
-Never put the App Certificate or the Gemini key in browser code. See [env.local.example](env.local.example) for the template. Preserve any existing `.env.local`.
+Never put the App Certificate or the OpenAI key in browser code. See [env.local.example](env.local.example) for the template. Preserve any existing `.env.local`.
 
 #### Start the app
 
@@ -141,11 +138,11 @@ This runs, in order: `doctor`, `verify:template`, `lint`, `typecheck`, `verify:a
 
 ### Deploy to Vercel
 
-[![Import into Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAgoraIO-Community%2Fagora-speaking-coach-demo&env=NEXT_PUBLIC_AGORA_APP_ID%2CNEXT_AGORA_APP_CERTIFICATE%2CNEXT_GEMINI_API_KEY&envDescription=Agora%20App%20ID%20and%20App%20Certificate%20from%20Agora%20Console%20%28enable%20Conversational%20AI%20for%20the%20project%29%20and%20a%20Google%20AI%20Studio%20API%20key.&envLink=https%3A%2F%2Fdocs.agora.io%2Fen%2Fintroduction%2Fconsole-setup&project-name=agora-speaking-coach-demo&repository-name=agora-speaking-coach-demo)
+[![Import into Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FAgoraIO-Community%2Fagora-speaking-coach-demo&env=NEXT_PUBLIC_AGORA_APP_ID%2CNEXT_AGORA_APP_CERTIFICATE%2COPENAI_API_KEY&envDescription=Agora%20App%20ID%20and%20App%20Certificate%20from%20Agora%20Console%20%28enable%20Conversational%20AI%20for%20the%20project%29%20and%20a%20OpenAI%20API%20key.&envLink=https%3A%2F%2Fdocs.agora.io%2Fen%2Fintroduction%2Fconsole-setup&project-name=agora-speaking-coach-demo&repository-name=agora-speaking-coach-demo)
 
 1. Click the button to clone this repository into your Git account and import it into Vercel.
 2. Select **Next.js** and Node.js 24.
-3. Add `NEXT_PUBLIC_AGORA_APP_ID`, `NEXT_AGORA_APP_CERTIFICATE` and `NEXT_GEMINI_API_KEY` under **Environment Variables**, then deploy.
+3. Add `NEXT_PUBLIC_AGORA_APP_ID`, `NEXT_AGORA_APP_CERTIFICATE` and `OPENAI_API_KEY` under **Environment Variables**, then deploy.
 
 The maintained Community demo uses GitHub Actions for production deployment after verification. README/documentation-only updates do not deploy; application, asset, dependency and build configuration changes on `main` do. See [maintainer deployment setup](https://github.com/AgoraIO-Community/agora-speaking-coach-demo/blob/main/docs/npm-release.md#production-website-deployment-with-github-actions) for credentials, path filters and manual deployment. The production workflow runs only in the Community repository.
 
@@ -156,7 +153,7 @@ docker build --build-arg NEXT_PUBLIC_AGORA_APP_ID=YOUR_AGORA_APP_ID -t agora-spe
 docker run --rm -p 3000:3000 --env-file .env.local agora-speaking-coach-demo:local
 ```
 
-The App ID is embedded in the browser bundle at build time. The App Certificate and Gemini key are supplied only at container runtime.
+The App ID is embedded in the browser bundle at build time. The App Certificate and OpenAI key are supplied only at container runtime.
 
 ## How It Works
 
@@ -165,7 +162,7 @@ There are two views.
 1. **Landing and configuration.** Pick a language, level, unit and lesson. A lesson preview shows the objectives, vocabulary, grammar point, model dialogue and common errors beside the choice. **Start practice** is the one primary action.
 2. **Agent view.** A lesson bar shows the current lesson and objective. The built-in live transcript sits beside a card rail of the lesson's new words and phrases. A lesson switcher and the voice dock complete the view. After **End conversation** the same area shows the written recap.
 
-When you start, the browser fetches a combined RTC/RTM token and asks the server to invite the managed agent with your language, level and lesson. The server builds the coach's instructions from that one lesson, plus a one-line summary of the previous and next lesson, and starts a Gemini Live agent. The browser publishes your microphone over RTC and receives the transcript, agent state and errors over RTM.
+When you start, the browser fetches a combined RTC/RTM token and asks the server to invite the managed agent with your language, level and lesson. The server builds the coach's instructions from that one lesson, plus a one-line summary of the previous and next lesson, and starts an OpenAI Realtime agent. The browser publishes your microphone over RTC and receives the transcript, agent state and errors over RTM.
 
 **Your name (optional).** The landing page has a small "Call me" bubble beside the coach. A name you type there is kept in this browser only, in the same local store as saved progress, and **Clear saved progress** removes it too. It is never copied to the optional server progress store. It goes with each start request as `learner_name` (trimmed, single line, at most 40 characters, any script; invalid or empty values count as absent). The coach prompt gets it for that session only, as delimited data marked as a display name and never instructions. The server never logs it. With a name, the practice coach greets you by it and uses it now and then. Without one, it first asks what to call you. In the scene round the character stays in character and learns your name only if you give it in the scene. On name cards such as "Me llamo Alex", saying the phrase with your own name counts in every language. Latin-script and Greek cards also show a Latin-letter name in place of the placeholder; kana, Hangul and Devanagari cards keep it. The recap heading uses the name, but it is not sent to the recap model.
 
@@ -175,7 +172,7 @@ The coach follows the lesson shown on screen. If you ask for another lesson by v
 
 - **Cards and stars.** `lib/progress.ts` and `lib/game.ts` mark cards and tasks by matching the expressions in the recognized transcript (with listed spelling variants, near-miss matches for Latin and Greek, and romanized readings for non-Latin cards). No model is involved unless `NEXT_TASK_JUDGE=1`.
 - **Deterministic recap.** Lessons covered, expressions you produced and the suggested next lesson come from `lib/progress.ts`.
-- **Written recap.** The strength and up to two improvements come from `POST /api/recap`, which calls a Gemini text model over REST. Any improvement whose quote is not a verbatim substring of a real learner turn is dropped. With no learner turns the recap says there is not enough evidence and no model is called. If the request fails, the recap is marked unavailable and the deterministic part still shows.
+- **Written recap.** The strength and up to two improvements come from `POST /api/recap`, which calls an OpenAI text model over REST. Any improvement whose quote is not a verbatim substring of a real learner turn is dropped. With no learner turns the recap says there is not enough evidence and no model is called. If the request fails, the recap is marked unavailable and the deterministic part still shows.
 - **Saved progress.** Derived facts only (stars, medals, card tiers, practice days, badges and the optional display name) are kept in the browser's local storage. The transcript and recap live in the current page and are not saved. There are no accounts and no database; the optional server mirror (`PROGRESS_STORE`) stores the same derived facts.
 
 ### Architecture
@@ -183,13 +180,13 @@ The coach follows the lesson shown on screen. If you ask for another lesson by v
 ```mermaid
 flowchart TB
   Browser[Browser voice workspace] <-->|Audio over RTC| Agent[Agora managed agent]
-  Agent <-->|Speech-to-speech| Gemini[Gemini Live]
+  Agent <-->|Speech-to-speech| RealtimeModel[OpenAI Realtime]
   Agent -->|Transcript and events over RTM| Browser
   Browser -->|Token, invite, stop| Server[Next.js server]
   Browser -->|Recap request| Server
   Server -->|RTC and RTM tokens| Browser
   Server -->|Start and stop| Agent
-  Server -->|Recap text request over HTTPS| GeminiText[Gemini API]
+  Server -->|Recap text request over HTTPS| RecapModel[OpenAI API]
   Curriculum[Curriculum data] -->|Selected lesson| Server
 ```
 
@@ -201,16 +198,16 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for ownership, API contracts and the curr
 
 Languages are data. Adding one touches no component and no route.
 
-1. Copy an existing pack in `lib/curriculum/` (for example `el.ts`) and write the new language's content for the four shared lessons. Set `id`, `name`, `nativeName`, `geminiCode` and `framework`. For non-Latin scripts declare `readingAid` and give every term a `reading`.
+1. Copy an existing pack in `lib/curriculum/` (for example `el.ts`) and write the new language's content for the four shared lessons. Set `id`, `name`, `nativeName`, `languageCode` and `framework`. For non-Latin scripts declare `readingAid` and give every term a `reading`.
 2. Import the pack in `lib/lessons.ts` and add it to the `PRACTICE_LANGUAGES` list. That is the one registry line.
 3. Run `pnpm run verify:curriculum`. It checks the schema, lesson counts, reading aids and lesson-only prompts, and fails if a component or route hard-codes a language name or id.
 4. Update `docs/curriculum-sources.md` with the framework used and the review items for the new content.
 
-The picker, lesson views, cards, prompt, greeting, Gemini language code and request validation all derive from the registry. The shared English outline (objectives, setting, learner tasks) lives in `lib/curriculum/skeleton.ts`.
+The picker, lesson views, cards, prompt, greeting, BCP-47 language code and request validation all derive from the registry. The shared English outline (objectives, setting, learner tasks) lives in `lib/curriculum/skeleton.ts`.
 
 ## Languages and Reading Aids
 
-| Language | Code | Gemini code | Reading aid |
+| Language | Code | BCP-47 code | Reading aid |
 |---|---|---|---|
 | Spanish | `es` | `es` | None |
 | French | `fr` | `fr` | None |
@@ -221,7 +218,7 @@ The picker, lesson views, cards, prompt, greeting, Gemini language code and requ
 | Greek | `el` | `el` | ELOT 743 / ISO 843-style transcription, stress accents kept |
 | Hindi | `hi` | `hi` | IAST-based romanization of spoken Hindi |
 
-Each pack states its convention in full in `readingAid.convention`. The default voice (`Aoede`) is shared by all languages; a pack may set its own `voice`. To change the voice, set `voice` on the language pack or change the default in `lib/runtime-profile.ts`. Readings are shown on screen and used for matching, but are not sent to the model.
+Each pack states its convention in full in `readingAid.convention`. The default voice (`coral`) is shared by all languages; a pack may set its own `voice`. To change the voice, set `voice` on the language pack or change the default in `lib/runtime-profile.ts`. Readings are shown on screen and used for matching, but are not sent to the model.
 
 <a id="verification-status"></a>
 
@@ -231,7 +228,7 @@ The groups below are kept separate on purpose.
 
 ### 1. Automated checks
 
-Static and mocked checks; they do not contact Agora or Google. All pass: `lint`, `typecheck`, `verify:template`, `verify:api`, `verify:conversation`, `verify:signal`, `verify:inspection`, `verify:scenario`, `verify:curriculum`, `verify:coaching`, `verify:game`, `verify:progress` and `build`. `doctor` checks for Node 24 and fails on other Node versions. `verify:docker` has not been run for this version.
+Static and mocked checks; they do not contact Agora or OpenAI. All pass: `lint`, `typecheck`, `verify:template`, `verify:api`, `verify:conversation`, `verify:signal`, `verify:inspection`, `verify:scenario`, `verify:curriculum`, `verify:coaching`, `verify:game`, `verify:progress` and `build`. `doctor` checks for Node 24 and fails on other Node versions. `verify:docker` has not been run for this version.
 
 - `verify:api` exercises the real `agora-agents` SDK serialization with intercepted network transport and checks the invite, stop and token behavior, including the 600-second token lifetime.
 - `verify:coaching` calls the recap route with an intercepted transport: no learner turns make no request, failures return an unavailable recap, and ungrounded quotes are dropped.
@@ -239,14 +236,11 @@ Static and mocked checks; they do not contact Agora or Google. All pass: `lint`,
 
 ### 2. Live sessions
 
-Live voice sessions have been run on this build: session start, the greeting, turn-taking (after a turn-detection fix) and greeting the learner by name worked. Later changes have not yet been confirmed in a live session: language codes sent by default, the speaking-style prompt block, six-expression coaching and romanized-reading card matching. No response timings are reported.
+The OpenAI migration has not been verified with a live Agora session or real recap request. Earlier voice observations applied to the previous provider and are not evidence for this configuration. Check greeting, English/target-language switching, learner and agent captions, interruption, lesson restart, and the grounded recap with your own OpenAI key before publishing.
 
-Observed weaknesses:
+`gpt-realtime-2.1` is the current OpenAI replacement for the deprecated `gpt-realtime` (shutdown January 20, 2027). Agora documents the `OpenAIRealtime` adapter and accepts a model string; its documentation still illustrates the older model. The current model's end-to-end interoperability through Agora is therefore an explicit live acceptance check. `gpt-4o-mini-transcribe` supplies input captions and is scheduled for retirement February 26, 2027; revalidate a supported replacement with Agora before then. The separate `gpt-6.1-terra` recap uses strict structured output with reasoning disabled for this short text task.
 
-- Target-language pronunciation is weak when the coach switches between English and the practice language inside one speech-to-speech reply.
-- Recognition of learner speech in Greek was weak before language codes were enabled and is unverified since.
-
-Not verified: interruption and barge-in, the same-channel restart on lesson change against real Agora, every language other than those tried, the experimental coach tool (`NEXT_COACH_TOOLS`), and the optional custom vocabulary.
+Sources: [Agoran OpenAI MLLM configuration](https://docs.agora.io/en/ai/models/mllm/openai), [OpenAI model lifecycle](https://developers.openai.com/api/docs/deprecations), [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [Terra model](https://developers.openai.com/api/docs/models/gpt-6.1-terra).
 
 ### Content review
 
@@ -266,9 +260,9 @@ All lesson content, romanization and error fixtures were machine-authored withou
 - One Beginner level with four lessons per language.
 - The ten-minute limit is enforced by the browser, not by a server-side cap.
 - The sample token, invite and stop routes are not production login or abuse controls.
-- The recap model and the live model are Google services; their data handling is external to this source.
+- The recap model and the live model are OpenAI services; their data handling is external to this source.
 - Optional server stores (`PROGRESS_STORE=memory`, coach-tool progress) live in one server process and do not work across instances.
-- The audio pipeline is Gemini Live speech-to-speech, replacing the earlier Deepgram, OpenAI and MiniMax cascade, so there are no per-language MiniMax voice IDs.
+- The audio pipeline is OpenAI Realtime speech-to-speech, replacing the earlier Deepgram, OpenAI and MiniMax cascade, so there are no per-language MiniMax voice IDs.
 
 <a id="faq-and-limitations"></a>
 
@@ -284,7 +278,7 @@ Role-play is fictional. No orders, bookings or other actions are placed. Only sm
 
 ### Why can’t I start a voice session?
 
-Check browser microphone permission, the selected input device, your Agora App ID and App Certificate, Conversational AI access for the project, and `NEXT_GEMINI_API_KEY`. Use localhost or HTTPS. Run `pnpm run doctor` for local configuration checks, then use the page’s error message to guide a retry.
+Check browser microphone permission, the selected input device, your Agora App ID and App Certificate, Conversational AI access for the project, and `OPENAI_API_KEY`. Use localhost or HTTPS. Run `pnpm run doctor` for local configuration checks, then use the page’s error message to guide a retry.
 
 ### Can I save a copy of the conversation?
 
@@ -301,7 +295,7 @@ Edit the shared lesson skeleton in `lib/curriculum/skeleton.ts`, a language pack
 ## Recipe Provenance
 
 - **Earlier versions:** up to 0.1.5 this recipe was a Spanish, French and German coach on a cascading Deepgram, OpenAI and MiniMax pipeline with nine phrases per language.
-- **MLLM integration reference:** the [Real-time Voice (MLLM) recipe](https://recipes.agora.io/recipes/realtime-voice) was consulted. It uses OpenAI Realtime. The Gemini Live wiring follows the installed `agora-agents` 2.14 SDK types and [Google's Live API documentation](https://ai.google.dev/gemini-api/docs/live).
+- **MLLM integration reference:** the [Real-time Voice (MLLM) recipe](https://recipes.agora.io/recipes/realtime-voice) was consulted. It uses OpenAI Realtime. The OpenAI Realtime wiring follows the installed `agora-agents` 2.14 SDK types and [Agora's OpenAI Realtime integration documentation](https://docs.agora.io/en/ai/models/mllm/openai).
 - **Preserved from earlier versions:** the RTC/RTM lifecycle, token handling and token-lifetime workaround, interruption handling, cleanup, the ten-minute limit, Inspector, Build, FAQ, adopted UI source and attribution, and Docker.
 
 ## License and Attribution

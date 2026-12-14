@@ -3,8 +3,8 @@
 // Goal: the coach's end-of-round cheer agrees with the on-screen stars. The
 // browser reports task/card progress to /api/session-progress; the coach may
 // call `get_lesson_progress`, an inline REST tool that Agora's cloud executes
-// against the same route. Whether Agora passes REST tools through to Gemini
-// Live in MLLM mode has NOT been tested. Off unless NEXT_COACH_TOOLS=1 and a
+// against the same route. Whether Agora passes REST tools through to OpenAI
+// Realtime in MLLM mode has NOT been tested. Off unless NEXT_COACH_TOOLS=1 and a
 // public base URL (NEXT_PUBLIC_BASE_URL) are set; then the invite is serialized
 // exactly as before (enable_tools: false, no tools).
 import { createHmac, timingSafeEqual } from 'node:crypto';

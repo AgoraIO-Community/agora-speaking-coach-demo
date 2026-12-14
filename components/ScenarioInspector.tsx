@@ -14,7 +14,7 @@ import { Button } from './ui/button';
 import type { ScenarioPresentation } from '@/lib/presentation';
 import { latencySummary, type InspectionSnapshot } from '@/lib/inspection';
 import { SIGNAL_COPY } from '@/lib/agent-signal';
-import { RUNTIME_PROFILE, resolveGeminiVoice } from '@/lib/runtime-profile';
+import { RUNTIME_PROFILE, resolveRealtimeVoice } from '@/lib/runtime-profile';
 import { getPracticeLanguage, type PracticeLanguage } from '@/lib/lessons';
 
 export const formatLatency = (value: number | null) =>
@@ -154,7 +154,7 @@ export function ScenarioInspector({
               </div>
               <div>
                 <dt>Voice</dt>
-                <dd>{resolveGeminiVoice(getPracticeLanguage(language).voice)}</dd>
+                <dd>{resolveRealtimeVoice(getPracticeLanguage(language).voice)}</dd>
               </div>
               <div>
                 <dt>Written recap</dt>

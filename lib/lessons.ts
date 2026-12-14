@@ -1,5 +1,5 @@
 // Curriculum registry. Everything language-dependent — picker, lesson views,
-// phrase cards, prompt, greeting, Gemini Live language code and request
+// phrase cards, prompt, greeting, BCP-47 language metadata and request
 // validation — derives from PRACTICE_LANGUAGES.
 //
 // To add a language: add one pack file in lib/curriculum/ and one line below.
@@ -94,18 +94,6 @@ export function getLesson({ language, level, lessonId }: LessonSelection): Lesso
 /** Units and lesson outlines of a level, for the on-screen lesson picker. */
 export function getUnits(level: LevelId) {
   return LEVELS.find(({ id }) => id === level)!.units;
-}
-
-/**
- * The selected lesson's six expressions in native script, for the experimental
- * input-transcription biasing (NEXT_GEMINI_CUSTOM_VOCABULARY=on). A name card
- * contributes its frame without the placeholder name, so the learner's own name
- * is not pulled toward it.
- */
-export function transcriptionVocabulary(selection: LessonSelection): string[] {
-  return getLesson(selection).vocabulary
-    .map(({ text, nameSlot }) => (nameSlot ? text.replace(nameSlot.text, ' ') : text).replace(/\s+/g, ' ').trim())
-    .filter(Boolean);
 }
 
 // Native script only: romanized readings are for the screen and the matcher.

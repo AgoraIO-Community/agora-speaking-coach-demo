@@ -6,7 +6,7 @@ export const ko = {
   flag: { symbol: '🇰🇷', country: 'South Korea' },
   name: 'Korean',
   nativeName: '한국어',
-  geminiCode: 'ko',
+  languageCode: 'ko',
   readingAid: {
     name: 'Revised Romanization of Korean',
     convention:

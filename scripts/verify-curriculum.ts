@@ -33,7 +33,7 @@ const NON_LATIN = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
 
 for (const pack of PRACTICE_LANGUAGES as readonly LanguagePack[]) {
   const where = (detail: string) => `${pack.id}: ${detail}`;
-  for (const field of ['id', 'name', 'nativeName', 'geminiCode'] as const) assert.ok(nonEmpty(pack[field]), where('missing ' + field));
+  for (const field of ['id', 'name', 'nativeName', 'languageCode'] as const) assert.ok(nonEmpty(pack[field]), where('missing ' + field));
   assert.ok(nonEmpty(pack.framework.name) && nonEmpty(pack.framework.note) && /^https:\/\//.test(pack.framework.url), where('framework citation needs name, note and https URL'));
   assert.deepEqual(Object.keys(pack.lessons).sort(), [...LESSON_IDS].sort(), where('must cover exactly the shared lesson IDs'));
   if (pack.readingAid) assert.ok(nonEmpty(pack.readingAid.name) && nonEmpty(pack.readingAid.convention), where('readingAid needs a name and a stated convention'));

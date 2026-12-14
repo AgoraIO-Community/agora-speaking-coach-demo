@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { AgoraClient, Agent, Area, GeminiLive } from 'agora-agents';
+import { AgoraClient, Agent, Area, OpenAIRealtime } from 'agora-agents';
 import { ConvoAITokenBuilder } from 'agora-token';
 import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { DEFAULT_AGENT_UID, TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
 import {
   DEFAULT_SELECTION, LESSON_IDS, LEVELS, PRACTICE_LANGUAGES,
-  SESSION_MODES, getPracticeLanguage, isLessonId, isLevelId, isPracticeLanguage, isSessionMode, transcriptionVocabulary, type LessonSelection,
+  SESSION_MODES, getPracticeLanguage, isLessonId, isLevelId, isPracticeLanguage, isSessionMode, type LessonSelection,
 } from '@/lib/lessons';
-import { RUNTIME_PROFILE, resolveGeminiVoice } from '@/lib/runtime-profile';
+import { RUNTIME_PROFILE, resolveRealtimeVoice } from '@/lib/runtime-profile';
 import { getScenarioConfig, getScenarioPrompt, parseReviewTerms } from '@/lib/agent-config';
 import { normalizeLearnerName } from '@/lib/learner-name';
 import { SESSION_TOKEN_TTL_MS, buildProgressTool, getCoachToolsConfig, registerSession, signSessionToken } from '@/lib/coach-tools';
@@ -20,37 +20,6 @@ function requireEnv(name: string, hint = ''): string {
   const value = process.env[name];
   if (!value) throw new Error(`Missing required environment variable: ${name}${hint}`);
   return value;
-}
-
-/**
- * `params.language_codes` (English plus the practice language) is sent by
- * default. NEXT_GEMINI_LANGUAGE_CODES=off omits it, for debugging only.
- */
-function geminiLanguageCodesEnabled(): boolean {
-  return process.env.NEXT_GEMINI_LANGUAGE_CODES !== 'off';
-}
-
-/** Experimental input-transcription biasing, sent only when NEXT_GEMINI_CUSTOM_VOCABULARY=on. */
-function geminiCustomVocabularyEnabled(): boolean {
-  return process.env.NEXT_GEMINI_CUSTOM_VOCABULARY === 'on';
-}
-
-/**
- * Opt-in custom Gemini Live turn detection (NEXT_GEMINI_TURN_DETECTION=custom):
- * low start-of-speech and high end-of-speech sensitivity with 500 ms silence,
- * so a learner's turn closes promptly. Otherwise undefined: Gemini's default VAD.
- */
-function geminiTurnDetection() {
-  if (process.env.NEXT_GEMINI_TURN_DETECTION !== 'custom') return undefined;
-  return {
-    mode: 'server_vad' as const,
-    server_vad_config: {
-      prefix_padding_ms: 300,
-      silence_duration_ms: 500,
-      start_of_speech_sensitivity: 'START_SENSITIVITY_LOW' as const,
-      end_of_speech_sensitivity: 'END_SENSITIVITY_HIGH' as const,
-    },
-  };
 }
 
 /**
@@ -98,7 +67,7 @@ export async function POST(request: NextRequest) {
     // with a clear error message rather than a silent failure. Values are never logged.
     const appId = requireEnv('NEXT_PUBLIC_AGORA_APP_ID');
     const appCertificate = requireEnv('NEXT_AGORA_APP_CERTIFICATE');
-    const geminiApiKey = requireEnv('NEXT_GEMINI_API_KEY', ' (Google AI Studio API key used by Gemini Live)');
+    const openaiApiKey = requireEnv('OPENAI_API_KEY', ' (OpenAI API key used by Realtime and written recap)');
 
     // --- 2. Build and start the agent ---
 
@@ -117,10 +86,10 @@ export async function POST(request: NextRequest) {
       authToken: token,
     });
 
-    // Pipeline: speech-to-speech MLLM. Gemini Live hears the learner's audio and
+    // Pipeline: speech-to-speech MLLM. OpenAI Realtime hears the learner's audio and
     // speaks the coach's reply directly; there is no separate STT, LLM or TTS stage.
     // Instructions and greeting go on the vendor: agent-level instructions are
-    // ignored in MLLM mode. Browser transcripts are Gemini's own transcriptions.
+    // ignored in MLLM mode. Browser transcripts are OpenAI Realtime's own transcriptions.
     const scenario = getScenarioConfig(selection, mode, learnerName);
     const pack = getPracticeLanguage(selection.language);
     // EXPERIMENTAL, UNVERIFIED: optional read-only progress tool (practice only).
@@ -147,33 +116,20 @@ export async function POST(request: NextRequest) {
       // No top-level turnDetection: its start/end-of-speech config belongs to the
       // cascading ASR pipeline. Turn detection is set on the MLLM vendor below.
     }).withMllm(
-      new GeminiLive({
-        apiKey: geminiApiKey,
-        model: process.env.NEXT_GEMINI_LIVE_MODEL || RUNTIME_PROFILE.mllm.model,
+      new OpenAIRealtime({
+        apiKey: openaiApiKey,
+        model: process.env.OPENAI_REALTIME_MODEL || RUNTIME_PROFILE.mllm.model,
         // Optional per-pack voice, else the shared default.
-        voice: resolveGeminiVoice(pack.voice),
+        voice: resolveRealtimeVoice(pack.voice),
         instructions: getScenarioPrompt(selection, mode, { reviewTerms, coachTool: Boolean(tools), learnerName }),
         ...(tools && { tools: [buildProgressTool(tools, channel_name, signSessionToken(tools.secret, 'tool', channel_name, toolExpiresAt))] }),
         greetingMessage: scenario.greeting,
-        // Hard language hints, on by default: English (instruction language) plus
-        // the practice language as a BCP-47 code from Google's Live API language
-        // table (pt is pt-BR). The SDK sends params.language_codes for 3.8 models
-        // only. NEXT_GEMINI_LANGUAGE_CODES=off omits it (debugging escape hatch).
-        ...(geminiLanguageCodesEnabled() && { languageCodes: ['en', pack.geminiCode] }),
-        // EXPERIMENTAL, opt-in (NEXT_GEMINI_CUSTOM_VOCABULARY=on): bias input
-        // transcription toward this lesson's six expressions. Google documents
-        // input_audio_transcription.custom_vocabulary for gemini-3.8-live; Agora
-        // does not document passing it through, so it is off by default.
-        ...(geminiCustomVocabularyEnabled() && { additionalParams: { input_audio_transcription: { custom_vocabulary: transcriptionVocabulary(selection) } } }),
-        transcribeUser: true,
-        transcribeAgent: true,
+        // Omit a forced language: learners switch between English guidance
+        // and their target language. This is caption transcription, not a
+        // separate speech-to-text stage feeding a cascading LLM.
+        inputAudioTranscription: { model: 'gpt-4o-mini-transcribe' },
         inputModalities: ['audio'],
-        outputModalities: ['audio'],
-        // Turn detection: Gemini's default server VAD (no turn_detection block).
-        // A custom block that never closed the learner's turn left the coach
-        // silent after its greeting. NEXT_GEMINI_TURN_DETECTION=custom opts in
-        // to a tuned server_vad block (see geminiTurnDetection above).
-        ...(geminiTurnDetection() && { turnDetection: geminiTurnDetection() }),
+        outputModalities: ['text', 'audio'],
       }),
     );
 

@@ -314,11 +314,11 @@ async function verifyRecapRoute() {
     requests.push({ url: String(input), headers: new Headers(init?.headers), body: JSON.parse(String(init?.body)) });
     return reply();
   }) as typeof fetch;
-  const savedKey = process.env.NEXT_GEMINI_API_KEY;
-  const savedModel = process.env.NEXT_GEMINI_RECAP_MODEL;
+  const savedKey = process.env.OPENAI_API_KEY;
+  const savedModel = process.env.OPENAI_RECAP_MODEL;
   try {
-    process.env.NEXT_GEMINI_API_KEY = 'synthetic-gemini-key';
-    delete process.env.NEXT_GEMINI_RECAP_MODEL;
+    process.env.OPENAI_API_KEY = 'synthetic-openai-key';
+    delete process.env.OPENAI_RECAP_MODEL;
 
     // No learner turns: unavailable, and no model is called.
     const empty = await call({ practice_language: 'el', transcript: [{ role: 'agent', text: 'Γεια σας!' }] });
@@ -332,27 +332,32 @@ async function verifyRecapRoute() {
 
     const learner = [{ role: 'agent', text: '¿Cómo se llama usted?' }, { role: 'user', text: 'Yo llamo Alex' }];
     reply = async () => Response.json({
-      candidates: [{ content: { parts: [{ text: JSON.stringify({ strength: 'You answered the question.', improvements: [{ quote: 'Yo llamo Alex', suggestion: 'Me llamo Alex.' }, { quote: 'Soy Alex', suggestion: 'Invented.' }] }) }] } }],
+      status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ strength: 'You answered the question.', improvements: [{ quote: 'Yo llamo Alex', suggestion: 'Me llamo Alex.' }, { quote: 'Soy Alex', suggestion: 'Invented.' }] }) }] }],
     });
     const ok = await call({ practice_language: 'es', transcript: learner });
     assert.deepEqual(ok.json, { available: true, strength: 'You answered the question.', improvements: [{ quote: 'Yo llamo Alex', suggestion: 'Me llamo Alex.' }] });
     const sent = requests.at(-1)!;
-    assert.equal(sent.url, 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent');
-    assert.equal(sent.headers.get('x-goog-api-key'), 'synthetic-gemini-key');
-    const config = sent.body.generationConfig as Record<string, unknown>;
-    assert.equal(config.responseMimeType, 'application/json');
-    assert.ok(config.responseJsonSchema, 'Structured output uses responseJsonSchema');
-    assert.match(JSON.stringify(sent.body.contents), /Learner: Yo llamo Alex/);
-    assert.match(JSON.stringify(sent.body.systemInstruction), /Spanish/);
+    assert.equal(sent.url, 'https://api.openai.com/v1/responses');
+    assert.equal(sent.headers.get('authorization'), 'Bearer synthetic-openai-key');
+    assert.equal(sent.body.store, false);
+    assert.equal(sent.body.model, 'gpt-6.1-terra');
+    const config = (sent.body.text as { format: Record<string, unknown> }).format;
+    assert.equal(config.type, 'json_schema');
+    assert.equal(config.strict, true);
+    assert.ok(config.schema);
+    assert.match(JSON.stringify(sent.body.input), /Learner: Yo llamo Alex/);
+    assert.match(JSON.stringify(sent.body.input), /Spanish/);
 
-    process.env.NEXT_GEMINI_RECAP_MODEL = 'override-model';
+    process.env.OPENAI_RECAP_MODEL = 'override-model';
     await call({ practice_language: 'es', transcript: learner });
-    assert.match(requests.at(-1)!.url, /models\/override-model:generateContent$/);
+    assert.equal(requests.at(-1)!.body.model, 'override-model');
 
     for (const failure of [
+      async () => Response.json({ status: 'incomplete', output: [] }),
+      async () => Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'refusal' }] }] }),
       async () => new Response('quota', { status: 429 }),
-      async () => Response.json({ candidates: [{ content: { parts: [{ text: 'not json' }] } }] }),
-      async () => Response.json({ candidates: [] }),
+      async () => Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: 'not json' }] }] }),
+      async () => Response.json({ status: 'completed', output: [] }),
       async () => { throw new TypeError('network down'); },
     ]) {
       reply = failure;
@@ -360,19 +365,19 @@ async function verifyRecapRoute() {
       assert.equal(result.status, 200, 'Model failures still return 200');
       assert.equal(result.json.available, false);
       assert.ok(typeof result.json.reason === 'string' && result.json.reason.length > 0);
-      assert.ok(!JSON.stringify(result.json).includes('synthetic-gemini-key'), 'Never echo the key');
+      assert.ok(!JSON.stringify(result.json).includes('synthetic-openai-key'), 'Never echo the key');
     }
 
-    delete process.env.NEXT_GEMINI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
     const before = requests.length;
     const missing = await call({ practice_language: 'es', transcript: learner });
     assert.equal(missing.json.available, false);
-    assert.match(String(missing.json.reason), /NEXT_GEMINI_API_KEY/);
+    assert.match(String(missing.json.reason), /OPENAI_API_KEY/);
     assert.equal(requests.length, before, 'No fetch without a key');
   } finally {
     globalThis.fetch = originalFetch;
-    if (savedKey === undefined) delete process.env.NEXT_GEMINI_API_KEY; else process.env.NEXT_GEMINI_API_KEY = savedKey;
-    if (savedModel === undefined) delete process.env.NEXT_GEMINI_RECAP_MODEL; else process.env.NEXT_GEMINI_RECAP_MODEL = savedModel;
+    if (savedKey === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = savedKey;
+    if (savedModel === undefined) delete process.env.OPENAI_RECAP_MODEL; else process.env.OPENAI_RECAP_MODEL = savedModel;
   }
 }
 

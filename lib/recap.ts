@@ -70,16 +70,16 @@ export function formatTranscript(turns: RecapTurn[]): string {
   return turns.map(({ role, text }) => `${role === 'user' ? 'Learner' : 'Coach'}: ${text}`).join('\n');
 }
 
-/** JSON Schema for the Gemini `generationConfig.responseJsonSchema`. */
+/** JSON Schema for the OpenAI Responses `text.format.schema`. */
 export const RECAP_RESPONSE_SCHEMA = {
-  type: 'object',
+  type: 'object', additionalProperties: false,
   properties: {
     strength: { type: 'string' },
     improvements: {
       type: 'array',
       maxItems: RECAP_LIMITS.improvements,
       items: {
-        type: 'object',
+        type: 'object', additionalProperties: false,
         properties: { quote: { type: 'string' }, suggestion: { type: 'string' } },
         required: ['quote', 'suggestion'],
       },

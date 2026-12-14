@@ -129,12 +129,12 @@ export interface LanguagePack {
   /** Compact picker labels; full names remain available to assistive technology. */
   pickerLabel?: { nativeName: string; name: string };
   /**
-   * Provider setting: BCP-47 code sent in Gemini Live `language_codes` with
-   * English (see Google's Live API language table; Portuguese is `pt-BR`).
+   * BCP-47 language metadata for this curriculum pack. Realtime input
+   * transcription does not force a language, allowing bilingual practice.
    */
-  geminiCode: string;
+  languageCode: string;
   /**
-   * Optional Gemini Live voice for this language. Absent means the shared
+   * Optional OpenAI Realtime voice for this language. Absent means the shared
    * default `RUNTIME_PROFILE.mllm.voice`.
    */
   voice?: string;

@@ -5,7 +5,7 @@ import { NextRequest } from 'next/server';
 import { getScenarioTools } from '../lib/agent-tools';
 import { getScenarioConfig, getScenarioPrompt } from '../lib/agent-config';
 import { getScenarioPresentation } from '../lib/presentation';
-import { DEFAULT_SELECTION, PRACTICE_LANGUAGES, getPracticeLanguage, transcriptionVocabulary, type LessonSelection } from '../lib/lessons';
+import { DEFAULT_SELECTION, PRACTICE_LANGUAGES, type LessonSelection } from '../lib/lessons';
 import { RUNTIME_PROFILE } from '../lib/runtime-profile';
 
 type MllmShape = {
@@ -26,11 +26,8 @@ async function main() {
 
   process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
   process.env.NEXT_AGORA_APP_CERTIFICATE = 'fedcba9876543210fedcba9876543210';
-  process.env.NEXT_GEMINI_API_KEY = 'synthetic-gemini-key';
-  delete process.env.NEXT_GEMINI_LIVE_MODEL;
-  delete process.env.NEXT_GEMINI_TURN_DETECTION;
-  delete process.env.NEXT_GEMINI_LANGUAGE_CODES;
-  delete process.env.NEXT_GEMINI_CUSTOM_VOCABULARY;
+  process.env.OPENAI_API_KEY = 'synthetic-openai-key';
+  delete process.env.OPENAI_REALTIME_MODEL;
   const { POST } = await import('../app/api/invite-agent/route');
   const originalCreate = Agent.prototype.createSession;
   let captured: Agent | null = null;
@@ -70,56 +67,23 @@ async function main() {
       assert.equal(actual.turnDetection, undefined, 'No top-level cascading turn detection in MLLM mode');
       const mllm = actual.mllm as MllmShape;
       assert.equal(mllm.enable, true);
-      assert.equal(mllm.vendor, 'gemini');
+      assert.deepEqual(mllm.params?.input_audio_transcription, { model: 'gpt-4o-mini-transcribe' });
+      for (const key of ['language_codes', 'transcribe_user', 'transcribe_agent']) assert.equal(mllm.params?.[key], undefined);
+      assert.equal(mllm.turn_detection, undefined);
+      assert.equal(mllm.vendor, 'openai');
       assert.equal(mllm.params?.instructions, getScenarioPrompt(selection), JSON.stringify(body));
       assert.equal(mllm.greeting_message, getScenarioConfig(selection).greeting);
-      assert.deepEqual(mllm.params?.language_codes, ['en', getPracticeLanguage(selection.language).geminiCode], 'language_codes (English plus the practice language) are sent by default');
-      assert.equal(mllm.params?.transcribe_user, true);
       assert.equal(mllm.params?.voice, RUNTIME_PROFILE.mllm.voice, 'Shared default voice unless a pack sets one');
-      assert.equal(mllm.params?.input_audio_transcription, undefined, 'custom_vocabulary is opt-in (NEXT_GEMINI_CUSTOM_VOCABULARY=on)');
-      assert.equal(mllm.params?.transcribe_agent, true);
-      assert.equal(mllm.turn_detection, undefined, "Gemini's default server VAD: no turn_detection block unless NEXT_GEMINI_TURN_DETECTION=custom");
       assert.deepEqual(sessionOptions.remoteUids, ['voice-user']);
       assert.equal(sessionOptions.channel, 'voice-only-channel');
       assert.ok(sessionOptions.name && !names.has(sessionOptions.name), 'Each start (including a lesson change on the same channel) needs a unique agent name');
       names.add(sessionOptions.name);
     }
 
-    // Opt-in tuned server VAD; language_codes escape hatch (=off omits them).
-    process.env.NEXT_GEMINI_TURN_DETECTION = 'custom';
-    process.env.NEXT_GEMINI_LANGUAGE_CODES = 'off';
-    try {
-      const optIn = await invite({ practice_language: 'el' });
-      assert.equal(optIn.status, 200);
-      const optMllm = (captured as unknown as Agent).mllm as MllmShape;
-      assert.deepEqual(optMllm.turn_detection, {
-        mode: 'server_vad',
-        server_vad_config: { prefix_padding_ms: 300, silence_duration_ms: 500, start_of_speech_sensitivity: 'START_SENSITIVITY_LOW', end_of_speech_sensitivity: 'END_SENSITIVITY_HIGH' },
-      });
-      assert.equal(optMllm.params?.language_codes, undefined, 'NEXT_GEMINI_LANGUAGE_CODES=off omits language_codes');
-      process.env.NEXT_GEMINI_TURN_DETECTION = 'yes';
-      for (const value of ['on', 'true', 'false', '0']) {
-        process.env.NEXT_GEMINI_LANGUAGE_CODES = value;
-        await invite({ practice_language: 'el' });
-        const otherMllm = (captured as unknown as Agent).mllm as MllmShape;
-        assert.equal(otherMllm.turn_detection, undefined, 'Only the exact value "custom" opts in');
-        assert.deepEqual(otherMllm.params?.language_codes, ['en', 'el'], `Only the exact value "off" omits language_codes (got ${value})`);
-      }
-      // The env file cannot change the voice (negative pin), plus the experimental transcription vocabulary.
-      process.env.NEXT_GEMINI_VOICE = 'Kore';
-      process.env.NEXT_GEMINI_CUSTOM_VOCABULARY = 'on';
-      await invite({ practice_language: 'el' });
-      const auditionMllm = (captured as unknown as Agent).mllm as MllmShape;
-      assert.equal(auditionMllm.params?.voice, RUNTIME_PROFILE.mllm.voice, 'Setting NEXT_GEMINI_VOICE in the environment has no effect on the voice');
-      assert.deepEqual(auditionMllm.params?.input_audio_transcription, { custom_vocabulary: transcriptionVocabulary({ ...DEFAULT_SELECTION, language: 'el' }) });
-      assert.ok(!JSON.stringify(auditionMllm.params?.input_audio_transcription).includes('Άλεξ'), 'The placeholder name is not sent as vocabulary');
-      assert.equal(auditionMllm.params?.transcribe_user, true);
-    } finally {
-      delete process.env.NEXT_GEMINI_TURN_DETECTION;
-      delete process.env.NEXT_GEMINI_LANGUAGE_CODES;
-      delete process.env.NEXT_GEMINI_VOICE;
-      delete process.env.NEXT_GEMINI_CUSTOM_VOCABULARY;
-    }
+    process.env.OPENAI_REALTIME_MODEL = 'gpt-realtime-2.1';
+    await invite({ practice_language: 'el' });
+    assert.equal(((captured as unknown as Agent).mllm as MllmShape).params?.model, 'gpt-realtime-2.1');
+    delete process.env.OPENAI_REALTIME_MODEL;
 
     // learner_name: optional, normalized, invalid → absent (never a 400), never logged.
     const logged: string[] = [];
@@ -158,18 +122,16 @@ async function main() {
       assert.equal(sceneNamed.params?.instructions, getScenarioPrompt(elSelection, 'scene', { learnerName: 'Priya' }));
       assert.equal(sceneNamed.greeting_message, getScenarioConfig(elSelection, 'scene').greeting, 'scene greeting stays in character');
       // A failing start (missing key) must not log the name either.
-      const savedKey = process.env.NEXT_GEMINI_API_KEY;
-      delete process.env.NEXT_GEMINI_API_KEY;
+      const savedKey = process.env.OPENAI_API_KEY;
+      delete process.env.OPENAI_API_KEY;
       assert.equal((await invite({ practice_language: 'el', learner_name: 'Priya' })).status, 500);
-      process.env.NEXT_GEMINI_API_KEY = savedKey;
+      process.env.OPENAI_API_KEY = savedKey;
     } finally {
       Object.assign(console, originalConsole);
     }
     assert.ok(!logged.some((line) => /Priya|María|Δημήτρης|प्रिया|민지|さくら/.test(line)), 'learner_name is never logged');
-    const nameStarts = 16;
 
     // Scene round: same channel, mode 'scene', different instructions and greeting.
-    let modeStarts = 6 + nameStarts;
     for (const pack of PRACTICE_LANGUAGES) {
       const selection = { language: pack.id, level: 'beginner', lessonId: 'ordering' } as LessonSelection;
       const body = { practice_language: pack.id, level: 'beginner', lesson_id: 'ordering' };
@@ -187,9 +149,9 @@ async function main() {
       assert.notEqual(sceneMllm.greeting_message, practiceMllm.greeting_message);
       assert.equal(sessionOptions.channel, 'voice-only-channel', 'Scene restarts on the same channel');
       assert.notEqual(sessionOptions.name, practiceName, 'Scene restart gets a unique agent name');
-      modeStarts += 2;
     }
 
+    const startsBeforeRejected = starts;
     const rejected: [Record<string, unknown>, RegExp][] = [
       [{ practice_language: 'zz' }, /Unsupported practice_language: "zz"/],
       [{ practice_language: null }, /Unsupported practice_language: null/],
@@ -207,11 +169,11 @@ async function main() {
     const missingIds = await POST(new NextRequest('http://localhost/api/invite-agent', { method: 'POST', body: JSON.stringify({ practice_language: 'el' }) }));
     assert.equal(missingIds.status, 400);
 
-    delete process.env.NEXT_GEMINI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
     const missingKey = await invite({ practice_language: 'el' });
     assert.equal(missingKey.status, 500);
-    assert.match((await missingKey.json()).error, /NEXT_GEMINI_API_KEY/);
-    assert.equal(starts, cases.length + modeStarts, 'Rejected requests must not start an agent');
+    assert.match((await missingKey.json()).error, /OPENAI_API_KEY/);
+    assert.equal(starts, startsBeforeRejected, 'Rejected requests must not start an agent');
   } finally {
     Agent.prototype.createSession = originalCreate;
   }

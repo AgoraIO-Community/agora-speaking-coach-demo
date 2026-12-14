@@ -6,7 +6,7 @@ export const el = {
   flag: { symbol: '🇬🇷', country: 'Greece' },
   name: 'Greek',
   nativeName: 'Ελληνικά',
-  geminiCode: 'el',
+  languageCode: 'el',
   readingAid: {
     name: 'ELOT 743 / ISO 843-style transcription, stress accents kept',
     convention:

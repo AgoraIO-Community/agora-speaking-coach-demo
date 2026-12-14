@@ -318,7 +318,7 @@ async function main() {
   assert.equal(readSessionProgress('chan', now + 61_000), null, 'TTL expiry');
   assert.equal(updateSessionProgress('nobody', [true, true, true], [], now), false);
 
-  const envKeys = ['NEXT_PUBLIC_AGORA_APP_ID', 'NEXT_AGORA_APP_CERTIFICATE', 'NEXT_GEMINI_API_KEY', 'NEXT_COACH_TOOLS', 'NEXT_PUBLIC_BASE_URL', 'NEXT_TOOL_TOKEN_SECRET', 'NEXT_TASK_JUDGE'] as const;
+  const envKeys = ['NEXT_PUBLIC_AGORA_APP_ID', 'NEXT_AGORA_APP_CERTIFICATE', 'OPENAI_API_KEY', 'NEXT_COACH_TOOLS', 'NEXT_PUBLIC_BASE_URL', 'NEXT_TOOL_TOKEN_SECRET', 'NEXT_TASK_JUDGE'] as const;
   const savedEnv = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
   const originalCreate = Agent.prototype.createSession;
   let captured: Agent | null = null;
@@ -329,7 +329,7 @@ async function main() {
   try {
     process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
     process.env.NEXT_AGORA_APP_CERTIFICATE = 'fedcba9876543210fedcba9876543210';
-    process.env.NEXT_GEMINI_API_KEY = 'synthetic-gemini-key';
+    process.env.OPENAI_API_KEY = 'synthetic-openai-key';
     delete process.env.NEXT_COACH_TOOLS; delete process.env.NEXT_PUBLIC_BASE_URL; delete process.env.NEXT_TOOL_TOKEN_SECRET;
     const { POST: invite } = await import('../app/api/invite-agent/route');
     const start = async (body: Record<string, unknown>) => {
@@ -415,7 +415,7 @@ async function main() {
   const judgeRoute = await import('../app/api/judge-tasks/route');
   const judge = async (body: unknown) => (await judgeRoute.POST(new Request('http://localhost/api/judge-tasks', { method: 'POST', body: JSON.stringify(body) }))).json();
   const judgeBody = { practice_language: 'es', level: 'beginner', lesson_id: 'where-you-live', turns, open_tasks: [1] };
-  const savedJudge = { flag: process.env.NEXT_TASK_JUDGE, key: process.env.NEXT_GEMINI_API_KEY };
+  const savedJudge = { flag: process.env.NEXT_TASK_JUDGE, key: process.env.OPENAI_API_KEY };
   const originalFetch = globalThis.fetch;
   let fetches = 0;
   try {
@@ -424,10 +424,10 @@ async function main() {
     assert.deepEqual(await judge(judgeBody), { available: false }, 'off by default');
     assert.equal(fetches, 0, 'no model call when off');
     process.env.NEXT_TASK_JUDGE = '1';
-    process.env.NEXT_GEMINI_API_KEY = 'synthetic-gemini-key';
-    globalThis.fetch = (async () => { fetches++; return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ judged: [{ task: 1, turnId: '0:u1', quote: 'Soy de Austin' }, { task: 1, turnId: '0:u1', quote: 'invented' }] }) }] } }] }); }) as typeof fetch;
+    process.env.OPENAI_API_KEY = 'synthetic-openai-key';
+    globalThis.fetch = (async () => { fetches++; return Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify({ judged: [{ task: 1, turnId: '0:u1', quote: 'Soy de Austin' }, { task: 1, turnId: '0:u1', quote: 'invented' }] }) }] }] }); }) as typeof fetch;
     assert.deepEqual(await judge(judgeBody), { available: true, judged: [{ task: 1, turnId: '0:u1', quote: 'Soy de Austin' }] });
-    for (const failure of [async () => new Response('quota', { status: 429 }), async () => Response.json({ candidates: [] }), async () => { throw new TypeError('down'); }]) {
+    for (const failure of [async () => new Response('quota', { status: 429 }), async () => Response.json({ status: 'completed', output: [] }), async () => { throw new TypeError('down'); }]) {
       globalThis.fetch = failure as typeof fetch;
       assert.equal((await judge(judgeBody)).available, false, 'failure → unavailable');
     }
@@ -435,7 +435,7 @@ async function main() {
   } finally {
     globalThis.fetch = originalFetch;
     if (savedJudge.flag === undefined) delete process.env.NEXT_TASK_JUDGE; else process.env.NEXT_TASK_JUDGE = savedJudge.flag;
-    if (savedJudge.key === undefined) delete process.env.NEXT_GEMINI_API_KEY; else process.env.NEXT_GEMINI_API_KEY = savedJudge.key;
+    if (savedJudge.key === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = savedJudge.key;
   }
 }
 

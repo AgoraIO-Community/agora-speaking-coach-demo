@@ -8,7 +8,7 @@ The "Expected" column is what the code and prompt are designed to do, not a reco
 
 - Node.js 24 and pnpm 9.15.9. `pnpm run doctor` fails on any other Node release.
 - An Agora project with Conversational AI enabled, with its App ID and App Certificate.
-- A Google AI Studio API key from <https://aistudio.google.com/apikey>.
+- An OpenAI API key from <https://platform.openai.com/api-keys>.
 - A browser with a working microphone, on localhost or HTTPS.
 - Optional: a speaker of Greek, Hindi and one more language to judge the coach's output. The lesson content has not been reviewed by a native speaker ([flagged items](curriculum-sources.md#items-flagged-for-native-speaker-review)).
 
@@ -17,12 +17,12 @@ The "Expected" column is what the code and prompt are designed to do, not a reco
 ```bash
 pnpm install --frozen-lockfile
 [ -f .env.local ] || cp env.local.example .env.local
-# Set NEXT_PUBLIC_AGORA_APP_ID, NEXT_AGORA_APP_CERTIFICATE, NEXT_GEMINI_API_KEY
+# Set NEXT_PUBLIC_AGORA_APP_ID, NEXT_AGORA_APP_CERTIFICATE, OPENAI_API_KEY
 pnpm run verify
 pnpm run dev
 ```
 
-With the Agora CLI, `agora init` writes the Agora credentials into `.env.local`; add `NEXT_GEMINI_API_KEY` yourself. Open <http://localhost:3000>.
+With the Agora CLI, `agora init` writes the Agora credentials into `.env.local`; add `OPENAI_API_KEY` yourself. Open <http://localhost:3000>.
 
 | Step | Expected | Observed / timing |
 |---|---|---|
@@ -111,7 +111,7 @@ Run steps 1 to 6 in Greek, then in Hindi, then in one existing language (for exa
 
 | Expected | Observed / timing |
 |---|---|
-| Start with `NEXT_GEMINI_API_KEY` unset or invalid, or the network off. An inline startup error appears and the page remains usable. A missing key reports `Missing required environment variable: NEXT_GEMINI_API_KEY` from the invite route | |
+| Start with `OPENAI_API_KEY` unset or invalid, or the network off. An inline startup error appears and the page remains usable. A missing key reports `Missing required environment variable: OPENAI_API_KEY` from the invite route | |
 | Break the recap request (network off at End). The recap is marked unavailable and the lessons summary still shows | |
 
 ### 11. Stop and restart cleanup
@@ -132,7 +132,7 @@ Run steps 1 to 6 in Greek, then in Hindi, then in one existing language (for exa
 
 The point to show: adding a language touches data only. Greek and Hindi were added this way.
 
-1. In `lib/curriculum/`, copy a pack (for example `el.ts`) to a new file and write the content for the four lessons: six terms, one grammar point, a four-line dialogue and two error fixtures per lesson. Set `id`, `name`, `nativeName`, `geminiCode` and `framework`; for a non-Latin script also declare `readingAid` and a `reading` on every term.
+1. In `lib/curriculum/`, copy a pack (for example `el.ts`) to a new file and write the content for the four lessons: six terms, one grammar point, a four-line dialogue and two error fixtures per lesson. Set `id`, `name`, `nativeName`, `languageCode` and `framework`; for a non-Latin script also declare `readingAid` and a `reading` on every term.
 2. In `lib/lessons.ts`, import it and add it to `PRACTICE_LANGUAGES`. This is the only registry line.
 3. Run `pnpm run verify:curriculum`, then `pnpm run dev`. The language appears in the picker, with lessons, cards, prompt, greeting and request validation, and no component or route changed. The same script fails if a component or route hard-codes a language name or id.
 
@@ -142,4 +142,4 @@ Two places touched: `lib/curriculum/<code>.ts` and `lib/lessons.ts`. Then note t
 |---|---|
 | New language shows in the picker and its lessons render with the right `lang` attribute | |
 | `verify:curriculum` passes | |
-| Live: the new language works on Gemini Live through Agora (not verified for any language) | |
+| Live: the new language works on OpenAI Realtime through Agora (not verified for any language) | |

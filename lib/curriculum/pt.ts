@@ -7,7 +7,7 @@ export const pt = {
   name: 'Brazilian Portuguese',
   nativeName: 'Português do Brasil',
   pickerLabel: { nativeName: 'Português', name: 'Portuguese' },
-  geminiCode: 'pt-BR',
+  languageCode: 'pt-BR',
   framework: {
     name: 'CEFR A1 / ACTFL Novice',
     url: 'https://www.coe.int/en/web/common-european-framework-reference-languages',

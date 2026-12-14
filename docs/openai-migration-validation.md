@@ -17,10 +17,12 @@ Only actual RTM transcript events drive cards, stars, task judgments and persona
 
 ## Live control-plane check
 
-With local credentials configured, the production app successfully submitted a `gpt-live-1.1` invite (HTTP 200, RUNNING), then stopped it (HTTP 200, success, first attempt). No browser microphone was published. A synthetic-text recap returned unavailable; one minimal direct OpenAI Responses diagnostic returned HTTP 401 with `invalid_api_key`. Agora accepting agent creation does not prove provider authentication or working voice. Replace the OpenAI API key before real voice acceptance. No secret values were logged or committed.
+With the replacement OpenAI key loaded into a fresh local production server, the app successfully submitted a `gpt-live-1.1` invite (HTTP 200, RUNNING), then stopped it in a finally block (HTTP 200, success, first attempt). No browser microphone was published. A synthetic learner transcript sent to `/api/recap` returned HTTP 200 with `available:true`, proving an actual OpenAI Responses request and grounded structured feedback through the app. This supersedes the earlier invalid-key blocker. No secret values were logged or committed, and the local server was stopped after testing.
+
+Agora accepting agent creation does not establish GPT-Live provider connection or working audio. Responses authentication succeeded, but voice and transcript delivery remain separate acceptance checks.
 
 ## Still required before live release
 
-Validate with a working OpenAI key: audible greeting, English/target-language switching, actual learner and agent RTM text, interruption/full-duplex behavior, lesson restart, scene round, real-turn recap and optional task judge. Check every supported language. If learner text is unavailable through Agora, transcript-driven progress remains unavailable; do not silently add ASR or fabricate evidence. No Docker build or deployment was performed.
+Validate in an actual browser voice session: audible greeting, English/target-language switching, actual learner and agent RTM text, interruption/full-duplex behavior, lesson restart, scene round, real-turn recap and optional task judge. Check every supported language. If learner text is unavailable through Agora, transcript-driven progress remains unavailable; do not silently add ASR or fabricate evidence. No Docker build or deployment was performed.
 
 Agora documents `OpenAIGPTLive` and a model override but illustrates `gpt-live-1`; OpenAI documents current `gpt-live-1.1`. The newer model's actual audio interoperability is unverified. Sources: [Agora GPT-Live](https://docs.agora.io/en/ai/models/mllm/openai-gpt-live), [GPT-Live-1.1](https://developers.openai.com/api/docs/models/gpt-live-1.1), [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [Terra configuration](https://developers.openai.com/api/docs/models/gpt-6.1-terra).

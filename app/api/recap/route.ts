@@ -7,7 +7,7 @@ import {
 } from '@/lib/recap';
 import type { RecapRequest } from '@/types/conversation';
 
-import { requestStructuredFeedback } from '@/lib/openai-text';
+import { FeedbackHttpError, requestStructuredFeedback } from '@/lib/openai-text';
 
 function unavailable(reason: string) {
   return NextResponse.json({ available: false, reason } satisfies RecapResult);
@@ -52,6 +52,7 @@ export async function POST(request: Request) {
     return NextResponse.json(groundRecap(candidate, learner));
   } catch (error) {
     console.error('Recap model request error:', error instanceof Error ? error.name : 'unknown');
-    return unavailable('The recap model could not be reached.');
+    if (error instanceof FeedbackHttpError) return unavailable(`The recap model request failed (HTTP ${error.status}).`);
+    return unavailable('The recap model could not be reached or returned no usable result.');
   }
 }

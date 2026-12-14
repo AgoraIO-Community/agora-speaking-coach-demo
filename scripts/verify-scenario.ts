@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { OpenAIRealtime } from 'agora-agents';
+import { OpenAIGPTLive } from 'agora-agents';
 import { getScenarioConfig, getScenarioPrompt } from '../lib/agent-config';
 import { getScenarioTools } from '../lib/agent-tools';
 import { getScenarioPresentation } from '../lib/presentation';
 import { DEFAULT_SELECTION, PRACTICE_LANGUAGES, getLesson, getLessonContext, getPracticeLanguage, type LessonSelection } from '../lib/lessons';
-import { RUNTIME_PROFILE, resolveRealtimeVoice } from '../lib/runtime-profile';
+import { RUNTIME_PROFILE, resolveLiveVoice } from '../lib/runtime-profile';
 
 const config = getScenarioConfig();
 const presentation = getScenarioPresentation();
@@ -93,38 +93,37 @@ assert.doesNotMatch(config.greeting, /beginner|intermediate|advanced/i);
 assert.ok(!fs.existsSync('lib/prompt-context.ts') || !/getConversationContext|CONVERSATION_RULES/.test(fs.readFileSync('lib/prompt-context.ts', 'utf8')), 'Unused business prompt context was trimmed');
 
 // Runtime profile matches the installed SDK; vendor serialization per language.
-assert.equal(RUNTIME_PROFILE.mllm.model, 'gpt-realtime-2.1', 'Current realtime model');
+assert.equal(RUNTIME_PROFILE.mllm.model, 'gpt-live-1.1', 'Current GPT-Live model');
 assert.doesNotMatch(fs.readFileSync('lib/runtime-profile.ts', 'utf8'), /from 'agora-agents'/, 'Client components import runtime-profile; keep the server SDK out of it.');
 // Voice: pack voice first, then the shared default (blank pack voice falls back).
-assert.equal(RUNTIME_PROFILE.mllm.voice, 'coral', 'Default OpenAI voice');
-assert.equal(resolveRealtimeVoice(), 'coral');
-assert.equal(resolveRealtimeVoice('alloy'), 'alloy');
-assert.equal(resolveRealtimeVoice(' alloy '), 'alloy');
-assert.equal(resolveRealtimeVoice('  '), 'coral');
+assert.equal(RUNTIME_PROFILE.mllm.voice, 'marin', 'Default OpenAI voice');
+assert.equal(resolveLiveVoice(), 'marin');
+assert.equal(resolveLiveVoice('cedar'), 'cedar');
+assert.equal(resolveLiveVoice(' cedar '), 'cedar');
+assert.equal(resolveLiveVoice('  '), 'marin');
 // Provider-neutral BCP-47 curriculum metadata (not a forced transcription language).
 const DOCUMENTED_CODES: Record<string, string> = { es: 'es', fr: 'fr', de: 'de', pt: 'pt-BR', ja: 'ja', ko: 'ko', el: 'el', hi: 'hi' };
 for (const pack of PRACTICE_LANGUAGES) assert.equal(pack.languageCode, DOCUMENTED_CODES[pack.id], `${pack.id}: languageCode must be the BCP-47 language tag`);
 for (const pack of PRACTICE_LANGUAGES) {
   const selection = { ...DEFAULT_SELECTION, language: pack.id } as LessonSelection;
-  const mllm = new OpenAIRealtime({
+  const mllm = new OpenAIGPTLive({
     apiKey: 'synthetic-key',
     model: RUNTIME_PROFILE.mllm.model,
-    voice: resolveRealtimeVoice(getPracticeLanguage(pack.id).voice),
-    instructions: getScenarioPrompt(selection),
-    greetingMessage: getScenarioConfig(selection).greeting,
-    inputAudioTranscription: { model: 'gpt-4o-mini-transcribe' },
+    voice: resolveLiveVoice(getPracticeLanguage(pack.id).voice),
+    prompt: getScenarioPrompt(selection),
+    greeting: getScenarioConfig(selection).greeting,
   }).toConfig();
-  assert.equal(mllm.vendor, 'openai');
-  assert.deepEqual(mllm.params?.input_audio_transcription, { model: 'gpt-4o-mini-transcribe' });
+  assert.equal(mllm.vendor, 'openai_gpt_live');
+  assert.equal(mllm.params?.input_audio_transcription, undefined);
   assert.equal(mllm.params?.voice, RUNTIME_PROFILE.mllm.voice);
-  assert.ok(String(mllm.params?.instructions).includes(`${pack.name} speaking coach`));
+  assert.ok(String(mllm.params?.prompt).includes(`${pack.name} speaking coach`));
   assert.ok(String(mllm.greeting_message).includes(pack.name));
 }
 
 assert.equal(presentation.name, 'Multilingual Speaking Coach');
-assert.ok(presentation.builtWith.includes('OpenAI Realtime'));
+assert.ok(presentation.builtWith.includes('OpenAI GPT-Live'));
 for (const { name } of PRACTICE_LANGUAGES) assert.ok(presentation.summary.includes(name), 'Summary lists ' + name);
 assert.match(presentation.boundaryShort, /No pronunciation scores/);
 for (const { path } of presentation.developer.extensionPoints) assert.ok(fs.existsSync(path), 'Extension point must exist: ' + path);
 assert.doesNotMatch(JSON.stringify([config, presentation]), /it-support|troubleshoot|printer|needs-human|Deepgram|MiniMax|translator/i);
-console.log(`Scenario config, coaching rules and OpenAI Realtime serialization passed: ${config.id}`);
+console.log(`Scenario config, coaching rules and OpenAI GPT-Live serialization passed: ${config.id}`);

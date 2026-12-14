@@ -18,7 +18,7 @@ function getJson(response: Response) {
 process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
 process.env.NEXT_AGORA_APP_CERTIFICATE = 'fedcba9876543210fedcba9876543210';
 process.env.OPENAI_API_KEY = 'synthetic-openai-key';
-delete process.env.OPENAI_REALTIME_MODEL;
+delete process.env.OPENAI_GPT_LIVE_MODEL;
 
 async function verifyGenerateAgoraTokenRoute() {
   const { GET: generateAgoraToken } =
@@ -346,14 +346,17 @@ function verifyMllmWireFormat(joins: { name: string; properties: Record<string, 
   joins.forEach(({ properties }, index) => {
     const [selection, channel] = expected[index];
     const lesson = getLesson(selection);
-    const mllm = properties.mllm as { vendor?: string; enable?: boolean; api_key?: string; params?: Record<string, unknown>; input_modalities?: string[]; output_modalities?: string[]; greeting_message?: string; turn_detection?: Record<string, unknown> };
+    const mllm = properties.mllm as { url?: string; vendor?: string; enable?: boolean; api_key?: string; params?: Record<string, unknown>; input_modalities?: string[]; output_modalities?: string[]; greeting_message?: string; turn_detection?: Record<string, unknown> };
     assert(properties.channel === channel, 'Channel must be preserved');
-    assert(JSON.stringify(mllm.params?.input_audio_transcription) === JSON.stringify({ model: 'gpt-4o-mini-transcribe' }), 'Input captions enabled');
-    assert(mllm?.enable === true && mllm.vendor === 'openai', 'mllm must be the enabled openai vendor');
+    assert(mllm.url === 'wss://api.openai.com/v1/live/sessions', 'GPT-Live endpoint');
+    assert(mllm.params?.tool_enabled === false, 'No unsupported HTTP tools');
+    assert(mllm.params?.instructions === undefined, 'GPT-Live uses prompt, not Realtime instructions');
+    assert(mllm.params?.input_audio_transcription === undefined, 'GPT-Live has no input transcription setting');
+    assert(mllm?.enable === true && mllm.vendor === 'openai_gpt_live', 'mllm must be the enabled openai_gpt_live vendor');
     assert(mllm.api_key === 'synthetic-openai-key', 'The server-side OpenAI key is sent only inside the Agora REST body');
-    assert(mllm.params?.model === 'gpt-realtime-2.1', 'Default model must be OpenAI Realtime 2.1');
-    const instructions = String(mllm.params?.instructions ?? '');
-    assert(instructions === getScenarioPrompt(selection), 'mllm.params.instructions must be the selected lesson prompt');
+    assert(mllm.params?.model === 'gpt-live-1.1', 'Default model must be OpenAI GPT-Live 2.1');
+    const instructions = String(mllm.params?.prompt ?? '');
+    assert(instructions === getScenarioPrompt(selection), 'mllm.params.prompt must be the selected lesson prompt');
     assert(instructions.includes(lesson.title) && lesson.vocabulary.every(({ text }) => instructions.includes(text)), 'Instructions carry the selected lesson');
     assert(mllm.greeting_message === getScenarioConfig(selection).greeting, 'Greeting is set on the vendor');
     assert(JSON.stringify(mllm.input_modalities) === '["audio"]' && JSON.stringify(mllm.output_modalities) === '["text","audio"]', 'Audio in, audio out');

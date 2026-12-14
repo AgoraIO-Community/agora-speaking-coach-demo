@@ -33,7 +33,7 @@
 
 - **フロントエンド：** Next.js、React、TypeScript、採用した agent-ui のソースコード（[第三者の権利表記](THIRD_PARTY_NOTICES.md)を参照）。
 - **音声 AI：** Agora Conversational AI、`agora-agents` SDK、RTC、RTM。
-- **音声パイプライン：** 音声対音声（MLLM）。OpenAI Realtime（`gpt-realtime-2.1`）が学習者の音声を受け取り、Agora を通じてコーチの応答を話します。独立した音声認識、LLM、音声合成の段階はありません。
+- **音声パイプライン：** 音声対音声（MLLM）。OpenAI GPT-Live（`gpt-live-1.1`）が学習者の音声を受け取り、Agora を通じてコーチの応答を話します。独立した音声認識、LLM、音声合成の段階はありません。
 - **まとめ：** セッションごとに 1 回、REST 経由で OpenAI API（`gpt-6.1-terra`）にテキストリクエストを送ります。
 - **デザイン：** 「sound stage」（ステージ）テーマ（ミッドナイトインディゴのステージ、角丸のサーフェス、アクセントカラーごとに役割を 1 つ）。採用した UI ソースに対して、`styles/agent-ui/stage-theme.css` と `app/globals.css` のデザイントークンと上書き用 CSS として実装しています。フォントファイルは同梱していません。
 
@@ -92,17 +92,14 @@ OPENAI_API_KEY=your_openai_key
 |---|---|---|---|
 | `NEXT_PUBLIC_AGORA_APP_ID` | 公開（ビルド時と実行時） | はい | Agora プロジェクトの App ID |
 | `NEXT_AGORA_APP_CERTIFICATE` | サーバーのみ | はい | RTC/RTM と Conversational AI のトークンに署名する |
-| `OPENAI_API_KEY` | サーバーのみ | はい | Agora 経由の OpenAI Realtime と、まとめのルート |
-| `OPENAI_REALTIME_MODEL` | サーバーのみ | いいえ | 既定値 `gpt-realtime-2.1` を上書きする |
+| `OPENAI_API_KEY` | サーバーのみ | はい | Agora 経由の OpenAI GPT-Live と、まとめのルート |
+| `OPENAI_GPT_LIVE_MODEL` | サーバーのみ | いいえ | 既定値 `gpt-live-1.1` を上書きする |
 | `OPENAI_RECAP_MODEL` | サーバーのみ | いいえ | 既定値 `gpt-6.1-terra` を上書きする |
 | `PROGRESS_STORE` | サーバーのみ | いいえ | `off`（既定）、`memory`、`file`：ブラウザーに保存された進捗を、匿名の Cookie ごとにサーバーへ任意でミラーする。ログイン機能ではない。`memory` はサーバーインスタンスごと、`file` は書き込み可能なディスクが必要なため、どちらもサーバーレスや複数インスタンスの環境には向かない |
 | `PROGRESS_STORE_DIR` | サーバーのみ | いいえ | `PROGRESS_STORE=file` のときのディレクトリ（既定 `.scenario-data/progress`） |
 | `NEXT_TASK_JUDGE` | サーバーのみ | いいえ | `1` にすると、カードの一致に加えて、まとめ用のテキストモデルが学習者の終わった発話の意味からタスクを達成済みにできる |
-| `NEXT_COACH_TOOLS` | サーバーのみ | いいえ | 実験的かつ未テスト：`1` にすると、コーチ用の読み取り専用ツール `get_lesson_progress` を登録する。`NEXT_PUBLIC_BASE_URL` が必要 |
-| `NEXT_PUBLIC_BASE_URL` | 公開 | コーチツール使用時のみ | このアプリの公開 HTTPS URL。Agora のクラウドがコーチツールのために呼び出す。ローカルでは ngrok などのトンネルが必要 |
-| `NEXT_TOOL_TOKEN_SECRET` | サーバーのみ | いいえ | セッションごとのコーチツール用トークンに署名する。既定は App Certificate |
 
-必須の 3 つの変数だけを設定した場合、公開 URL やトンネルは不要です。コーチツールの進捗はサーバーのメモリに保持されるため、コーチツールを有効にする場合はインスタンスを 1 つだけ実行してください。
+公開 URL やトンネルは不要です。旧 HTTP 進捗ツールは GPT-Live に接続されません。ツールを追加する場合は MCP アダプターが必要です。
 
 App Certificate と OpenAI のキーは、ブラウザーのコードに決して含めないでください。テンプレートは [env.local.example](env.local.example) を参照してください。既存の `.env.local` は保持してください。
 
@@ -164,7 +161,7 @@ App ID はビルド時にブラウザーのバンドルへ埋め込まれます�
 1. **ランディングと設定。** 言語、レベル、ユニット、レッスンを選択します。レッスンのプレビューには、選択したレッスンの学習目標、語彙、文法の要点、手本の会話、よくある誤りが表示されます。**Start practice** が唯一の主要な操作です。
 2. **Agent 画面。** レッスンバーに現在のレッスンと学習目標が表示されます。組み込みのリアルタイム文字起こしと、レッスンの新しい単語や表現のカード一覧が並んで表示されます。レッスン切り替えと音声ドックが画面を完成させます。**End conversation** の後は、同じ領域に書面のまとめが表示されます。
 
-開始すると、ブラウザーは RTC/RTM の複合トークンを取得し、選択した言語、レベル、レッスンを添えてサーバーに管理対象の Agent の招待を依頼します。サーバーは、そのレッスン 1 つに基づくコーチの指示と、前後のレッスンを 1 行ずつ要約した内容を組み立て、OpenAI Realtime の Agent を起動します。ブラウザーは RTC を通じてマイク音声を送信し、RTM を通じて文字起こし、Agent の状態、エラーを受け取ります。
+開始すると、ブラウザーは RTC/RTM の複合トークンを取得し、選択した言語、レベル、レッスンを添えてサーバーに管理対象の Agent の招待を依頼します。サーバーは、そのレッスン 1 つに基づくコーチの指示と、前後のレッスンを 1 行ずつ要約した内容を組み立て、OpenAI GPT-Live の Agent を起動します。ブラウザーは RTC を通じてマイク音声を送信し、RTM を通じて文字起こし、Agent の状態、エラーを受け取ります。
 
 **あなたの名前（任意）。** ランディングページには、コーチの横に小さな「Call me」の吹き出しがあります。そこに入力した名前はこのブラウザーにのみ、保存された進捗と同じローカルストアに保持され、**Clear saved progress** で一緒に削除されます。任意のサーバー側進捗ストアにコピーされることはありません。名前は開始リクエストのたびに `learner_name` として送られます（前後の空白を除去、1 行、最大 40 文字、文字の種類は問わない。無効または空の値は未指定として扱われます）。コーチのプロンプトはそのセッションに限り、区切られた表示名のデータとして名前を受け取り、指示としては扱いません。サーバーは名前をログに記録しません。名前がある場合、練習コーチはその名前であいさつし、ときどき名前で呼びかけます。名前がない場合は、まず何と呼べばよいかを尋ねます。シーンのラウンドでは、キャラクターは役を保ったままで、シーンの中で名乗った場合にのみ名前を知ります。「Me llamo Alex」のような名前のカードでは、自分の名前でそのフレーズを言えば、どの言語でも達成として数えられます。ラテン文字とギリシャ語のカードでは、プレースホルダーの代わりにラテン文字の名前も表示されます。かな、ハングル、デーヴァナーガリーのカードではプレースホルダーのままです。まとめの見出しには名前が使われますが、まとめのモデルには送られません。
 
@@ -182,7 +179,7 @@ App ID はビルド時にブラウザーのバンドルへ埋め込まれます�
 ```mermaid
 flowchart TB
   Browser[Browser voice workspace] <-->|Audio over RTC| Agent[Agora managed agent]
-  Agent <-->|Speech-to-speech| RealtimeModel[OpenAI Realtime]
+  Agent <-->|Speech-to-speech| RealtimeModel[OpenAI GPT-Live]
   Agent -->|Transcript and events over RTM| Browser
   Browser -->|Token, invite, stop| Server[Next.js server]
   Browser -->|Recap request| Server
@@ -222,7 +219,7 @@ flowchart TB
 | ギリシャ語 | `el` | `el` | ELOT 743 / ISO 843 式の転写。強勢記号を保持 |
 | ヒンディー語 | `hi` | `hi` | IAST に基づく話し言葉のヒンディー語のローマ字表記 |
 
-各言語パックは、その表記の規則を `readingAid.convention` に詳しく記載しています。既定の音声（`coral`）はすべての言語で共通です。言語パックは独自の `voice` を設定できます。音声を変更するには、言語パックに `voice` を設定するか、`lib/runtime-profile.ts` の既定値を変更してください。ローマ字の読みは画面表示と照合に使われ、モデルには送られません。
+各言語パックは、その表記の規則を `readingAid.convention` に詳しく記載しています。既定の音声（`marin`）はすべての言語で共通です。言語パックは独自の `voice` を設定できます。音声を変更するには、言語パックに `voice` を設定するか、`lib/runtime-profile.ts` の既定値を変更してください。ローマ字の読みは画面表示と照合に使われ、モデルには送られません。
 
 <a id="verification-status"></a>
 
@@ -240,9 +237,9 @@ flowchart TB
 
 ### 2. 実際のセッション
 
-OpenAI への移行後、実際の Agora 音声セッションやまとめ API は未検証です。以前のプロバイダーでの観察結果はこの構成の検証にはなりません。公開前に自分の OpenAI キーで、あいさつ、英語と練習言語の切り替え、双方の字幕、割り込み、レッスンの再開、引用に基づくまとめを確認してください。
+現在は OpenAI の全二重音声モデル `gpt-live-1.1` と Agora の `OpenAIGPTLive` を使用します。音声 API は `/v1/live/sessions`、音声は `marin` です。Agora の例は旧 `gpt-live-1` のため、1.1 の実接続は未検証です。実際のキーで言語切り替え、字幕、割り込み、レッスン再開とまとめを確認してください。
 
-既定の `gpt-realtime-2.1` は現行モデルです。Agora の `OpenAIRealtime` はモデル文字列を受け取りますが、公式の例は旧モデルのため、現行モデルの接続確認は別途必要です。入力字幕用 `gpt-4o-mini-transcribe` の終了予定日は 2027 年 2 月 26 日です。それまでに Agora で代替モデルを検証してください。短いまとめと任意の課題判定には別の `gpt-6.1-terra` Responses API を使い、厳密な JSON スキーマと推論無効を指定します。詳細と出典は [英語版](README.md#2-live-sessions) を参照してください。
+このアダプターは `input_audio_transcription` とターン検出設定をサポートしません。別の ASR を追加せず、実際の RTM 発言だけを字幕・進捗・まとめに使います。学習者の発言が届かない場合、カードや星は獲得扱いにせず、個別のまとめは「証拠不足」となりモデルを呼び出しません。旧 HTTP 進捗ツールも接続しません。ツールを追加するには MCP アダプターが必要です。詳細と出典は[英語版](README.md#2-live-sessions)をご覧ください。
 
 ### コンテンツレビュー
 
@@ -264,7 +261,7 @@ OpenAI への移行後、実際の Agora 音声セッションやまとめ API �
 - サンプルのトークン、招待、停止のルートは、本番環境のログインや不正利用対策ではありません。
 - まとめのモデルと実行時のモデルは OpenAI のサービスです。そのデータの取り扱いは、このソースの範囲外です。
 - 任意のサーバー側ストア（`PROGRESS_STORE=memory`、コーチツールの進捗）は 1 つのサーバープロセス内にあり、複数のインスタンスをまたいでは機能しません。
-- 音声パイプラインは OpenAI Realtime の音声対音声で、以前の Deepgram、OpenAI、MiniMax を連結したパイプラインを置き換えています。そのため、言語ごとの MiniMax の音声 ID はありません。
+- 音声パイプラインは OpenAI GPT-Live の音声対音声で、以前の Deepgram、OpenAI、MiniMax を連結したパイプラインを置き換えています。そのため、言語ごとの MiniMax の音声 ID はありません。
 
 <a id="faq-and-limitations"></a>
 
@@ -297,7 +294,6 @@ OpenAI への移行後、実際の Agora 音声セッションやまとめ API �
 ## 出典
 
 - **以前のバージョン：** 0.1.5 までのこの recipe は、スペイン語、フランス語、ドイツ語のコーチで、Deepgram、OpenAI、MiniMax を連結したパイプラインを使用し、言語ごとに 9 つのフレーズがありました。
-- **MLLM 統合の参考：** [Real-time Voice (MLLM) recipe](https://recipes.agora.io/recipes/realtime-voice) を参照しました。このレシピは OpenAI Realtime を使用しています。OpenAI Realtime の接続は、インストール済みの `agora-agents` 2.14 SDK の型定義と、[OpenAI の Live API ドキュメント](https://docs.agora.io/en/ai/models/mllm/openai)に従っています。
 - **以前のバージョンから引き継いだ要素：** RTC/RTM のライフサイクル、トークンの扱いとトークン有効期間の回避策、割り込み処理、クリーンアップ、10 分の制限、Inspector、Build、FAQ、採用した UI ソースと帰属表示、Docker。
 
 ## ライセンスと帰属
@@ -309,3 +305,5 @@ OpenAI への移行後、実際の Agora 音声セッションやまとめ API �
 - **[Recipes](https://recipes.agora.io/)：** Agora のデモと連携例を探せます。
 - **[Docs](https://docs.agora.io/en/ai)：** 音声 Agent の構築と拡張について学べます。
 - **[Console](https://console.agora.io/)：** プロジェクトを作成し、認証情報と使用量を管理します。
+
+- [Agora GPT-Live](https://docs.agora.io/en/ai/models/mllm/openai-gpt-live) · [GPT-Live-1.1](https://developers.openai.com/api/docs/models/gpt-live-1.1)

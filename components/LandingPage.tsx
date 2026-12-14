@@ -841,6 +841,11 @@ export default function LandingPage() {
                   feedback={
                     <>
                       {switchAlert}
+                      {!inspection.messages.some((message) => message.role === 'user' && message.text.trim()) && (
+                        <p className="panel-sub" role="status">
+                          Live text may be unavailable in this voice preview. Cards, stars and personal feedback require a transcript of your speech.
+                        </p>
+                      )}
                       {agentJoinError && !switchError && (
                         <Alert variant="destructive">
                           <AlertDescription>

@@ -142,4 +142,4 @@ Two places touched: `lib/curriculum/<code>.ts` and `lib/lessons.ts`. Then note t
 |---|---|
 | New language shows in the picker and its lessons render with the right `lang` attribute | |
 | `verify:curriculum` passes | |
-| Live: the new language works on OpenAI Realtime through Agora (not verified for any language) | |
+| Live: the new language works on OpenAI GPT-Live through Agora (not verified for any language) | |

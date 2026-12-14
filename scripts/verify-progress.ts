@@ -337,17 +337,17 @@ async function main() {
       const agent = captured as unknown as Agent;
       return { status: response.status, json: await response.json() as Record<string, unknown>, agent };
     };
-    const serialized = (agent: Agent) => JSON.parse(JSON.stringify({ advanced: agent.advancedFeatures, mllm: agent.mllm })) as { advanced: { enable_tools: boolean }; mllm: { tools?: unknown[]; params: { instructions: string } } };
+    const serialized = (agent: Agent) => JSON.parse(JSON.stringify({ advanced: agent.advancedFeatures, mllm: agent.mllm })) as { advanced: { enable_tools: boolean }; mllm: { tools?: unknown[]; params: { prompt: string } } };
     const off = await start({});
     const offShape = serialized(off.agent);
     assert.equal(off.status, 200);
     assert.equal(offShape.advanced.enable_tools, false, 'tool mode off: enable_tools false');
     assert.equal(offShape.mllm.tools, undefined, 'tool mode off: no tools');
-    assert.equal(offShape.mllm.params.instructions, getScenarioPrompt(es), 'tool mode off: prompt unchanged');
+    assert.equal(offShape.mllm.params.prompt, getScenarioPrompt(es), 'tool mode off: prompt unchanged');
     assert.equal(off.json.progress_token, undefined);
     // review_terms
     const reviewed = await start({ review_terms: [2, 0] });
-    assert.equal(serialized(reviewed.agent).mllm.params.instructions, getScenarioPrompt(es, 'practice', { reviewTerms: [0, 2] }));
+    assert.equal(serialized(reviewed.agent).mllm.params.prompt, getScenarioPrompt(es, 'practice', { reviewTerms: [0, 2] }));
     for (const bad of [[7], 'x', [0, 0.5], [1, 2, 3, 4, 5, 0, 1]]) {
       const rejected = await start({ review_terms: bad });
       assert.equal(rejected.status, 400, `review_terms ${JSON.stringify(bad)}`);
@@ -358,15 +358,10 @@ async function main() {
     process.env.NEXT_PUBLIC_BASE_URL = 'https://coach.example.ngrok.app';
     const on = await start({});
     const onShape = serialized(on.agent);
-    assert.equal(onShape.advanced.enable_tools, true);
-    assert.equal(onShape.mllm.tools?.length, 1);
-    const sentTool = onShape.mllm.tools![0] as ReturnType<typeof buildProgressTool>;
-    assert.equal(sentTool.function.name, PROGRESS_TOOL_NAME);
-    assert.equal(sentTool.server.url, 'https://coach.example.ngrok.app/api/session-progress?channel=tool-chan');
-    assert.equal(onShape.mllm.params.instructions, getScenarioPrompt(es, 'practice', { coachTool: true }));
-    assert.ok(typeof on.json.progress_token === 'string' && typeof on.json.progress_expires_at === 'number');
-    const toolToken = bearerOf(sentTool.server.headers!.Authorization);
-    assert.notEqual(toolToken, on.json.progress_token, 'browser and tool tokens differ');
+    assert.equal(onShape.advanced.enable_tools, false, 'Legacy HTTP tool flag must not enable GPT-Live MCP tools');
+    assert.equal(onShape.mllm.tools, undefined);
+    assert.equal(onShape.mllm.params.prompt, getScenarioPrompt(es));
+    assert.equal(on.json.progress_token, undefined, 'No unusable browser progress token');
     const scene = serialized((await start({ mode: 'scene' })).agent);
     assert.equal(scene.advanced.enable_tools, false, 'no tool in scene mode');
     assert.equal(scene.mllm.tools, undefined);
@@ -375,10 +370,13 @@ async function main() {
     const progressRoute = await import('../app/api/session-progress/route');
     const browserPut = (auth: string, body: unknown) => progressRoute.PUT(new NextRequest('http://localhost/api/session-progress', { method: 'PUT', headers: { authorization: auth }, body: JSON.stringify(body) }));
     const toolGet = (auth: string, channel = 'tool-chan') => progressRoute.GET(new NextRequest(`http://localhost/api/session-progress?channel=${channel}`, { headers: { authorization: auth } }));
-    // A scene start does not register; restart practice so the channel is registered.
-    const restarted = await start({});
-    const browserToken = String(restarted.json.progress_token);
-    const liveToolToken = bearerOf((serialized(restarted.agent).mllm.tools![0] as ReturnType<typeof buildProgressTool>).server.headers!.Authorization);
+    // Retained HTTP helper security is tested independently, not advertised as
+    // a working GPT-Live integration. No invite creates these tokens.
+    const legacyConfig = getCoachToolsConfig()!;
+    const expiresAt = Date.now() + 60_000;
+    registerSession('tool-chan', es, expiresAt);
+    const browserToken = signSessionToken(legacyConfig.secret, 'browser', 'tool-chan', expiresAt);
+    const liveToolToken = signSessionToken(legacyConfig.secret, 'tool', 'tool-chan', expiresAt);
     assert.equal((await browserPut(`Bearer ${browserToken}`, { channel: 'tool-chan', tasks: [true, false, true], said: [0] })).status, 200);
     assert.equal((await browserPut(`Bearer ${liveToolToken}`, { channel: 'tool-chan', tasks: [true, true, true], said: [] })).status, 401, 'tool token cannot write');
     assert.equal((await browserPut(`Bearer ${browserToken}`, { channel: 'other', tasks: [true, true, true], said: [] })).status, 401, 'token bound to channel');
@@ -438,8 +436,6 @@ async function main() {
     if (savedJudge.key === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = savedJudge.key;
   }
 }
-
-const bearerOf = (header: string) => header.replace(/^Bearer /, '');
 
 main()
   .then(() => console.log('Saved progress, badges, review, stores, progress route, experimental coach tool and task judge passed'))

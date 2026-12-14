@@ -1,3 +1,11 @@
+/** Only locally constructed status information; never includes provider bodies. */
+export class FeedbackHttpError extends Error {
+  constructor(public readonly status: number) {
+    super(`Feedback HTTP ${status}`);
+    this.name = 'FeedbackHttpError';
+  }
+}
+
 /** Server-side Responses API request for transcript-grounded text feedback. */
 export async function requestStructuredFeedback(options: {
   apiKey: string;
@@ -23,7 +31,7 @@ export async function requestStructuredFeedback(options: {
     }),
     signal: AbortSignal.timeout(options.timeoutMs),
   });
-  if (!response.ok) throw new Error(`Feedback HTTP ${response.status}`);
+  if (!response.ok) throw new FeedbackHttpError(response.status);
   const data = await response.json() as {
     status?: string;
     output?: { type?: string; content?: { type?: string; text?: string }[] }[];

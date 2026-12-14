@@ -3,8 +3,8 @@ import { DEFAULT_SELECTION, getLesson, getLessonContext, getPracticeLanguage, ty
 import { CONVERSATION_BOUNDARY, SCREEN_CONTEXT, learnerNameContext } from './prompt-context';
 import { normalizeLearnerName } from './learner-name';
 
-// Prompt entry point. The invite route places this prompt on the OpenAI Realtime
-// vendor (`mllm.params.instructions`); agent-level instructions are ignored in
+// Prompt entry point. The invite route places this prompt on the OpenAI GPT-Live
+// vendor (`mllm.params.prompt`); agent-level instructions are ignored in
 // MLLM mode. Only the selected lesson is injected, plus one line for the
 // previous and next lesson — never the whole curriculum.
 

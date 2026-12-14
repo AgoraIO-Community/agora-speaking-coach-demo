@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { AgoraClient, Agent, Area, OpenAIRealtime } from 'agora-agents';
+import { AgoraClient, Agent, Area, OpenAIGPTLive } from 'agora-agents';
 import { ConvoAITokenBuilder } from 'agora-token';
 import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { DEFAULT_AGENT_UID, TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
@@ -8,10 +8,9 @@ import {
   DEFAULT_SELECTION, LESSON_IDS, LEVELS, PRACTICE_LANGUAGES,
   SESSION_MODES, getPracticeLanguage, isLessonId, isLevelId, isPracticeLanguage, isSessionMode, type LessonSelection,
 } from '@/lib/lessons';
-import { RUNTIME_PROFILE, resolveRealtimeVoice } from '@/lib/runtime-profile';
+import { RUNTIME_PROFILE, resolveLiveVoice } from '@/lib/runtime-profile';
 import { getScenarioConfig, getScenarioPrompt, parseReviewTerms } from '@/lib/agent-config';
 import { normalizeLearnerName } from '@/lib/learner-name';
-import { SESSION_TOKEN_TTL_MS, buildProgressTool, getCoachToolsConfig, registerSession, signSessionToken } from '@/lib/coach-tools';
 
 // agentUid identifies the AI in the RTC channel and shares its default with the client.
 const agentUid = String(DEFAULT_AGENT_UID);
@@ -67,7 +66,7 @@ export async function POST(request: NextRequest) {
     // with a clear error message rather than a silent failure. Values are never logged.
     const appId = requireEnv('NEXT_PUBLIC_AGORA_APP_ID');
     const appCertificate = requireEnv('NEXT_AGORA_APP_CERTIFICATE');
-    const openaiApiKey = requireEnv('OPENAI_API_KEY', ' (OpenAI API key used by Realtime and written recap)');
+    const openaiApiKey = requireEnv('OPENAI_API_KEY', ' (OpenAI API key used by GPT-Live and written recap)');
 
     // --- 2. Build and start the agent ---
 
@@ -86,22 +85,19 @@ export async function POST(request: NextRequest) {
       authToken: token,
     });
 
-    // Pipeline: speech-to-speech MLLM. OpenAI Realtime hears the learner's audio and
+    // Pipeline: speech-to-speech MLLM. OpenAI GPT-Live hears the learner's audio and
     // speaks the coach's reply directly; there is no separate STT, LLM or TTS stage.
-    // Instructions and greeting go on the vendor: agent-level instructions are
-    // ignored in MLLM mode. Browser transcripts are OpenAI Realtime's own transcriptions.
+    // Prompt and greeting go on the vendor: agent-level instructions are
+    // ignored in MLLM mode. The browser only displays transcript events actually delivered by RTM.
     const scenario = getScenarioConfig(selection, mode, learnerName);
     const pack = getPracticeLanguage(selection.language);
-    // EXPERIMENTAL, UNVERIFIED: optional read-only progress tool (practice only).
-    // Off by default; then the request is serialized exactly as without it.
-    const tools = mode === 'practice' ? getCoachToolsConfig() : null;
-    const toolExpiresAt = Date.now() + SESSION_TOKEN_TTL_MS;
-    if (tools) registerSession(channel_name, selection, toolExpiresAt);
+    // The earlier inline HTTP progress tool is not attached: GPT-Live requires
+    // MCP servers plus tool_enabled. This recipe has no MCP server.
     const agent = new Agent({
       client,
       // RTM is required for transcript events in the browser client.
-      // No business tools. enable_tools is true only for the experimental progress tool.
-      advancedFeatures: { enable_rtm: true, enable_tools: Boolean(tools) },
+      // No business tools. GPT-Live MCP tools are not configured in this recipe.
+      advancedFeatures: { enable_rtm: true, enable_tools: false },
       // Required for browser RTM events:
       // - data_channel: 'rtm' enables RTM delivery path for state/metrics/errors
       // - enable_error_message emits AGENT_ERROR payloads
@@ -114,20 +110,18 @@ export async function POST(request: NextRequest) {
         enable_metrics: true,
       },
       // No top-level turnDetection: its start/end-of-speech config belongs to the
-      // cascading ASR pipeline. Turn detection is set on the MLLM vendor below.
+      // cascading ASR pipeline. GPT-Live handles endpointing internally.
     }).withMllm(
-      new OpenAIRealtime({
+      new OpenAIGPTLive({
         apiKey: openaiApiKey,
-        model: process.env.OPENAI_REALTIME_MODEL || RUNTIME_PROFILE.mllm.model,
+        model: process.env.OPENAI_GPT_LIVE_MODEL || RUNTIME_PROFILE.mllm.model,
         // Optional per-pack voice, else the shared default.
-        voice: resolveRealtimeVoice(pack.voice),
-        instructions: getScenarioPrompt(selection, mode, { reviewTerms, coachTool: Boolean(tools), learnerName }),
-        ...(tools && { tools: [buildProgressTool(tools, channel_name, signSessionToken(tools.secret, 'tool', channel_name, toolExpiresAt))] }),
-        greetingMessage: scenario.greeting,
-        // Omit a forced language: learners switch between English guidance
-        // and their target language. This is caption transcription, not a
-        // separate speech-to-text stage feeding a cascading LLM.
-        inputAudioTranscription: { model: 'gpt-4o-mini-transcribe' },
+        voice: resolveLiveVoice(pack.voice),
+        prompt: getScenarioPrompt(selection, mode, { reviewTerms, learnerName }),
+        greeting: scenario.greeting,
+        // GPT-Live handles endpointing internally. Do not send Realtime-only
+        // input transcription or turn detection settings.
+        toolEnabled: false,
         inputModalities: ['audio'],
         outputModalities: ['text', 'audio'],
       }),
@@ -154,7 +148,6 @@ export async function POST(request: NextRequest) {
       agent_id: agentId,
       create_ts: Math.floor(Date.now() / 1000),
       state: 'RUNNING',
-      ...(tools && { progress_token: signSessionToken(tools.secret, 'browser', channel_name, toolExpiresAt), progress_expires_at: toolExpiresAt }),
     } as AgentResponse);
   } catch (error) {
     // Log the message only: SDK error objects can carry request details.

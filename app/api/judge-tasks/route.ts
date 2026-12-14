@@ -5,7 +5,7 @@ import {
   JUDGE_RESPONSE_SCHEMA, buildJudgeInstruction, formatJudgeTurns, groundJudged, prepareJudgeInput, type JudgeTasksResponse,
 } from '@/lib/task-judge';
 
-import { requestStructuredFeedback } from '@/lib/openai-text';
+import { FeedbackHttpError, requestStructuredFeedback } from '@/lib/openai-text';
 const unavailable = (reason?: string) => NextResponse.json({ available: false, ...(reason && { reason }) } satisfies JudgeTasksResponse);
 
 // Optional model-judged tasks: off unless NEXT_TASK_JUDGE=1. Uses the recap's
@@ -39,7 +39,8 @@ export async function POST(request: Request) {
       timeoutMs: 10000,
     });
     return NextResponse.json({ available: true, judged: groundJudged(candidate, input.turns, input.openTasks) } satisfies JudgeTasksResponse);
-  } catch {
-    return unavailable('The task judge could not be reached.');
+  } catch (error) {
+    if (error instanceof FeedbackHttpError) return unavailable(`The task judge request failed (HTTP ${error.status}).`);
+    return unavailable('The task judge could not be reached or returned no usable result.');
   }
 }

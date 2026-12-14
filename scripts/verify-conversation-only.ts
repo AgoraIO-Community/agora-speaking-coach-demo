@@ -27,7 +27,7 @@ async function main() {
   process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
   process.env.NEXT_AGORA_APP_CERTIFICATE = 'fedcba9876543210fedcba9876543210';
   process.env.OPENAI_API_KEY = 'synthetic-openai-key';
-  delete process.env.OPENAI_REALTIME_MODEL;
+  delete process.env.OPENAI_GPT_LIVE_MODEL;
   const { POST } = await import('../app/api/invite-agent/route');
   const originalCreate = Agent.prototype.createSession;
   let captured: Agent | null = null;
@@ -67,11 +67,11 @@ async function main() {
       assert.equal(actual.turnDetection, undefined, 'No top-level cascading turn detection in MLLM mode');
       const mllm = actual.mllm as MllmShape;
       assert.equal(mllm.enable, true);
-      assert.deepEqual(mllm.params?.input_audio_transcription, { model: 'gpt-4o-mini-transcribe' });
+      assert.equal(mllm.params?.input_audio_transcription, undefined);
       for (const key of ['language_codes', 'transcribe_user', 'transcribe_agent']) assert.equal(mllm.params?.[key], undefined);
       assert.equal(mllm.turn_detection, undefined);
-      assert.equal(mllm.vendor, 'openai');
-      assert.equal(mllm.params?.instructions, getScenarioPrompt(selection), JSON.stringify(body));
+      assert.equal(mllm.vendor, 'openai_gpt_live');
+      assert.equal(mllm.params?.prompt, getScenarioPrompt(selection), JSON.stringify(body));
       assert.equal(mllm.greeting_message, getScenarioConfig(selection).greeting);
       assert.equal(mllm.params?.voice, RUNTIME_PROFILE.mllm.voice, 'Shared default voice unless a pack sets one');
       assert.deepEqual(sessionOptions.remoteUids, ['voice-user']);
@@ -80,10 +80,10 @@ async function main() {
       names.add(sessionOptions.name);
     }
 
-    process.env.OPENAI_REALTIME_MODEL = 'gpt-realtime-2.1';
+    process.env.OPENAI_GPT_LIVE_MODEL = 'gpt-live-1.1';
     await invite({ practice_language: 'el' });
-    assert.equal(((captured as unknown as Agent).mllm as MllmShape).params?.model, 'gpt-realtime-2.1');
-    delete process.env.OPENAI_REALTIME_MODEL;
+    assert.equal(((captured as unknown as Agent).mllm as MllmShape).params?.model, 'gpt-live-1.1');
+    delete process.env.OPENAI_GPT_LIVE_MODEL;
 
     // learner_name: optional, normalized, invalid → absent (never a 400), never logged.
     const logged: string[] = [];
@@ -112,14 +112,14 @@ async function main() {
         const response = await invite({ practice_language: 'el', learner_name: value });
         assert.equal(response.status, 200, `learner_name ${JSON.stringify(value)} never fails the request`);
         const named = (captured as unknown as Agent).mllm as MllmShape;
-        assert.equal(named.params?.instructions, getScenarioPrompt(elSelection, 'practice', { learnerName: expected }), `learner_name ${JSON.stringify(value)}`);
+        assert.equal(named.params?.prompt, getScenarioPrompt(elSelection, 'practice', { learnerName: expected }), `learner_name ${JSON.stringify(value)}`);
         assert.equal(named.greeting_message, getScenarioConfig(elSelection, 'practice', expected).greeting);
-        if (expected === null) assert.equal(named.params?.instructions, getScenarioPrompt(elSelection), 'invalid name is treated as absent');
+        if (expected === null) assert.equal(named.params?.prompt, getScenarioPrompt(elSelection), 'invalid name is treated as absent');
       }
       const scene = await invite({ practice_language: 'el', mode: 'scene', learner_name: 'Priya' });
       assert.equal(scene.status, 200);
       const sceneNamed = (captured as unknown as Agent).mllm as MllmShape;
-      assert.equal(sceneNamed.params?.instructions, getScenarioPrompt(elSelection, 'scene', { learnerName: 'Priya' }));
+      assert.equal(sceneNamed.params?.prompt, getScenarioPrompt(elSelection, 'scene', { learnerName: 'Priya' }));
       assert.equal(sceneNamed.greeting_message, getScenarioConfig(elSelection, 'scene').greeting, 'scene greeting stays in character');
       // A failing start (missing key) must not log the name either.
       const savedKey = process.env.OPENAI_API_KEY;
@@ -138,14 +138,14 @@ async function main() {
       const practice = await invite({ ...body, mode: 'practice' });
       assert.equal(practice.status, 200);
       const practiceMllm = (captured as unknown as Agent).mllm as MllmShape;
-      assert.equal(practiceMllm.params?.instructions, getScenarioPrompt(selection, 'practice'));
+      assert.equal(practiceMllm.params?.prompt, getScenarioPrompt(selection, 'practice'));
       const practiceName = sessionOptions.name;
       const scene = await invite({ ...body, mode: 'scene' });
       assert.equal(scene.status, 200, 'Scene round starts');
       const sceneMllm = (captured as unknown as Agent).mllm as MllmShape;
-      assert.equal(sceneMllm.params?.instructions, getScenarioPrompt(selection, 'scene'), `${pack.id}: scene instructions on the vendor`);
+      assert.equal(sceneMllm.params?.prompt, getScenarioPrompt(selection, 'scene'), `${pack.id}: scene instructions on the vendor`);
       assert.equal(sceneMllm.greeting_message, getScenarioConfig(selection, 'scene').greeting);
-      assert.notEqual(sceneMllm.params?.instructions, practiceMllm.params?.instructions);
+      assert.notEqual(sceneMllm.params?.prompt, practiceMllm.params?.prompt);
       assert.notEqual(sceneMllm.greeting_message, practiceMllm.greeting_message);
       assert.equal(sessionOptions.channel, 'voice-only-channel', 'Scene restarts on the same channel');
       assert.notEqual(sessionOptions.name, practiceName, 'Scene restart gets a unique agent name');

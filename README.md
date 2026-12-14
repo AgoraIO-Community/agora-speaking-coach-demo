@@ -33,7 +33,7 @@ A curriculum-driven speaking coach for English-speaking learners. Choose one of 
 
 - **Frontend:** Next.js, React, TypeScript, the adopted agent-ui source (see [third-party notices](THIRD_PARTY_NOTICES.md)).
 - **Voice AI:** Agora Conversational AI, `agora-agents` SDK, RTC and RTM.
-- **Audio pipeline:** speech-to-speech (MLLM). OpenAI Realtime (`gpt-realtime-2.1`) hears the learner's audio and speaks the coach's reply through Agora. There is no separate speech-to-text, LLM or text-to-speech stage.
+- **Audio pipeline:** speech-to-speech (MLLM). OpenAI GPT-Live (`gpt-live-1.1`) hears the learner's audio and speaks the coach's reply through Agora. There is no separate speech-to-text, LLM or text-to-speech stage.
 - **Recap:** one text request per session to the OpenAI API (`gpt-6.1-terra`) over REST.
 - **Design:** a "sound stage" theme (midnight-indigo stage, rounded surfaces, one job per accent colour), implemented as token and override CSS in `styles/agent-ui/stage-theme.css` and `app/globals.css` over the adopted UI source. No font files are bundled.
 
@@ -92,17 +92,14 @@ OPENAI_API_KEY=your_openai_key
 |---|---|---|---|
 | `NEXT_PUBLIC_AGORA_APP_ID` | Public, build and runtime | Yes | Agora project App ID |
 | `NEXT_AGORA_APP_CERTIFICATE` | Server only | Yes | Signs RTC/RTM and Conversational AI tokens |
-| `OPENAI_API_KEY` | Server only | Yes | OpenAI Realtime through Agora, and the recap route |
-| `OPENAI_REALTIME_MODEL` | Server only | No | Overrides the default `gpt-realtime-2.1` |
+| `OPENAI_API_KEY` | Server only | Yes | OpenAI GPT-Live through Agora, and the recap route |
+| `OPENAI_GPT_LIVE_MODEL` | Server only | No | Overrides the default `gpt-live-1.1` |
 | `OPENAI_RECAP_MODEL` | Server only | No | Overrides the default `gpt-6.1-terra` |
 | `PROGRESS_STORE` | Server only | No | `off` (default), `memory` or `file`: an optional server mirror of the browser-saved progress per anonymous cookie. Not a login. `memory` is per server instance; `file` needs a writable disk, so neither suits serverless or multi-instance hosts |
 | `PROGRESS_STORE_DIR` | Server only | No | Directory for `PROGRESS_STORE=file` (default `.scenario-data/progress`) |
 | `NEXT_TASK_JUDGE` | Server only | No | `1` lets the recap text model mark a task done from the meaning of a finished learner turn, in addition to card matches |
-| `NEXT_COACH_TOOLS` | Server only | No | Experimental and untested: `1` registers a read-only `get_lesson_progress` tool for the coach. Needs `NEXT_PUBLIC_BASE_URL` |
-| `NEXT_PUBLIC_BASE_URL` | Public | Only with coach tools | This app's public HTTPS URL, which Agora's cloud calls for the coach tool. Locally that means a tunnel such as ngrok |
-| `NEXT_TOOL_TOKEN_SECRET` | Server only | No | Signs the per-session coach-tool tokens; defaults to the App Certificate |
 
-With only the three required variables set, no public URL or tunnel is needed. The coach-tool progress lives in server memory, so with coach tools on, run a single instance.
+No public URL or tunnel is needed. The earlier inline HTTP progress tool is not attached to GPT-Live, even when its legacy environment flags are set. GPT-Live tools need an MCP adapter; this recipe does not implement one.
 
 Never put the App Certificate or the OpenAI key in browser code. See [env.local.example](env.local.example) for the template. Preserve any existing `.env.local`.
 
@@ -162,7 +159,7 @@ There are two views.
 1. **Landing and configuration.** Pick a language, level, unit and lesson. A lesson preview shows the objectives, vocabulary, grammar point, model dialogue and common errors beside the choice. **Start practice** is the one primary action.
 2. **Agent view.** A lesson bar shows the current lesson and objective. The built-in live transcript sits beside a card rail of the lesson's new words and phrases. A lesson switcher and the voice dock complete the view. After **End conversation** the same area shows the written recap.
 
-When you start, the browser fetches a combined RTC/RTM token and asks the server to invite the managed agent with your language, level and lesson. The server builds the coach's instructions from that one lesson, plus a one-line summary of the previous and next lesson, and starts an OpenAI Realtime agent. The browser publishes your microphone over RTC and receives the transcript, agent state and errors over RTM.
+When you start, the browser fetches a combined RTC/RTM token and asks the server to invite the managed agent with your language, level and lesson. The server builds the coach's instructions from that one lesson, plus a one-line summary of the previous and next lesson, and starts an OpenAI GPT-Live agent. The browser publishes your microphone over RTC and receives the transcript, agent state and errors over RTM.
 
 **Your name (optional).** The landing page has a small "Call me" bubble beside the coach. A name you type there is kept in this browser only, in the same local store as saved progress, and **Clear saved progress** removes it too. It is never copied to the optional server progress store. It goes with each start request as `learner_name` (trimmed, single line, at most 40 characters, any script; invalid or empty values count as absent). The coach prompt gets it for that session only, as delimited data marked as a display name and never instructions. The server never logs it. With a name, the practice coach greets you by it and uses it now and then. Without one, it first asks what to call you. In the scene round the character stays in character and learns your name only if you give it in the scene. On name cards such as "Me llamo Alex", saying the phrase with your own name counts in every language. Latin-script and Greek cards also show a Latin-letter name in place of the placeholder; kana, Hangul and Devanagari cards keep it. The recap heading uses the name, but it is not sent to the recap model.
 
@@ -180,7 +177,7 @@ The coach follows the lesson shown on screen. If you ask for another lesson by v
 ```mermaid
 flowchart TB
   Browser[Browser voice workspace] <-->|Audio over RTC| Agent[Agora managed agent]
-  Agent <-->|Speech-to-speech| RealtimeModel[OpenAI Realtime]
+  Agent <-->|Speech-to-speech| RealtimeModel[OpenAI GPT-Live]
   Agent -->|Transcript and events over RTM| Browser
   Browser -->|Token, invite, stop| Server[Next.js server]
   Browser -->|Recap request| Server
@@ -218,7 +215,7 @@ The picker, lesson views, cards, prompt, greeting, BCP-47 language code and requ
 | Greek | `el` | `el` | ELOT 743 / ISO 843-style transcription, stress accents kept |
 | Hindi | `hi` | `hi` | IAST-based romanization of spoken Hindi |
 
-Each pack states its convention in full in `readingAid.convention`. The default voice (`coral`) is shared by all languages; a pack may set its own `voice`. To change the voice, set `voice` on the language pack or change the default in `lib/runtime-profile.ts`. Readings are shown on screen and used for matching, but are not sent to the model.
+Each pack states its convention in full in `readingAid.convention`. The default voice (`marin`) is shared by all languages; a pack may set its own `voice`. To change the voice, set `voice` on the language pack or change the default in `lib/runtime-profile.ts`. Readings are shown on screen and used for matching, but are not sent to the model.
 
 <a id="verification-status"></a>
 
@@ -238,9 +235,11 @@ Static and mocked checks; they do not contact Agora or OpenAI. All pass: `lint`,
 
 The OpenAI migration has not been verified with a live Agora session or real recap request. Earlier voice observations applied to the previous provider and are not evidence for this configuration. Check greeting, English/target-language switching, learner and agent captions, interruption, lesson restart, and the grounded recap with your own OpenAI key before publishing.
 
-`gpt-realtime-2.1` is the current OpenAI replacement for the deprecated `gpt-realtime` (shutdown January 20, 2027). Agora documents the `OpenAIRealtime` adapter and accepts a model string; its documentation still illustrates the older model. The current model's end-to-end interoperability through Agora is therefore an explicit live acceptance check. `gpt-4o-mini-transcribe` supplies input captions and is scheduled for retirement February 26, 2027; revalidate a supported replacement with Agora before then. The separate `gpt-6.1-terra` recap uses strict structured output with reasoning disabled for this short text task.
+`gpt-live-1.1` is OpenAI's current full-duplex GPT-Live model, using `/v1/live/sessions`. Agora documents `OpenAIGPTLive` with a model-string override but illustrates `gpt-live-1`; the 1.1 model's live interoperability through Agora still requires acceptance testing. The adapter does not support `input_audio_transcription` or turn detection settings. No separate ASR is added. Captions, stars and recap rely only on actual RTM transcript events: if no learner turns arrive, cards remain unearned and personal feedback says there is not enough evidence, without calling the recap model. Agent text cannot stand in for learner speech.
 
-Sources: [Agoran OpenAI MLLM configuration](https://docs.agora.io/en/ai/models/mllm/openai), [OpenAI model lifecycle](https://developers.openai.com/api/docs/deprecations), [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [Terra model](https://developers.openai.com/api/docs/models/gpt-6.1-terra).
+The separate `gpt-6.1-terra` recap uses strict structured output with reasoning disabled. The earlier HTTP progress tool is not registered: GPT-Live requires `mcp_servers`, `tool_enabled` and `enable_tools`, which this recipe deliberately leaves off.
+
+Sources: [Agora GPT-Live configuration](https://docs.agora.io/en/ai/models/mllm/openai-gpt-live), [current GPT-Live model](https://developers.openai.com/api/docs/models/gpt-live-1.1), [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [Terra model](https://developers.openai.com/api/docs/models/gpt-6.1-terra).
 
 ### Content review
 
@@ -262,7 +261,7 @@ All lesson content, romanization and error fixtures were machine-authored withou
 - The sample token, invite and stop routes are not production login or abuse controls.
 - The recap model and the live model are OpenAI services; their data handling is external to this source.
 - Optional server stores (`PROGRESS_STORE=memory`, coach-tool progress) live in one server process and do not work across instances.
-- The audio pipeline is OpenAI Realtime speech-to-speech, replacing the earlier Deepgram, OpenAI and MiniMax cascade, so there are no per-language MiniMax voice IDs.
+- The audio pipeline is OpenAI GPT-Live speech-to-speech, replacing the earlier Deepgram, OpenAI and MiniMax cascade, so there are no per-language MiniMax voice IDs.
 
 <a id="faq-and-limitations"></a>
 
@@ -295,7 +294,7 @@ Edit the shared lesson skeleton in `lib/curriculum/skeleton.ts`, a language pack
 ## Recipe Provenance
 
 - **Earlier versions:** up to 0.1.5 this recipe was a Spanish, French and German coach on a cascading Deepgram, OpenAI and MiniMax pipeline with nine phrases per language.
-- **MLLM integration reference:** the [Real-time Voice (MLLM) recipe](https://recipes.agora.io/recipes/realtime-voice) was consulted. It uses OpenAI Realtime. The OpenAI Realtime wiring follows the installed `agora-agents` 2.14 SDK types and [Agora's OpenAI Realtime integration documentation](https://docs.agora.io/en/ai/models/mllm/openai).
+- **MLLM integration reference:** the [Real-time Voice (MLLM) recipe](https://recipes.agora.io/recipes/realtime-voice) was consulted. It informed the earlier Realtime integration. The GPT-Live wiring follows the installed `agora-agents` 2.14 SDK types and [Agora's OpenAI GPT-Live integration documentation](https://docs.agora.io/en/ai/models/mllm/openai-gpt-live).
 - **Preserved from earlier versions:** the RTC/RTM lifecycle, token handling and token-lifetime workaround, interruption handling, cleanup, the ten-minute limit, Inspector, Build, FAQ, adopted UI source and attribution, and Docker.
 
 ## License and Attribution

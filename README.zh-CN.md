@@ -33,7 +33,7 @@
 
 - **前端：** Next.js、React、TypeScript，以及采用的 agent-ui 源代码（参见[第三方声明](THIRD_PARTY_NOTICES.md)）。
 - **语音 AI：** Agora Conversational AI、`agora-agents` SDK、RTC 和 RTM。
-- **音频处理链路：** 语音到语音（MLLM）。OpenAI Realtime（`gpt-realtime-2.1`）接收学习者的音频，并通过 Agora 播放教练的回复。不存在独立的语音转文字、大语言模型或文字转语音阶段。
+- **音频处理链路：** 语音到语音（MLLM）。OpenAI GPT-Live（`gpt-live-1.1`）接收学习者的音频，并通过 Agora 播放教练的回复。不存在独立的语音转文字、大语言模型或文字转语音阶段。
 - **总结：** 每次会话通过 REST 向 OpenAI API（`gpt-6.1-terra`）发送一次文本请求。
 - **设计：** "sound stage"（舞台）主题（午夜靛蓝色舞台、圆角界面、每种强调色只承担一种用途），通过 `styles/agent-ui/stage-theme.css` 和 `app/globals.css` 中的设计令牌与覆盖样式实现，基于采用的 UI 源代码。未打包任何字体文件。
 
@@ -92,17 +92,14 @@ OPENAI_API_KEY=your_openai_key
 |---|---|---|---|
 | `NEXT_PUBLIC_AGORA_APP_ID` | 公开，构建和运行时 | 是 | Agora 项目 App ID |
 | `NEXT_AGORA_APP_CERTIFICATE` | 仅服务端 | 是 | 为 RTC/RTM 和 Conversational AI 令牌签名 |
-| `OPENAI_API_KEY` | 仅服务端 | 是 | 通过 Agora 使用 OpenAI Realtime，以及总结路由 |
-| `OPENAI_REALTIME_MODEL` | 仅服务端 | 否 | 覆盖默认值 `gpt-realtime-2.1` |
+| `OPENAI_API_KEY` | 仅服务端 | 是 | 通过 Agora 使用 OpenAI GPT-Live，以及总结路由 |
+| `OPENAI_GPT_LIVE_MODEL` | 仅服务端 | 否 | 覆盖默认值 `gpt-live-1.1` |
 | `OPENAI_RECAP_MODEL` | 仅服务端 | 否 | 覆盖默认值 `gpt-6.1-terra` |
 | `PROGRESS_STORE` | 仅服务端 | 否 | `off`（默认）、`memory` 或 `file`：按匿名 Cookie 在服务端可选地镜像浏览器中保存的进度。这不是登录功能。`memory` 仅限单个服务器实例；`file` 需要可写磁盘，因此两者都不适合 Serverless 或多实例部署 |
 | `PROGRESS_STORE_DIR` | 仅服务端 | 否 | `PROGRESS_STORE=file` 时使用的目录（默认 `.scenario-data/progress`） |
 | `NEXT_TASK_JUDGE` | 仅服务端 | 否 | `1`：除卡片匹配外，还允许总结用的文本模型根据学习者已完成发言的含义将任务标记为完成 |
-| `NEXT_COACH_TOOLS` | 仅服务端 | 否 | 实验性且未经测试：`1` 会为教练注册一个只读的 `get_lesson_progress` 工具。需要 `NEXT_PUBLIC_BASE_URL` |
-| `NEXT_PUBLIC_BASE_URL` | 公开 | 仅在使用教练工具时 | 本应用的公开 HTTPS URL，Agora 云端会调用它来使用教练工具。在本地运行时需要使用 ngrok 等隧道 |
-| `NEXT_TOOL_TOKEN_SECRET` | 仅服务端 | 否 | 为每个会话的教练工具令牌签名；默认使用 App Certificate |
 
-只设置三个必需变量时，不需要公开 URL 或隧道。教练工具的进度保存在服务端内存中，因此启用教练工具时请只运行单个实例。
+不需要公开 URL 或隧道。旧 HTTP 进度工具不会连接到 GPT-Live；增加工具需要 MCP 适配器。
 
 切勿将 App Certificate 或 OpenAI 密钥放入浏览器代码中。配置模板参见 [env.local.example](env.local.example)。请保留已有的 `.env.local`。
 
@@ -164,7 +161,7 @@ App ID 会在构建时嵌入浏览器端代码包中。App Certificate 和 OpenA
 1. **首页与配置。** 选择语言、级别、单元和课程。课程预览会在所选课程旁显示学习目标、词汇、语法要点、示范对话和常见错误。**Start practice** 是唯一的主要操作。
 2. **Agent 视图。** 课程栏显示当前课程和学习目标。内置的实时转写与课程新词和短语的卡片栏并排显示。课程切换器和语音控制栏完善了该视图。点击 **End conversation** 后，同一区域会显示书面总结。
 
-开始时，浏览器会获取一个组合的 RTC/RTM 令牌，并请服务端邀请托管的 Agent，同时传入你选择的语言、级别和课程。服务端仅根据该课程构建教练的指令，并附上前一课和后一课的一行摘要，然后启动 OpenAI Realtime Agent。浏览器通过 RTC 发布你的麦克风音频，并通过 RTM 接收转写文本、Agent 状态和错误信息。
+开始时，浏览器会获取一个组合的 RTC/RTM 令牌，并请服务端邀请托管的 Agent，同时传入你选择的语言、级别和课程。服务端仅根据该课程构建教练的指令，并附上前一课和后一课的一行摘要，然后启动 OpenAI GPT-Live Agent。浏览器通过 RTC 发布你的麦克风音频，并通过 RTM 接收转写文本、Agent 状态和错误信息。
 
 **你的名字（可选）。** 首页上教练旁边有一个小小的 "Call me" 气泡。你在这里输入的名字只保存在当前浏览器中，与已保存的进度存放在同一个本地存储里，**Clear saved progress** 也会将其清除。它永远不会被复制到可选的服务端进度存储中。每次开始请求时，它会作为 `learner_name` 一起发送（去除首尾空白、单行、最多 40 个字符、任何文字均可；无效或空值视为未提供）。教练提示词仅在该会话中获得这个名字，并以带分隔符、标记为显示名称的数据形式提供，绝不作为指令。服务端从不记录它。有名字时，练习教练会用它来问候你，并不时称呼你；没有名字时，教练会先问你希望怎么称呼。在场景环节中，角色会保持角色身份，只有当你在场景中说出名字时才会知道它。在 "Me llamo Alex" 这类名字卡片上，用你自己的名字说出该短语，在所有语言中都会计入。拉丁字母和希腊语卡片还会用拉丁字母书写的名字替换占位符；假名、韩文和天城文卡片则保留占位符。总结标题会使用这个名字，但它不会被发送给总结模型。
 
@@ -182,7 +179,7 @@ App ID 会在构建时嵌入浏览器端代码包中。App Certificate 和 OpenA
 ```mermaid
 flowchart TB
   Browser[Browser voice workspace] <-->|Audio over RTC| Agent[Agora managed agent]
-  Agent <-->|Speech-to-speech| RealtimeModel[OpenAI Realtime]
+  Agent <-->|Speech-to-speech| RealtimeModel[OpenAI GPT-Live]
   Agent -->|Transcript and events over RTM| Browser
   Browser -->|Token, invite, stop| Server[Next.js server]
   Browser -->|Recap request| Server
@@ -222,7 +219,7 @@ flowchart TB
 | 希腊语 | `el` | `el` | ELOT 743 / ISO 843 式转写，保留重音符号 |
 | 印地语 | `hi` | `hi` | 基于 IAST 的印地语口语罗马化 |
 
-每个语言包都在 `readingAid.convention` 中完整说明其约定。默认语音（`coral`）由所有语言共用；语言包可以设置自己的 `voice`。要更改语音，请在语言包上设置 `voice`，或修改 `lib/runtime-profile.ts` 中的默认值。罗马字读音显示在屏幕上并用于匹配，但不会发送给模型。
+每个语言包都在 `readingAid.convention` 中完整说明其约定。默认语音（`marin`）由所有语言共用；语言包可以设置自己的 `voice`。要更改语音，请在语言包上设置 `voice`，或修改 `lib/runtime-profile.ts` 中的默认值。罗马字读音显示在屏幕上并用于匹配，但不会发送给模型。
 
 <a id="verification-status"></a>
 
@@ -240,9 +237,9 @@ flowchart TB
 
 ### 2. 实时会话
 
-迁移至 OpenAI 后，尚未验证真实 Agora 语音会话或总结请求。旧提供商的观察结果不能证明当前配置可用。发布前请使用自己的 OpenAI 密钥验证问候、英语与目标语言切换、双方字幕、打断、课程重启和基于真实引用的总结。
+当前使用 OpenAI 全双工语音模型 `gpt-live-1.1` 和 Agora 的 `OpenAIGPTLive`，端点为 `/v1/live/sessions`，声音为 `marin`。Agora 示例仍是旧 `gpt-live-1`，因此 1.1 的真实互通性尚未验证。请使用真实密钥检查语言切换、字幕、打断、课程重启和总结。
 
-默认使用当前 `gpt-realtime-2.1`。Agora 的 `OpenAIRealtime` 接受模型字符串，但官方示例仍使用旧模型，因此当前模型通过 Agora 的互通性仍需实测。输入字幕模型 `gpt-4o-mini-transcribe` 计划于 2027 年 2 月 26 日停用，届时需先验证 Agora 支持的替代模型。总结和可选任务判断单独使用 `gpt-6.1-terra` Responses API，启用严格 JSON 输出并关闭推理。详情及来源参见[英文版](README.md#2-live-sessions)。
+该适配器不支持 `input_audio_transcription` 或轮次检测配置。本例不会另加 ASR，只使用真实 RTM 发言生成字幕、进度和总结。如果没有学习者发言，卡片与星星不会凭空获得，个人反馈会显示证据不足且不调用总结模型。旧 HTTP 进度工具不会连接；增加工具需要 MCP 适配器。详情及来源见[英文版](README.md#2-live-sessions)。
 
 ### 内容审核
 
@@ -264,7 +261,7 @@ flowchart TB
 - 示例令牌、邀请和停止路由不是生产环境的登录或滥用防护措施。
 - 总结模型和实时模型均为 OpenAI 服务；其数据处理不属于本源代码的范围。
 - 可选的服务端存储（`PROGRESS_STORE=memory`、教练工具进度）位于单个服务器进程中，无法跨实例工作。
-- 音频处理链路采用 OpenAI Realtime 语音到语音，取代了早期的 Deepgram、OpenAI 和 MiniMax 级联链路，因此不存在按语言配置的 MiniMax 语音 ID。
+- 音频处理链路采用 OpenAI GPT-Live 语音到语音，取代了早期的 Deepgram、OpenAI 和 MiniMax 级联链路，因此不存在按语言配置的 MiniMax 语音 ID。
 
 <a id="faq-and-limitations"></a>
 
@@ -299,7 +296,6 @@ flowchart TB
 ## 来源说明
 
 - **早期版本：** 在 0.1.5 及之前的版本中，本 recipe 是一个西班牙语、法语和德语教练，基于级联的 Deepgram、OpenAI 和 MiniMax 流水线，每种语言包含九个短语。
-- **MLLM 集成参考：** 参考了 [Real-time Voice (MLLM) recipe](https://recipes.agora.io/recipes/realtime-voice)。该 recipe 使用 OpenAI Realtime。OpenAI Realtime 的接入遵循已安装的 `agora-agents` 2.14 SDK 类型定义，以及 [OpenAI 的 Live API 文档](https://docs.agora.io/en/ai/models/mllm/openai)。
 - **从早期版本保留的内容：** RTC/RTM 生命周期、令牌处理及令牌有效期的变通方案、打断处理、清理、十分钟时限、Inspector、Build、FAQ、采用的 UI 源代码及其署名，以及 Docker。
 
 ## 许可与署名
@@ -311,3 +307,5 @@ flowchart TB
 - **[Recipes](https://recipes.agora.io/)：** 探索更多 Agora 演示和集成。
 - **[Docs](https://docs.agora.io/en/ai)：** 学习构建和扩展语音 Agent。
 - **[Console](https://console.agora.io/)：** 创建项目，管理凭据和用量。
+
+- [Agora GPT-Live](https://docs.agora.io/en/ai/models/mllm/openai-gpt-live) · [GPT-Live-1.1](https://developers.openai.com/api/docs/models/gpt-live-1.1)

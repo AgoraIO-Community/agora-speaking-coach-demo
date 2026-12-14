@@ -28,9 +28,9 @@ for (const file of ['app/page.tsx', 'components/LandingPage.tsx']) {
   assert.ok(!/entry=recipes|skipEntryDialog/.test(read(file)), 'Do not couple entry behavior to Recipes: ' + file);
 }
 assert.ok(read('app/api/invite-agent/route.ts').includes('RUNTIME_PROFILE.mllm.model'), 'Invite must consume runtime-profile: mllm.model');
-// The voice comes from runtime-profile through resolveRealtimeVoice (pack voice, then shared default).
-assert.ok(read('app/api/invite-agent/route.ts').includes('resolveRealtimeVoice(pack.voice)'), 'Invite must resolve the voice through runtime-profile');
-assert.ok(read('lib/runtime-profile.ts').includes('RUNTIME_PROFILE.mllm.voice'), 'resolveRealtimeVoice falls back to RUNTIME_PROFILE.mllm.voice');
+// The voice comes from runtime-profile through resolveLiveVoice (pack voice, then shared default).
+assert.ok(read('app/api/invite-agent/route.ts').includes('resolveLiveVoice(pack.voice)'), 'Invite must resolve the voice through runtime-profile');
+assert.ok(read('lib/runtime-profile.ts').includes('RUNTIME_PROFILE.mllm.voice'), 'resolveLiveVoice falls back to RUNTIME_PROFILE.mllm.voice');
 assert.ok(read('app/api/recap/route.ts').includes('RUNTIME_PROFILE.recap.model'), 'Recap must consume runtime-profile: recap.model');
 assert.match(read('env.local.example'), /^OPENAI_API_KEY=$/m, 'env.local.example must list the server-only OpenAI key with a blank value.');
 assert.ok(!/NEXT_PUBLIC_[A-Z_]*OPENAI/.test(read('env.local.example')), 'The OpenAI key must never be a public variable.');

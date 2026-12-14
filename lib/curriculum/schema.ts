@@ -129,12 +129,12 @@ export interface LanguagePack {
   /** Compact picker labels; full names remain available to assistive technology. */
   pickerLabel?: { nativeName: string; name: string };
   /**
-   * BCP-47 language metadata for this curriculum pack. Realtime input
-   * transcription does not force a language, allowing bilingual practice.
+   * BCP-47 language metadata for this curriculum pack. GPT-Live selects
+   * spoken languages from the prompt and audio, not a transcription setting.
    */
   languageCode: string;
   /**
-   * Optional OpenAI Realtime voice for this language. Absent means the shared
+   * Optional OpenAI GPT-Live voice for this language. Absent means the shared
    * default `RUNTIME_PROFILE.mllm.voice`.
    */
   voice?: string;

@@ -24,7 +24,7 @@ const questions = [
   {
     question: 'How does the voice pipeline work?',
     answer:
-      'Your browser joins an Agora RTC channel. A OpenAI Realtime speech-to-speech model joins the same channel, listens to your audio and replies with audio. There is no separate speech-to-text, text model or text-to-speech step.',
+      'Your browser joins an Agora RTC channel. A OpenAI GPT-Live speech-to-speech model joins the same channel, listens to your audio and replies with audio. There is no separate speech-to-text, text model or text-to-speech step.',
   },
   {
     question: 'How do I change lesson?',
@@ -34,7 +34,7 @@ const questions = [
   {
     question: 'How do the word cards work?',
     answer:
-      'The six cards are the lesson’s new words. A card is “heard” when the coach says it and collected (“You said it”) when one of your finished turns contains it. “On your own” means you said it before the coach had just said it, and “Brought back” means you said it again in a later session. “The coach understood you” means the transcript had a close match, not the exact words. The transcript comes from the model’s own transcription, so a word can be missed; a missing mark is “not yet”, never a judgment.',
+      'The six cards are the lesson’s new words. A card is “heard” when the coach says it and collected (“You said it”) when one of your finished turns contains it. “On your own” means you said it before the coach had just said it, and “Brought back” means you said it again in a later session. “The coach understood you” means the transcript had a close match, not the exact words. Cards rely on real transcript events. If no learner transcript arrives, cards remain unearned and personal feedback is unavailable; a missing mark is “not yet”, never a judgment.',
   },
   {
     question: 'What are the stars and the scene round?',

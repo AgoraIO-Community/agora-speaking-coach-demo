@@ -25,9 +25,9 @@ export const presentation: ScenarioPresentation = {
       title: 'Corrections from your real turns & written recap',
     },
   ],
-  builtWith: ['Agora Conversational AI', 'Agents SDK', 'OpenAI Realtime', 'Next.js'],
+  builtWith: ['Agora Conversational AI', 'Agents SDK', 'OpenAI GPT-Live', 'Next.js'],
   startLabel: 'Start practice',
-  boundaryShort: 'Voice coaching with OpenAI Realtime; feedback comes from transcribed text. No pronunciation scores, no level ratings and no saved progress.',
+  boundaryShort: 'Voice coaching with OpenAI GPT-Live; feedback comes from transcribed text. No pronunciation scores, no level ratings and no saved progress.',
   outcomes: [
     { id: 'practiced', label: 'I practiced useful expressions' },
     { id: 'clearer', label: 'I understand an expression better' },
@@ -48,7 +48,7 @@ export const presentation: ScenarioPresentation = {
       { "title": "Change the shared lesson skeleton", "path": "lib/curriculum/skeleton.ts" },
       { "title": "Change the coach’s instructions", "path": "lib/agent-config.ts" },
       { "title": "Choose the model and voice", "path": "lib/runtime-profile.ts" },
-      { "title": "Tune the OpenAI Realtime pipeline and turn detection", "path": "app/api/invite-agent/route.ts" },
+      { "title": "Tune the OpenAI GPT-Live pipeline and turn detection", "path": "app/api/invite-agent/route.ts" },
       { "title": "Adapt progress tracking and the recap", "path": "lib/progress.ts" },
       { "title": "Adapt the written recap rules", "path": "lib/recap.ts" },
       { "title": "Adapt this scenario’s value and UI content", "path": "lib/presentation.ts" }

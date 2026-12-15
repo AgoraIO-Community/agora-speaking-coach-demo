@@ -1,0 +1,318 @@
+/* Reference-inspired landing composition. Uses the existing UI kit and live setup actions. */
+:root .landing {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.1fr) minmax(240px, 0.88fr) minmax(340px, 1fr);
+  grid-template-rows: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-areas: 'hero stage path' 'langs action preview';
+  align-items: stretch;
+  gap: clamp(14px, 1.4vw, 24px);
+  padding: 16px 24px 20px;
+  min-height: 0;
+  height: 100%;
+}
+:root .landing .lesson-sidebar { display: contents; }
+:root .landing .panel { border-radius: 26px; border: 1.5px solid var(--line-bright); box-shadow: 0 5px 0 color-mix(in srgb, var(--line) 55%, transparent), 0 12px 28px rgb(76 39 120 / 0.06); padding: 18px; }
+:root .landing .landing-hero { grid-area: hero; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 0; gap: 16px; }
+:root .landing .hero-eyebrow { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; padding: 7px 12px; background: var(--surface-raised); color: var(--violet-text); border-radius: 99px; font-size: 11px; font-weight: 800; }
+:root .landing .hero-eyebrow svg { width: 18px; height: 18px; }
+:root .landing .hero-headline { font-size: clamp(30px, 3.15vw, 54px); font-weight: 850; letter-spacing: -1.8px; line-height: 1.04; color: var(--foreground); }
+:root .landing .hero-headline > span { display: block; color: var(--violet-text); font-size: 0.62em; letter-spacing: -0.8px; margin-top: 10px; line-height: 1.15; }
+:root .landing .hero-description { font-size: clamp(13px, 1.04vw, 17px); line-height: 1.5; max-width: 390px; color: var(--muted-foreground); }
+:root .landing .hero-features { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; list-style: none; padding: 0; margin: 0; max-width: 370px; }
+:root .landing .hero-features li { display: grid; justify-items: start; gap: 7px; font-size: 10px; font-weight: 650; line-height: 1.3; color: var(--foreground); }
+:root .landing .hero-features svg { width: 36px; height: 36px; padding: 8px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); color: var(--violet-text); box-shadow: 0 3px 0 var(--line); }
+:root .landing .hero-features li:nth-child(3) svg { color: var(--coral); }
+:root .landing .hero-features li:nth-child(4) svg { color: var(--sky); }
+:root .landing .landing-stage { grid-area: stage; display: flex; align-items: center; justify-content: flex-end; gap: 0; padding: 0; overflow: visible; min-height: 0; text-align: center; }
+:root .landing .landing-stage .hello-bubble { position: relative; inset: auto; flex-shrink: 0; align-self: flex-end; width: auto; min-width: 110px; max-width: 200px; padding: 11px 15px; margin: 0 0 -12px; transform: none; z-index: 2; box-shadow: 0 7px 20px rgb(76 39 120 / 0.13); border: 1px solid var(--line); }
+:root .landing .hello-native { font-size: clamp(18px, 1.6vw, 26px); line-height: 1.3; overflow-wrap: anywhere; }
+:root .landing .hello-reading { font-size: 12px; line-height: 1.4; }
+:root .landing .hello-english { font-size: 11px; }
+:root .landing .landing-character { width: min(100%, 320px); flex: 1; min-height: 0; position: relative; display: grid; place-items: center; }
+:root .landing .landing-character .coach-orb { width: 100%; height: 100%; max-height: 320px; aspect-ratio: 330 / 370; }
+:root .landing .character-orbit { position: absolute; inset: 18% -10% 4%; border-radius: 50%; background: radial-gradient(ellipse, rgb(0 194 255 / 0.2), rgb(124 92 255 / 0.08) 55%, transparent 70%); }
+:root .landing .landing-character .orb-pause { right: 0; bottom: 2px; z-index: 3; width: 32px; height: 32px; }
+:root .landing .landing-action { grid-area: action; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 0; gap: 20px; }
+:root .landing .setup-name { display: grid; gap: 7px; width: min(100%, 330px); }
+:root .landing .setup-name > span { font-size: 11px; font-weight: 750; color: var(--muted-foreground); }
+:root .landing .setup-name small { font-weight: 500; font-size: 10px; margin-left: 5px; }
+:root .landing .setup-name input { width: 100%; min-width: 0; height: 42px; padding: 8px 13px; border: 1.5px solid var(--line-bright); background: var(--surface); color: var(--foreground); border-radius: 13px; font-size: 15px; outline-offset: 3px; }
+:root .landing .setup-name input::placeholder { color: var(--muted-foreground); }
+:root .landing .start-block { width: 100%; max-width: 380px; margin: 0; gap: 22px; }
+:root .landing .start-button.ag-button { width: 100%; min-height: 58px; height: 58px; border-radius: 99px; padding-inline: 18px; color: #ffffff; background: linear-gradient(180deg, #8951ff, #6030d7); border: 2px solid #a67cff; border-bottom: 4px solid #462198; box-shadow: 0 5px 0 rgb(78 31 157 / 0.17), 0 12px 28px rgb(112 64 232 / 0.18); font-size: clamp(17px, 1.5vw, 24px); }
+:root .landing .start-button.ag-button::before { display: none; }
+:root .landing .start-button.ag-button:not(:disabled):hover { background: linear-gradient(180deg, #9a6bff, #6c36e5); transform: translateY(-2px); }
+:root .landing .start-button.ag-button:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+:root .landing .start-button.ag-button > svg:first-child { width: 24px; height: 24px; }
+:root .landing .start-button.ag-button > svg:last-child { margin-left: auto; width: 20px; }
+:root .landing .start-note { font-size: 12px; line-height: 1.5; padding: 0 6px; }
+:root .landing .start-error { font-size: 12px; width: 100%; }
+:root .landing .lang-panel { grid-area: langs; align-self: stretch; min-height: 0; overflow: hidden; }
+:root .landing .lang-panel .panel-head { margin-bottom: 12px; }
+:root .landing .lang-panel .panel-title { font-size: clamp(18px, 1.5vw, 24px); gap: 8px; }
+:root .landing .lang-panel .panel-title svg { width: 22px; height: 22px; color: var(--violet-text); }
+:root .landing .lang-panel .panel-sub { font-size: 11px; margin-top: 2px; }
+:root .landing .language-options-scroll { flex: 1; min-height: 0; padding: 0 2px 5px; margin: 0 -2px -5px; overflow: visible; }
+:root .landing .lang-panel .lang-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; align-content: stretch; gap: 10px; height: 100%; min-height: 0; padding: 0; margin: 0; overflow: visible; }
+:root .landing .lang-tile { min-height: 0; height: auto; padding: 36px 9px 9px; gap: 1px; border-radius: 17px; border-width: 1.5px; box-shadow: none; transform: none; rotate: 0deg; animation: none; justify-content: flex-end; transition: background 150ms ease, border-color 150ms ease; }
+:root .landing .lang-tile:hover { transform: none; border-color: var(--tone); background: color-mix(in srgb, var(--tone) 20%, var(--surface-strong)); }
+:root .landing .lang-tile[data-checked='true'] { transform: none; border: 2px solid var(--tone); background: var(--tone); box-shadow: 0 3px 0 color-mix(in srgb, var(--tone) 60%, #38234e); }
+:root .landing .lang-tile[data-checked='true']::after { width: 18px; height: 18px; top: 7px; right: 7px; bottom: auto; left: auto; font-size: 11px; box-shadow: none; border-width: 1.5px; }
+:root .landing .lang-flag { width: 28px; height: 25px; left: 8px; top: 7px; border-radius: 7px; font-size: 21px; box-shadow: 0 2px 0 rgb(41 32 67 / 0.09); }
+:root .landing .lang-hello { display: none; }
+:root .landing .lang-native { padding: 0; font-size: clamp(12px, 1.04vw, 17px); line-height: 1.17; letter-spacing: -0.3px; }
+:root .landing .lang-english { padding: 0; font-size: clamp(9px, 0.76vw, 12px); line-height: 1.2; white-space: normal; text-overflow: clip; overflow: visible; }
+:root .landing .saved-progress-trigger { align-self: flex-start; font-size: 10px; min-height: 28px; height: 28px; padding: 2px 0; margin-top: 8px; flex-shrink: 0; gap: 5px; }
+:root .landing .saved-progress-trigger svg { width: 12px; height: 12px; }
+:root .saved-progress-dialog { max-height: min(80dvh, 600px); overflow-y: auto; }
+:root .landing .path-panel { grid-area: path; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+:root .landing .path-panel .panel-head { margin-bottom: 5px; }
+:root .landing .path-panel .panel-title { font-size: clamp(17px, 1.36vw, 23px); }
+:root .landing .path-instruction { font-size: 10px; line-height: 1.35; margin: 0 0 8px 28px; }
+:root .landing .learning-journey { flex: 1; min-height: 0; }
+:root .landing .path-steps { height: 100%; gap: 7px; grid-template-rows: repeat(2, minmax(0, 1fr)); }
+:root .landing .learning-unit { grid-template-rows: auto repeat(2, minmax(0, 1fr)); gap: 3px; min-height: 0; }
+:root .landing .learning-unit-heading { font-size: 10px; margin: 0; }
+:root .landing .learning-step { min-height: 0; padding-block: 4px; gap: 9px; border-radius: 13px; }
+:root .landing .learning-step-dot { width: 31px; height: 31px; font-size: 13px; margin-left: 4px; }
+:root .landing .path-steps::before { left: 20px; top: 27px; bottom: 23px; }
+:root .landing .learning-step-title { font-size: clamp(11px, 0.89vw, 15px); line-height: 1.3; }
+:root .landing .preview-affordance { font-size: 8px; gap: 3px; }
+:root .landing .preview-affordance svg { width: 12px; }
+:root .landing .learning-path-footer { margin-top: 8px; padding-top: 7px; gap: 8px; flex-shrink: 0; }
+:root .landing .preview-jump { font-size: 10px; min-height: 26px; }
+:root .landing .learning-path-progress { font-size: 9px; }
+:root .landing .preview-panel { grid-area: preview; min-height: 0; overflow: hidden; }
+:root .landing .preview-panel .panel-head { margin-bottom: 10px; }
+:root .landing .preview-eyebrow { font-size: 10px; margin-bottom: 5px; gap: 5px; }
+:root .landing .preview-eyebrow > span { font-size: 9px; }
+:root .landing .preview-panel .preview-title { font-size: clamp(17px, 1.36vw, 23px); line-height: 1.2; margin: 0; }
+:root .landing .preview-panel .preview-tabs { min-height: 0; flex: 1; gap: 10px; }
+:root .landing .preview-tabs > .ag-tabs-list { grid-template-columns: repeat(5, minmax(0, 1fr)); flex-shrink: 0; padding: 3px; gap: 2px; border-radius: 11px; }
+:root .landing .preview-tabs .ag-tab { font-size: 10px; height: 29px; padding: 0 4px; border-radius: 8px; }
+:root .landing .preview-panel .scroll-pane { min-height: 0; flex: 1; max-height: none; overflow-y: auto; margin: 0; padding: 0; }
+:root .landing .expression-preview { min-height: 0; height: 100%; display: flex; flex-direction: column; gap: 10px; }
+:root .landing .preview-reference { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; min-height: 0; margin: 0; padding: 0; list-style: none; }
+:root .landing .preview-reference > li { padding: 6px 0; min-width: 0; cursor: default; }
+:root .landing .preview-reference .term { gap: 6px; }
+:root .landing .preview-reference .term-text { font-size: clamp(14px, 1.04vw, 18px); line-height: 1.3; }
+:root .landing .preview-reference .term-reading { font-size: 11px; line-height: 1.4; color: var(--tone-text); white-space: normal; }
+:root .landing .preview-reference .term-english { font-size: 12px; line-height: 1.4; }
+:root .landing .preview-pager { flex-shrink: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted-foreground); font-size: 10px; }
+:root .landing .preview-pager > div { display: flex; gap: 5px; }
+:root .landing .preview-pager .ag-button { height: 28px; width: 28px; min-height: 28px; border-radius: 9px; }
+:root .landing .preview-pager .ag-button svg { width: 14px; height: 14px; }
+@media (min-width: 1024px) and (max-height: 800px) {
+  :root .landing { gap: 12px 18px; padding-block: 10px 14px; grid-template-rows: minmax(0, 1.05fr) minmax(0, 1fr); }
+  :root .landing .panel { padding: 13px 15px; border-radius: 23px; }
+  :root .landing .landing-hero { gap: 11px; }
+  :root .landing .hero-headline { font-size: clamp(27px, 2.8vw, 41px); }
+  :root .landing .hero-features svg { width: 30px; height: 30px; padding: 6px; }
+  :root .landing .landing-action { gap: 13px; }
+  :root .landing .start-block { gap: 16px; }
+  :root .landing .start-button.ag-button { height: 52px; min-height: 52px; font-size: 18px; }
+  :root .landing .setup-name input { height: 35px; }
+  :root .landing .lang-panel .panel-head { margin-bottom: 8px; }
+  :root .landing .lang-grid { gap: 7px; }
+  :root .landing .lang-native { font-size: 12px; }
+  :root .landing .lang-english { font-size: 9px; }
+  :root .landing .lang-tile { padding: 30px 7px 7px; }
+  :root .landing .lang-flag { height: 21px; width: 25px; font-size: 18px; }
+  :root .landing .path-instruction { margin-bottom: 5px; }
+  :root .landing .path-panel .panel-title { font-size: 17px; }
+  :root .landing .learning-path-footer { margin-top: 5px; padding-top: 5px; }
+  :root .landing .preview-panel .preview-title { font-size: 17px; }
+  :root .landing .preview-reference .term-text { font-size: 14px; }
+  :root .landing .preview-reference .term-reading { font-size: 10px; }
+  :root .landing .preview-reference .term-english { font-size: 11px; }
+  :root .landing .preview-tabs .ag-tab { height: 26px; }
+}
+@media (max-width: 1023px) {
+  :root .landing { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: 'hero stage' 'langs action' 'path preview'; height: auto; padding: 14px; gap: 14px; }
+  :root .landing .landing-hero { gap: 12px; }
+  :root .landing .hero-headline { font-size: clamp(27px, 4.1vw, 40px); }
+  :root .landing .landing-character { min-height: 200px; }
+  :root .landing .lang-panel { min-height: 300px; }
+  :root .landing .lang-native { font-size: 13px; }
+  :root .landing .lang-english { font-size: 10px; }
+  :root .landing .landing-action { min-height: 260px; }
+  :root .landing .path-panel, :root .landing .preview-panel { min-height: 365px; }
+  :root .landing .learning-step-title { font-size: 12px; }
+}
+@media (max-width: 640px) {
+  :root .landing { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'hero' 'stage' 'action' 'langs' 'path' 'preview'; gap: 16px; padding: 12px; }
+  :root .landing .landing-hero { align-items: center; text-align: center; }
+  :root .landing .hero-eyebrow { align-self: center; }
+  :root .landing .hero-headline { font-size: 34px; }
+  :root .landing .hero-features { width: 100%; }
+  :root .landing .hero-features li { justify-items: center; }
+  :root .landing .landing-stage { height: 250px; }
+  :root .landing .landing-stage .hello-bubble { align-self: center; padding: 7px 12px; min-width: 0; margin-bottom: -5px; }
+  :root .landing .landing-character { width: 190px; min-height: 0; }
+  :root .landing .landing-action { min-height: 0; gap: 16px; }
+  :root .landing .setup-name { width: 100%; }
+  :root .landing .start-block { max-width: none; }
+  :root .landing .lang-panel { min-height: 315px; }
+  :root .landing .path-panel, :root .landing .preview-panel { min-height: 370px; }
+  :root .landing .preview-tabs > .ag-tabs-list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+/* Keep the mascot within its own measured cell instead of its image's intrinsic size. */
+:root .landing .landing-stage { overflow: hidden; padding: 12px; }
+:root .landing .landing-character { flex: 1 1 0; height: 0; width: 100%; max-width: 310px; padding: 8px; }
+:root .landing .landing-character .coach-orb { position: relative; width: 100%; height: 100%; max-height: 100%; min-height: 0; aspect-ratio: auto; }
+:root .landing .landing-character .coach-mascot { display: block; width: 100%; height: 100%; position: relative; }
+:root .landing .landing-character .mascot-art,
+:root .landing .landing-character .mascot-face-overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+:root .landing .landing-character .orb-pause { bottom: 2px; right: 4px; }
+:root .landing .hero-headline, :root .landing .panel-title, :root .landing .preview-title { font-family: var(--font-display); font-weight: 800; }
+:root .landing .hero-headline { letter-spacing: -1.3px; }
+:root .landing .learning-path-progress { grid-template-columns: auto minmax(80px, 1fr); align-items: center; gap: 12px; }
+:root[data-theme='dark'] .landing .panel { background: linear-gradient(145deg, #302269, #201943); border-color: #7252ad; box-shadow: 0 5px 0 #120d2c, 0 10px 30px rgb(10 6 28 / 0.25); }
+:root[data-theme='dark'] .landing .lang-tile:not([data-checked='true']) { background: color-mix(in srgb, var(--tone) 27%, #21173e); border-color: var(--tone); }
+:root[data-theme='dark'] .landing .lang-tile[data-checked='true'] { background: var(--tone); border-color: var(--tone); box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 65%, #080315); }
+:root[data-theme='dark'] .landing .hero-eyebrow { background: #46297a; color: #dac2ff; }
+:root[data-theme='dark'] .landing .hero-headline > span { color: #cba6ff; }
+:root[data-theme='dark'] .landing .hero-features svg { background: #392365; border-color: #8e62d2; color: #cba6ff; }
+:root[data-theme='dark'] .landing .hero-features li:nth-child(3) svg { background: #552446; border-color: #d65c91; color: #ff9aba; }
+:root[data-theme='dark'] .landing .hero-features li:nth-child(4) svg { background: #193d63; border-color: #469fcb; color: #70d5f5; }
+:root[data-theme='dark'] .landing .learning-step[data-selected='true'] { background: #573195; border-color: #a776f4; }
+:root[data-theme='dark'] .landing .learning-step-dot { background: #3b2a68; border-color: #9160cf; color: #eee4ff; }
+:root[data-theme='dark'] .landing .learning-step[data-selected='true'] .learning-step-dot { background: #9855ff; border-color: #d2b1ff; color: #ffffff; }
+:root[data-theme='dark'] .landing .hero-description, :root[data-theme='dark'] .landing .start-note { color: #d2c5e9; }
+@media (max-width: 640px) {
+  :root .landing .landing-character { height: 190px; min-height: 190px; width: 190px; }
+}
+/* One animated rig keeps face layers aligned throughout each movement. */
+:root .landing .landing-character .coach-mascot { animation: coach-hover 5s ease-in-out infinite; transform-origin: 50% 80%; will-change: transform; }
+:root .landing .landing-character .mascot-art { animation: none !important; transform: none !important; rotate: none; }
+:root .landing .landing-character .mascot-face-overlay { animation: mascot-blink 6s linear infinite !important; transform: none !important; rotate: none; }
+:root .landing .landing-character .coach-mascot[data-paused='true'] { animation: none !important; will-change: auto; }
+:root .landing .landing-character .coach-mascot[data-paused='true'] .mascot-face-overlay { animation: none !important; opacity: 0; }
+@keyframes coach-hover { 0%,100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
+@media (prefers-reduced-motion: reduce) {
+  :root .landing .landing-character .coach-mascot, :root .landing .landing-character .mascot-face-overlay { animation: none !important; will-change: auto; }
+  :root .landing .landing-character .mascot-face-overlay { opacity: 0; }
+}
+/* Greeting and selected language share one accent identity. */
+:root .landing .landing-stage .hello-bubble { background: var(--tone); color: var(--tone-ink); border-color: var(--tone); box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 60%, #25163f), 0 10px 22px rgb(50 24 85 / 0.12); }
+:root .landing .hello-bubble .hello-reading, :root .landing .hello-bubble .hello-english { color: inherit; opacity: 0.9; }
+/* Soft color fades shared by language choices and their matching greeting. */
+:root .landing :is(.lang-tile, .hello-bubble) {
+  --language-fade: linear-gradient(145deg, color-mix(in srgb, var(--tone) 20%, #ffffff), color-mix(in srgb, var(--tone) 7%, #ffffff) 65%, #ffffff);
+}
+:root[data-theme='dark'] .landing :is(.lang-tile, .hello-bubble) {
+  --language-fade: linear-gradient(145deg, color-mix(in srgb, var(--tone) 38%, #24173e), color-mix(in srgb, var(--tone) 17%, #21183d) 65%, #221943);
+}
+:root .landing .lang-tile,
+:root .landing .lang-tile[data-checked='true'],
+:root[data-theme='dark'] .landing .lang-tile:not([data-checked='true']),
+:root[data-theme='dark'] .landing .lang-tile[data-checked='true'],
+:root .landing .landing-stage .hello-bubble { background: var(--language-fade); color: var(--foreground); }
+:root .landing .lang-tile[data-checked='true'] { box-shadow: 0 0 0 2px var(--tone), 0 4px 0 color-mix(in srgb, var(--tone) 30%, transparent); }
+:root .landing .lang-tile:hover { filter: brightness(1.035); }
+:root .landing .lang-tile[data-checked='true']::after { color: #482080; background: #ffffff; }
+:root .landing .hello-bubble .hello-personal { display: block; font-size: 12px; font-weight: 800; overflow-wrap: anywhere; }
+:root .landing .hello-bubble .hello-native { color: var(--tone-text); }
+:root .landing .landing-stage .hello-bubble { box-shadow: 0 4px 0 color-mix(in srgb, var(--tone) 25%, transparent), 0 8px 18px rgb(50 24 85 / 0.08); }
+:root .landing .learning-unit { grid-template-rows: 14px repeat(2, minmax(34px, 1fr)); }
+:root .landing .learning-step { padding-block: 2px; }
+:root .landing .learning-step-title { line-height: 1.25; }
+/* The chosen language also colors the page, without a raster backdrop. */
+:root .landing {
+  background:
+    radial-gradient(ellipse at 48% 28%, color-mix(in srgb, var(--tone) 16%, transparent), transparent 65%),
+    linear-gradient(130deg, color-mix(in srgb, var(--tone) 7%, var(--stage-0)), var(--stage-0) 58%, color-mix(in srgb, var(--tone) 5%, var(--stage-0)));
+}
+:root[data-theme='dark'] .landing {
+  background:
+    radial-gradient(ellipse at 48% 28%, color-mix(in srgb, var(--tone) 28%, transparent), transparent 70%),
+    linear-gradient(130deg, color-mix(in srgb, var(--tone) 12%, #17102c), #17102c 58%, color-mix(in srgb, var(--tone) 8%, #17102c));
+}
+/* Header and voice toolbar share the selected language's soft accent. */
+:root .app-shell .app-header {
+  background: linear-gradient(110deg, color-mix(in srgb, var(--tone, var(--violet)) 15%, var(--stage-0)), color-mix(in srgb, var(--tone, var(--violet)) 5%, var(--stage-0)) 75%);
+  border-bottom: 1px solid color-mix(in srgb, var(--tone, var(--violet)) 24%, var(--line));
+}
+:root .app-shell .demo-dock-host .ag-voice-dock,
+:root[data-theme='light'] .app-shell .demo-dock-host .ag-voice-dock {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--tone, var(--violet)) 13%, var(--surface-strong)), var(--surface-strong));
+  border-color: color-mix(in srgb, var(--tone, var(--violet)) 40%, var(--line));
+}
+/* Read-only lesson examples sit beside the character in separate grid cells. */
+:root .landing .landing-stage { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px; align-items: center; }
+:root .landing .landing-stage .hello-bubble { grid-column: 1 / -1; grid-row: 1; justify-self: center; align-self: center; margin: 0; }
+:root .landing .landing-character { grid-column: 1; grid-row: 2; min-width: 0; height: 100%; width: 100%; padding: 4px 0; }
+:root .landing .mascot-expressions { grid-column: 2; grid-row: 2; display: grid; gap: 10px; align-content: center; min-width: 0; min-height: 0; }
+:root .landing .mascot-expression { padding: 9px 10px; border: 1px solid color-mix(in srgb, var(--tone) 35%, var(--line)); background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 13%, var(--surface-strong)), var(--surface-strong)); border-radius: 15px 15px 15px 4px; box-shadow: 0 3px 0 color-mix(in srgb, var(--tone) 14%, transparent); cursor: default; }
+:root .landing .mascot-expression:nth-child(2) { border-radius: 15px 15px 4px 15px; }
+:root .landing .mascot-expression-label { display: block; margin-bottom: 4px; color: var(--muted-foreground); font-size: 8px; font-weight: 700; }
+:root .landing .mascot-expression .term { gap: 3px; }
+:root .landing .mascot-expression .term-text { font-size: 13px; line-height: 1.25; color: var(--foreground); }
+:root .landing .mascot-expression .term-reading { font-size: 9px; line-height: 1.35; color: var(--tone-text); }
+:root .landing .mascot-expression .term-english { font-size: 10px; line-height: 1.3; }
+@media (max-width: 640px) {
+  :root .landing .landing-stage { height: 300px; }
+  :root .landing .landing-character { min-height: 0; height: 100%; width: 100%; }
+  :root .landing .mascot-expression .term-text { font-size: 15px; }
+  :root .landing .mascot-expression .term-reading { font-size: 11px; }
+  :root .landing .mascot-expression .term-english { font-size: 12px; }
+}
+/* Flag, native name and English label each occupy their own row. */
+:root .landing .lang-tile { display: flex; flex-direction: column; justify-content: flex-start; padding: 8px; gap: 2px; }
+:root .landing .lang-flag { position: static; inset: auto; width: 26px; height: 22px; margin-bottom: 3px; flex-shrink: 0; }
+:root .landing .lang-native, :root .landing .lang-english { flex-shrink: 0; }
+:root .landing .lang-english { font-size: max(10px, 0.76vw); line-height: 1.15; }
+@media (min-width: 1024px) and (max-height: 800px) {
+  :root .landing .landing-stage { padding: 9px; gap: 9px; }
+  :root .landing .landing-stage .hello-bubble { padding: 7px 10px; }
+  :root .landing .hello-bubble .hello-personal { font-size: 10px; }
+  :root .landing .hello-native { font-size: 18px; }
+  :root .landing .hello-reading, :root .landing .hello-english { font-size: 10px; }
+  :root .landing .mascot-expressions { gap: 8px; }
+  :root .landing .mascot-expression { padding: 6px 8px; }
+  :root .landing .mascot-expression-label { font-size: 7px; margin-bottom: 3px; }
+  :root .landing .mascot-expression .term { gap: 2px; }
+  :root .landing .mascot-expression .term-text { font-size: 12px; }
+  :root .landing .mascot-expression .term-english { font-size: 9px; }
+}
+/* Lesson examples are speech balloons, using the selected language's single accent. */
+:root .landing .mascot-expression { position: relative; background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 17%, var(--surface-strong)), color-mix(in srgb, var(--tone) 4%, var(--surface-strong))); border-color: color-mix(in srgb, var(--tone) 40%, var(--line)); border-radius: 22px 22px 22px 5px; box-shadow: none; }
+:root .landing .mascot-expression:nth-child(2) { border-radius: 22px 22px 5px 22px; }
+:root .landing .mascot-expression::after { content: ''; position: absolute; width: 9px; height: 9px; left: -5px; bottom: 12px; rotate: 45deg; background: color-mix(in srgb, var(--tone) 9%, var(--surface-strong)); border-left: 1px solid color-mix(in srgb, var(--tone) 40%, var(--line)); border-bottom: 1px solid color-mix(in srgb, var(--tone) 40%, var(--line)); }
+:root .landing .mascot-expression:nth-child(2)::after { left: auto; right: -5px; rotate: 225deg; }
+:root[data-theme='dark'] .landing .mascot-expression { background: linear-gradient(145deg, color-mix(in srgb, var(--tone) 28%, #281c47), #281c47); }
+/* Phones place a swipeable language row below the introduction and above the coach. */
+@media (max-width: 640px) {
+  :root .landing { grid-template-areas: 'hero' 'langs' 'stage' 'action' 'path' 'preview'; }
+  :root .landing .lang-panel { min-height: 0; }
+  :root .landing .language-options-scroll {
+    flex: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-bright) transparent;
+    padding: 5px 4px 12px;
+    margin: -5px -4px -8px;
+  }
+  :root .landing .lang-panel .lang-grid {
+    display: flex;
+    width: max-content;
+    min-width: 100%;
+    height: auto;
+    gap: 10px;
+    padding: 0;
+  }
+  :root .landing .lang-tile {
+    flex: 0 0 112px;
+    width: 112px;
+    min-height: 112px;
+    padding: 10px;
+    scroll-snap-align: start;
+  }
+  :root .landing .lang-native { font-size: 16px; line-height: 1.25; }
+  :root .landing .lang-english { font-size: 12px; line-height: 1.3; }
+  :root .landing .lang-flag { width: 29px; height: 25px; font-size: 22px; }
+}

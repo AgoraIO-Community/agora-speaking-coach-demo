@@ -24,12 +24,27 @@ for (const file of ['tailwind.config.ts', 'components/ScenarioShell.tsx']) {
 }
 assert.equal(JSON.parse(read('components.json')).tailwind.config, '', 'Tailwind 4 uses CSS configuration.');
 assert.match(read('postcss.config.mjs'), /@tailwindcss\/postcss/);
-for (const file of ['app/page.tsx', 'components/LandingPage.tsx']) {
+for (const file of ['app/(coach)/page.tsx', 'components/LandingPage.tsx']) {
   assert.ok(!/entry=recipes|skipEntryDialog/.test(read(file)), 'Do not couple entry behavior to Recipes: ' + file);
 }
-for (const field of ['recognition.model', 'recognition.language', 'reasoning.model', 'synthesis.model']) {
-  assert.ok(read('app/api/invite-agent/route.ts').includes('RUNTIME_PROFILE.' + field), 'Invite must consume runtime-profile: ' + field);
+const invite = read('app/api/invite-agent/route.ts');
+assert.ok(invite.includes('buildManagedTts()'), 'Invite uses the managed TTS builder');
+// The voice comes from runtime-profile through resolveTtsVoice (pack voice, then shared default), never from the environment.
+assert.ok(read('lib/tts-providers.ts').includes('MANAGED_TTS'), 'Managed builder uses the shared profiles');
+assert.ok(read('lib/runtime-profile.ts').includes('RUNTIME_PROFILE.tts.voice'), 'resolveTtsVoice falls back to RUNTIME_PROFILE.tts.voice');
+assert.ok(!/process\.env\.[A-Z_]*VOICE/.test(invite + read('lib/runtime-profile.ts') + read('lib/llm-providers.ts')), 'No voice environment override');
+assert.ok(!/withMllm|GeminiLive\b/.test(invite), 'The cascading branch has no MLLM path');
+assert.ok(read('app/api/recap/route.ts').includes('RUNTIME_PROFILE.recap.model'), 'Recap must consume runtime-profile: recap.model');
+const envExample = read('env.local.example');
+for (const key of ['NEXT_GEMINI_API_KEY', 'NEXT_PUBLIC_BASE_URL']) {
+  assert.match(envExample, new RegExp(`^${key}=$`, 'm'), `env.local.example must list ${key} with a blank value.`);
 }
+for (const key of ['NEXT_LLM_PROVIDER', 'NEXT_LLM_MODEL', 'NEXT_OPENAI_API_KEY', 'NEXT_ANTHROPIC_API_KEY', 'NEXT_XAI_API_KEY', 'NEXT_TOOL_TOKEN_SECRET']) {
+  assert.match(envExample, new RegExp(`^# ${key}=`, 'm'), `env.local.example must document the optional ${key}.`);
+  assert.ok(read('README.md').includes(key), `README env table must list ${key}`);
+}
+assert.ok(!/NEXT_PUBLIC_[A-Z_]*(GEMINI|OPENAI|ANTHROPIC|XAI)/.test(envExample), 'Provider keys must never be public variables.');
+assert.ok(!/NEXT_GEMINI_(LIVE_MODEL|LANGUAGE_CODES|TURN_DETECTION|CUSTOM_VOCABULARY)/.test(envExample + read('README.md')), 'Retired MLLM switches are gone');
 for (const command of ['verify:signal', 'verify:inspection']) {
   assert.ok(pkg.scripts[command], 'Missing public runtime check: ' + command);
 }

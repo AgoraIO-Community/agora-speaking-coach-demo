@@ -1,0 +1,165 @@
+/* Agora website palette, from design-system/foundations/tokens.md.
+ * Keep the coach composition and behavior; share neutral surfaces and cyan signal.
+ * Language selection is conveyed by labels and checked state, not eight hues.
+ */
+:root, :root:not(.dark), :root.dark {
+  --brand-canvas: #000000;
+  --brand-raised: #0a0a0a;
+  --brand-card: #1a1a1a;
+  --brand-card-hover: #242424;
+  --brand-ink: #fcf9f8;
+  --brand-muted: #b3b3b3;
+  --brand-line: #383838;
+  --brand-line-strong: #626262;
+  --brand-signal: #00c2ff;
+  --brand-focus: #a0faff;
+  --brand-secondary: #c46ffb;
+  --brand-action-ink: #0f0f0f;
+  --violet: var(--brand-signal);
+  --violet-text: var(--brand-signal);
+  --coral: var(--brand-secondary);
+  --yellow: var(--brand-signal);
+  --apricot: var(--brand-muted);
+  --sky: var(--brand-signal);
+  --dark-ink: var(--brand-action-ink);
+  --primary: var(--brand-signal);
+  --primary-foreground: var(--brand-action-ink);
+  --primary-hover: var(--brand-focus);
+  --primary-pressed: var(--brand-signal);
+  --stage-0: var(--brand-canvas);
+  --stage-1: var(--brand-raised);
+  --background: var(--brand-canvas);
+  --foreground: var(--brand-ink);
+  --surface: var(--brand-card);
+  --surface-strong: var(--brand-card);
+  --surface-raised: var(--brand-card-hover);
+  --card: var(--brand-card);
+  --card-foreground: var(--brand-ink);
+  --popover: var(--brand-card);
+  --popover-foreground: var(--brand-ink);
+  --secondary: var(--brand-card-hover);
+  --secondary-foreground: var(--brand-ink);
+  --muted: var(--brand-raised);
+  --muted-foreground: var(--brand-muted);
+  --accent: var(--brand-card-hover);
+  --accent-foreground: var(--brand-ink);
+  --line: var(--brand-line);
+  --line-bright: var(--brand-line-strong);
+  --border: var(--brand-line);
+  --input: var(--brand-line-strong);
+  --ring: var(--brand-focus);
+  --action-ink: var(--primary-foreground);
+  --control-glass-fill: var(--brand-card);
+  --control-glass-fill-hover: var(--brand-card-hover);
+  --control-glass-edge: var(--brand-line);
+  --overlay: rgb(0 0 0 / 0.66);
+  --shadow-panel: 0 18px 50px rgb(0 0 0 / 0.25);
+  scrollbar-color: var(--brand-line-strong) var(--brand-raised);
+}
+:root[data-theme='light'] {
+  --brand-canvas: #fcf9f8;
+  --brand-raised: #f1f0f0;
+  --brand-card: #fcf9f8;
+  --brand-card-hover: #f1f0f0;
+  --brand-ink: #0f0f0f;
+  --brand-muted: #626262;
+  --brand-line: #d6d6d6;
+  --brand-line-strong: #8a8a8a;
+  --brand-signal: #075c9a;
+  --brand-focus: #075c9a;
+  --brand-secondary: #9443c7;
+  --brand-action-ink: #fcf9f8;
+  --primary-hover: #0f0f0f;
+  --overlay: rgb(0 0 0 / 0.35);
+}
+:root [data-tone], :root[data-theme='light'] [data-tone] {
+  --tone: var(--brand-signal);
+  --tone-text: var(--brand-signal);
+  --tone-ink: var(--brand-action-ink);
+}
+:root :is(.ag-button-primary, .ag-button-glass-primary) { color: var(--primary-foreground); }
+:root .landing .start-button.ag-button { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); box-shadow: none; }
+:root .landing .start-button.ag-button:not(:disabled):hover { background: var(--primary-hover); border-color: var(--primary-hover); color: var(--primary-foreground); box-shadow: none; }
+:root .landing, :root[data-theme='dark'] .landing { background: var(--stage-0); }
+:root .landing .panel, :root[data-theme='dark'] .landing .panel { background: var(--surface-strong); border-color: var(--line); box-shadow: none; }
+:root .landing .hero-headline > span { color: var(--violet-text); }
+:root[data-theme='dark'] .landing .hero-headline > span { color: var(--brand-secondary); }
+:root .landing .hero-eyebrow, :root[data-theme='dark'] .landing .hero-eyebrow { background: var(--surface-raised); color: var(--muted-foreground); }
+:root .landing .hero-features li:nth-child(3) svg,
+:root .landing .hero-features li:nth-child(4) svg,
+:root .landing .hero-features svg, :root[data-theme='dark'] .landing .hero-features svg,
+:root[data-theme='dark'] .landing .hero-features li:nth-child(3) svg,
+:root[data-theme='dark'] .landing .hero-features li:nth-child(4) svg { background: var(--surface-raised); border-color: var(--line); color: var(--brand-signal); }
+:root .landing .preview-tabs .ag-tab[data-state='active'] { background: var(--primary); color: var(--primary-foreground); }
+:root .landing .lang-tile { --language-fade: var(--surface-strong); background: var(--surface-strong); border-color: var(--input); box-shadow: none; }
+:root .landing .lang-tile[data-checked='true'],
+:root[data-theme='dark'] .landing .lang-tile[data-checked='true'] { background: var(--surface-raised); border-color: var(--brand-signal); box-shadow: none; }
+:root[data-theme='dark'] .landing .lang-tile:not([data-checked='true']) { background: var(--surface-strong); border-color: var(--input); }
+:root .landing .lang-tile[data-checked='true']::after { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); box-shadow: none; }
+:root .landing .landing-stage .hello-bubble,
+:root .landing .mascot-expression,
+:root[data-theme='dark'] .landing .mascot-expression { --language-fade: var(--surface-strong); background: var(--surface-strong); color: var(--foreground); border-color: var(--line); box-shadow: none; }
+:root .landing .learning-step[data-selected='true'], :root[data-theme='dark'] .landing .learning-step[data-selected='true'] { background: var(--surface-raised); border-color: var(--brand-signal); }
+:root .landing .learning-step-dot, :root[data-theme='dark'] .landing .learning-step-dot { background: var(--surface-strong); border-color: var(--input); color: var(--foreground); }
+:root .landing .learning-step[data-selected='true'] .learning-step-dot,
+:root[data-theme='dark'] .landing .learning-step[data-selected='true'] .learning-step-dot { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+:root .landing .hero-description, :root .landing .start-note,
+:root[data-theme='dark'] .landing .hero-description, :root[data-theme='dark'] .landing .start-note { color: var(--muted-foreground); }
+:root .app-shell .app-header, :root .app-shell .demo-dock-host .ag-voice-dock,
+:root[data-theme='light'] .app-shell .demo-dock-host .ag-voice-dock { background: var(--surface-strong); }
+:root .recap-hero { background: var(--surface-strong); color: var(--foreground); border-color: var(--line); }
+:root .recap-hero .next-card { background: var(--surface-raised); }
+:root[data-theme='light'] .recap-hero { --yellow: var(--brand-signal); --muted-foreground: var(--brand-muted); }
+:root .landing .mascot-expression .term-text { font-size: clamp(15px, 1.1vw, 19px); color: var(--tone-text); font-family: var(--font-script); font-weight: 800; line-height: 1.3; }
+:root .landing .mascot-expression .term-english { font-size: 11px; color: var(--foreground); opacity: 0.85; }
+:root .landing .mascot-expression .term-reading { font-size: 11px; color: var(--foreground); opacity: 0.9; }
+:root .landing .mascot-expression-label { text-align: left; font-size: 9px; }
+:root .landing .mascot-expression { text-align: left; }
+:root .coach-mascot { animation: coach-rig-float 5s ease-in-out infinite; transform-origin: 50% 80%; }
+:root .coach-mascot .mascot-art { animation: none !important; transform: none !important; }
+:root .mascot-vector { overflow: visible; }
+:root .mascot-eyes { transform-box: fill-box; transform-origin: center; animation: coach-eye-blink 6s linear infinite; }
+:root .mascot-speaking-mouth { transform-box: fill-box; transform-origin: center; animation: coach-mouth 850ms ease-in-out infinite; }
+:root .coach-mascot[data-celebrating='true'] { animation: mascot-hop 600ms ease-in-out 3; }
+@keyframes coach-rig-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes coach-eye-blink { 0%,94%,98%,100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes coach-mouth { 0%,100% { transform: scaleY(0.65); } 50% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { :root .coach-mascot, :root .coach-mascot * { animation: none !important; } }
+/* Identical type hierarchy in greeting and lesson-example balloons. */
+:root .landing .hello-bubble .hello-native,
+:root .landing .mascot-expression .term-text { font-family: var(--font-script); font-size: clamp(15px, 1.1vw, 19px); line-height: 1.3; font-weight: 800; color: var(--tone-text); }
+:root .landing .hello-bubble .hello-english,
+:root .landing .mascot-expression .term-english { font-size: 11px; line-height: 1.35; opacity: 0.9; }
+:root .landing .hello-bubble .hello-personal,
+:root .landing .mascot-expression-label { font-size: 10px; font-weight: 750; }
+
+/* Ended-state recap must inherit the palette too, including action labels. */
+:root .recap-hero .recap-note { color: var(--brand-muted); }
+:root .recap-hero :is(.share-button, .build-link.ag-button, .secondary-start.ag-button) {
+  background: var(--brand-card);
+  color: var(--brand-signal);
+  border-color: var(--brand-line-strong);
+}
+:root .recap-hero :is(.share-button, .build-link.ag-button, .secondary-start.ag-button):hover {
+  background: var(--brand-card-hover);
+  color: var(--brand-signal);
+}
+:root .recap-hero .start-button.ag-button {
+  background: var(--brand-signal);
+  color: var(--brand-action-ink);
+  border-color: var(--brand-signal);
+  box-shadow: none;
+}
+:root .recap-hero .start-button.ag-button:not(:disabled):hover {
+  background: var(--primary-hover);
+  color: var(--brand-action-ink);
+}
+:root[data-theme] .recap-hero {
+  --yellow: var(--brand-signal);
+  --muted-foreground: var(--brand-muted);
+}
+:root .recap-hero .setup-link { color: var(--brand-signal); }
+:root .recap-hero .setup-link:hover { color: var(--brand-ink); }
+:root .recap-hero .panel-eyebrow { color: var(--brand-signal); }
+:root .recap-hero .next-label { color: var(--brand-signal); }
+:root .recap-hero .recap-stat > strong { color: var(--brand-signal); }

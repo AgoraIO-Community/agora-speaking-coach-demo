@@ -14,7 +14,8 @@ import { Button } from './ui/button';
 import type { ScenarioPresentation } from '@/lib/presentation';
 import { latencySummary, type InspectionSnapshot } from '@/lib/inspection';
 import { SIGNAL_COPY } from '@/lib/agent-signal';
-import { RUNTIME_PROFILE } from '@/lib/runtime-profile';
+import { DEFAULT_LLM_PROVIDER, LLM_PROVIDERS, RUNTIME_PROFILE, recognitionLanguages, resolveTtsVoice } from '@/lib/runtime-profile';
+import { getPracticeLanguage, type PracticeLanguage } from '@/lib/lessons';
 
 export const formatLatency = (value: number | null) =>
   value === null
@@ -29,6 +30,7 @@ const time = (value: number) =>
 
 export function ScenarioInspector({
   scenario,
+  language,
   snapshot,
   outcome,
   onOutcomeChange,
@@ -36,6 +38,7 @@ export function ScenarioInspector({
   onOpenChange,
 }: {
   scenario: ScenarioPresentation;
+  language: PracticeLanguage;
   snapshot: InspectionSnapshot;
   outcome: string;
   onOutcomeChange: (value: string) => void;
@@ -148,28 +151,35 @@ export function ScenarioInspector({
               <div>
                 <dt>Speech recognition</dt>
                 <dd>
-                  {RUNTIME_PROFILE.recognition.provider}
-                  <small>{RUNTIME_PROFILE.recognition.model}</small>
+                  {RUNTIME_PROFILE.stt.provider}
+                  <small>{recognitionLanguages(getPracticeLanguage(language).recognitionLocale).join(', ')}</small>
                 </dd>
               </div>
               <div>
-                <dt>Language model</dt>
+                <dt>Coach model</dt>
                 <dd>
-                  {RUNTIME_PROFILE.reasoning.provider}
-                  <small>{RUNTIME_PROFILE.reasoning.model}</small>
+                  {LLM_PROVIDERS[DEFAULT_LLM_PROVIDER].label}
+                  <small>{LLM_PROVIDERS[DEFAULT_LLM_PROVIDER].model} by default; the server may select another provider</small>
                 </dd>
               </div>
               <div>
-                <dt>Speech synthesis</dt>
+                <dt>Voice</dt>
                 <dd>
-                  {RUNTIME_PROFILE.synthesis.provider}
-                  <small>{RUNTIME_PROFILE.synthesis.model}</small>
+                  {RUNTIME_PROFILE.tts.provider} · {resolveTtsVoice(getPracticeLanguage(language).voice)}
+                  <small>{RUNTIME_PROFILE.tts.model}</small>
+                </dd>
+              </div>
+              <div>
+                <dt>Written recap</dt>
+                <dd>
+                  Local practice summary
+                  <small>Optional feedback via {RUNTIME_PROFILE.recap.provider}</small>
                 </dd>
               </div>
             </dl>
             <p className="demo-note">
               Configuration shared with the server. This does not indicate that
-              a stage is currently active.
+              a model is currently active.
             </p>
             <h3>Did it help?</h3>
             <label className="demo-field-label" htmlFor="session-outcome">

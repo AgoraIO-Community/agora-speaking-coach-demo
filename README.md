@@ -134,7 +134,7 @@ Practice introductions, restaurant ordering and workplace conversations. Use beg
 
 ### What remains simulated?
 
-Practice uses recognized text. No pronunciation scoring, certified proficiency or saved progress is provided. English guidance remains default unless immersion in the selected language is requested.
+Practice uses recognized text. No pronunciation scoring or certified proficiency assessment is provided. English guidance remains default unless immersion in the selected language is requested.
 
 ### Why can’t I start a voice session?
 
@@ -163,3 +163,8 @@ Licensed under the [MIT License](LICENSE). Retain the [third-party notices](THIR
 - **[Recipes](https://recipes.agora.io/):** Explore more Agora demos and integrations.
 - **[Docs](https://docs.agora.io/en/ai):** Learn how to build and extend voice agents.
 - **[Console](https://console.agora.io/):** Create projects and manage credentials and usage.
+
+
+## Optional practice history
+
+Optional phrase self-ratings can be saved to a local SQLite sandbox after an explicit opt-in. Records are scoped to an anonymous browser cookie; losing the cookie loses access. This is not pronunciation or proficiency scoring. Set `SCENARIO_DB_PATH` to a persistent writable path; ephemeral or multi-instance hosting requires a shared storage design.

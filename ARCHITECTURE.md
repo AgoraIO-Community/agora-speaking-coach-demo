@@ -2,7 +2,7 @@
 
 ## Conversation-only first version
 
-This first version is conversation-only. No business data lookup, external tools, database, record writes, saved results, or cross-session business history are available. Keep details in the current conversation. Do not claim a real registration, reminder, survey submission, callback, payment or saved result. Do not request secrets or unnecessary personal identifiers.
+Voice coaching is conversation-only. A browser may explicitly opt in to store phrase self-ratings in a local SQLite sandbox. This is not a proficiency or pronunciation assessment; do not request secrets or unnecessary personal identifiers.
 
 ## Session time limit
 
@@ -68,7 +68,7 @@ The invite body contains `requester_id` and `channel_name`.
 
 The invite route accepts an optional `practice_language` of `es`, `fr` or `de`. Omitting it selects Spanish. The same choice controls the phrasebook, greeting, coaching instructions and MiniMax voice for the session.
 
-The token route returns `{ token, uid, channel }`; stop accepts `{ agent_id }` and handles an already-stopping session idempotently. Selected-language lessons from lib/lessons.ts are embedded in the coaching prompt. No business tool is registered. There is no saved-progress or external-action mode. New integrations require implementation and separate verification.
+The token route returns `{ token, uid, channel }`; stop accepts `{ agent_id }` and handles an already-stopping session idempotently. Selected-language lessons from lib/lessons.ts are embedded in the coaching prompt. No business tool is registered. Optional browser self-ratings are stored in the SQLite sandbox; there is no external-action mode. New integrations require implementation and separate verification.
 
 See [contributor guide](AGENTS.md) and [current capabilities](README.md#what-you-can-do) for contracts. Static checks, native startup, Docker startup and complete live speech/tool outcomes are separate evidence.
 
@@ -95,7 +95,7 @@ When asked to finish, give one strength, up to two improvements grounded in actu
 
 ### Capability boundary
 
-Feedback is based on recognized text, not acoustic analysis. Do not score or assess pronunciation, accent, fluency or certified proficiency, and do not infer a CEFR level. Do not invent learner utterances or treat lesson examples as actual history. Ask for repetition when recognition is unclear. Role-play is fictional and does not place orders, schedule meetings or save progress. Keep exercise details only in this conversation; do not infer real personal attributes from fictional practice. English guidance is the default unless immersion in the selected language is explicitly requested; a request for harder practice is not consent to immersion. Do not request legal names, addresses, payment details or secrets.
+Feedback is based on recognized text, not acoustic analysis. Do not score or assess pronunciation, accent, fluency or certified proficiency, and do not infer a CEFR level. Do not invent learner utterances or treat lesson examples as actual history. Ask for repetition when recognition is unclear. Role-play is fictional and does not place orders, schedule meetings or save progress through the voice agent. Keep exercise details only in this conversation; do not infer real personal attributes from fictional practice. English guidance is the default unless immersion in the selected language is explicitly requested; a request for harder practice is not consent to immersion. Do not request legal names, addresses, payment details or secrets.
 
 ### Source ownership
 
@@ -114,3 +114,6 @@ The Agent start/stop routes explicitly mint tokens with `ConvoAITokenBuilder.bui
 ## Lint dependency security compatibility
 
 The registry audit reports GHSA-g3hv-75wg-m249 in minimatch 10.2.6, including the latest typescript-estree 8.72.2 dependency range. A parent-scoped pnpm override selects minimatch 11.0.1 only for `@typescript-eslint/typescript-estree>minimatch`; it does not replace unrelated consumers. Node.js 24 satisfies its runtime requirement, and the caller uses the retained CommonJS `minimatch` function with `dot: true`. Recheck and remove this compatibility override when the upstream dependency range includes a patched version. Run the complete verification suite and an official-registry audit after lockfile updates.
+
+
+Optional sandbox self-ratings: `SCENARIO_DB_PATH` selects a writable persistent SQLite file. The `/api/practice` route uses an anonymous HttpOnly browser capability and accepts only an explicitly opted-in phrase self-rating. Voice does not submit these records. Browser isolation and retention are limited by the cookie and storage; this is a demo, not account authentication.

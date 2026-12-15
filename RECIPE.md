@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-Practice Spanish, French or German with English instructions, explanations and feedback. Ask explicitly for immersion in the selected language. Feedback is based on recognized text, not acoustic analysis. Do not score or assess pronunciation, accent, fluency or certified proficiency, and do not infer a CEFR level. Do not invent learner utterances or treat lesson examples as actual history. Ask for repetition when recognition is unclear. Role-play is fictional and does not place orders, schedule meetings or save progress. Keep exercise details only in this conversation; do not infer real personal attributes from fictional practice. English guidance is the default unless immersion in the selected language is explicitly requested; a request for harder practice is not consent to immersion. Do not request legal names, addresses, payment details or secrets.
+Practice Spanish, French or German with English instructions, explanations and feedback. Ask explicitly for immersion in the selected language. Feedback is based on recognized text, not acoustic analysis. Do not score or assess pronunciation, accent, fluency or certified proficiency, and do not infer a CEFR level. Do not invent learner utterances or treat lesson examples as actual history. Ask for repetition when recognition is unclear. Role-play is fictional and does not place orders, schedule meetings or save progress through the voice agent. Keep exercise details only in this conversation; do not infer real personal attributes from fictional practice. English guidance is the default unless immersion in the selected language is explicitly requested; a request for harder practice is not consent to immersion. Do not request legal names, addresses, payment details or secrets.
 
 ## 2. Try the Demo
 
@@ -37,3 +37,6 @@ Edit `lib/agent-config.ts` for the role, workflow and guardrails, `lib/lessons.t
 ## 8. Deployment & Validation
 
 Follow [deployment instructions](https://github.com/AgoraIO-Community/agora-speaking-coach-demo/blob/main/README.md#deployment). Run `pnpm run verify`; Docker checks use `pnpm run verify:docker` separately. Inspect desktop/mobile pages, FAQ and Phrasebook, and inline startup failure/retry. Synthetic tests and builds do not establish real model behavior, bilingual speech quality, hosted connectivity or actual business operations. Real speech acceptance is separate. No publication or deployment is performed by this source update.
+
+
+Optional sandbox self-ratings: `SCENARIO_DB_PATH` selects a writable persistent SQLite file. The `/api/practice` route uses an anonymous HttpOnly browser capability and accepts only an explicitly opted-in phrase self-rating. Voice does not submit these records. Browser isolation and retention are limited by the cookie and storage; this is a demo, not account authentication.

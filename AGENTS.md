@@ -4,9 +4,9 @@
 
 Practice Spanish, French or German with English instructions, explanations and feedback. Ask explicitly for immersion in the selected language.
 
-Feedback is based on recognized text, not acoustic analysis. Do not score or assess pronunciation, accent, fluency or certified proficiency, and do not infer a CEFR level. Do not invent learner utterances or treat lesson examples as actual history. Ask for repetition when recognition is unclear. Role-play is fictional and does not place orders, schedule meetings or save progress. Keep exercise details only in this conversation; do not infer real personal attributes from fictional practice. English guidance is the default unless immersion in the selected language is explicitly requested; a request for harder practice is not consent to immersion. Do not request legal names, addresses, payment details or secrets.
+Feedback is based on recognized text, not acoustic analysis. Do not score or assess pronunciation, accent, fluency or certified proficiency, and do not infer a CEFR level. Do not invent learner utterances or treat lesson examples as actual history. Ask for repetition when recognition is unclear. Role-play is fictional and does not place orders, schedule meetings or save progress through the voice agent. Keep exercise details only in this conversation; do not infer real personal attributes from fictional practice. English guidance is the default unless immersion in the selected language is explicitly requested; a request for harder practice is not consent to immersion. Do not request legal names, addresses, payment details or secrets.
 
-This first version is conversation-only. No business data lookup, external tools, database, record writes, saved results, or cross-session business history are available. Keep corrected choices only in the current conversation.
+Voice coaching is conversation-only. An optional, explicitly opted-in phrase self-rating is stored in a browser-scoped SQLite sandbox; it is not an acoustic or proficiency score.
 
 ## Shared scenario UI requirements
 
@@ -44,14 +44,14 @@ Use Node.js 24 from .nvmrc and pnpm 9.15.9. Install with pnpm install --frozen-l
 - Remap the toolkit local uid=0 sentinel; keep interrupted turns. Preserve deliberate transcript history reading and restore following across hide/show only when it was previously active.
 - lib/agent-config.ts owns instructions and greeting; lib/prompt-context.ts owns concise conversation rules and business-local date/calendar context where present. lib/runtime-profile.ts owns non-secret provider defaults.
 - lib/lessons.ts supplies the prompt and LessonPreview phrase cards. Topic tabs are reading aids; level/topic changes remain conversational.
-- Keep startup independent of business state. No business tools, saved results or persistent customer/learner history are available. Business API routes are not provided.
+- Keep voice startup independent of business state. Optional self-ratings are stored by the browser-scoped sandbox practice API; there are no voice business tools.
 - NEXT_PUBLIC_AGORA_APP_ID is public and required at build/runtime. Keep NEXT_AGORA_APP_CERTIFICATE and optional vendor keys server-only. Never log, commit or screenshot credentials.
 - Sample token/start/stop endpoints are not production login or abuse controls. Provider retention is external to this source. Keep missing measurements unknown and Inspector outcomes manual.
 - Keep Inspector, Build, adopted UIkit source, source licenses and Docker support.
 
 ## multilingual coaching contract
 
-Use lib/lessons.ts for shared phrase cards and prompt material. Keep beginner/intermediate/advanced adaptation, persistent English guidance unless immersion is explicitly requested, one-question turns, at most one useful expression correction and a recap grounded in real learner turns. Example corrections are teaching fixtures, not learner history. Model standard expressions in the selected language without claiming acoustic evaluation. No tools or saved progress are provided. Topic tabs are reading aids; the learner states the topic aloud. Ask for a recap before ending. See [speech provider references](ARCHITECTURE.md#speech-configuration).
+Use lib/lessons.ts for shared phrase cards and prompt material. Keep beginner/intermediate/advanced adaptation, persistent English guidance unless immersion is explicitly requested, one-question turns, at most one useful expression correction and a recap grounded in real learner turns. Example corrections are teaching fixtures, not learner history. Model standard expressions in the selected language without claiming acoustic evaluation. No voice tools are provided; optional browser self-ratings may be saved in the sandbox. Topic tabs are reading aids; the learner states the topic aloud. Ask for a recap before ending. See [speech provider references](ARCHITECTURE.md#speech-configuration).
 
 ## Prompt behavior contract — 2026-11-05
 
@@ -99,7 +99,7 @@ Local implementation does not authorize a commit. A commit does not authorize a 
 
 ## Usage FAQ contract
 
-Keep FAQ in the upper-right header beside Inspector and Build. `components/ScenarioFaq.tsx` and `styles/faq.css` follow the Voice Shopping drawer pattern: closed on entry, right-side on desktop, full-width on mobile, internally scrollable, and keyboard accessible. Opening FAQ must not start a session or request microphone access. Keep answers consistent with this scenario’s conversation-only scope. Preserve the coach Phrasebook where present.
+Keep FAQ in the upper-right header beside Inspector and Build. `components/ScenarioFaq.tsx` and `styles/faq.css` follow the Voice Shopping drawer pattern: closed on entry, right-side on desktop, full-width on mobile, internally scrollable, and keyboard accessible. Opening FAQ must not start a session or request microphone access. Keep answers consistent with this scenario’s sandbox and conversation-only voice scope. Preserve the coach Phrasebook where present.
 
 
 ## Scenario update — 2026-11-18
@@ -129,3 +129,6 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+
+Optional sandbox self-ratings: `SCENARIO_DB_PATH` selects a writable persistent SQLite file. The `/api/practice` route uses an anonymous HttpOnly browser capability and accepts only an explicitly opted-in phrase self-rating. Voice does not submit these records. Browser isolation and retention are limited by the cookie and storage; this is a demo, not account authentication.

@@ -9,7 +9,7 @@ import { createLearnerMatcher, createTermMatcher, expressionInTranscript, isPlac
 import { EMPTY_HISTORY, mergeHistories, type LessonHistory, type LocalHistory } from './history';
 import { awardBadges } from './badges';
 import { getPracticeLanguage } from './lessons';
-import { personalizeTerms } from './learner-name';
+import { personalizeLesson } from './learner-name';
 
 export type { SessionMode, LocalHistory };
 export { EMPTY_HISTORY };
@@ -124,7 +124,7 @@ function lessonGame(key: string, indexed: Indexed[], history?: LocalHistory | nu
   const selection = indexed[0].segment.selection;
   const base = getLesson(selection);
   // The learner's own name on name cards (display and matching); unchanged without a name.
-  const lesson: Lesson = learnerName ? { ...base, vocabulary: personalizeTerms(base.vocabulary, learnerName) } : base;
+  const lesson: Lesson = personalizeLesson(base, learnerName);
   const locale = selection.language;
   const match = createTermMatcher(lesson.vocabulary, locale);
   const matchLearner = createLearnerMatcher(lesson.vocabulary, locale);

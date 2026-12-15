@@ -14,7 +14,7 @@ import { Button } from './ui/button';
 import type { ScenarioPresentation } from '@/lib/presentation';
 import { latencySummary, type InspectionSnapshot } from '@/lib/inspection';
 import { SIGNAL_COPY } from '@/lib/agent-signal';
-import { RUNTIME_PROFILE, resolveLiveVoice } from '@/lib/runtime-profile';
+import { DEFAULT_LLM_PROVIDER, LLM_PROVIDERS, RUNTIME_PROFILE, recognitionLanguages, resolveTtsVoice } from '@/lib/runtime-profile';
 import { getPracticeLanguage, type PracticeLanguage } from '@/lib/lessons';
 
 export const formatLatency = (value: number | null) =>
@@ -123,10 +123,13 @@ export function ScenarioInspector({
               <div>
                 <dt>Microphone</dt>
                 <dd>
-                  {snapshot.lifecycle === 'live'
-                    ? snapshot.micEnabled
-                      ? 'On'
-                      : 'Muted'
+                  {snapshot.lifecycle === 'live' && snapshot.microphoneState
+                    ? {
+                        waiting: 'Waiting for access',
+                        unavailable: 'Unavailable',
+                        on: 'On',
+                        muted: 'Muted',
+                      }[snapshot.microphoneState]
                     : 'Not active'}
                 </dd>
               </div>
@@ -146,21 +149,31 @@ export function ScenarioInspector({
             <h3>Configured pipeline</h3>
             <dl className="demo-inspector-facts">
               <div>
-                <dt>Speech-to-speech model</dt>
+                <dt>Speech recognition</dt>
                 <dd>
-                  {RUNTIME_PROFILE.mllm.provider}
-                  <small>{RUNTIME_PROFILE.mllm.model}</small>
+                  {RUNTIME_PROFILE.stt.provider}
+                  <small>{recognitionLanguages(getPracticeLanguage(language).recognitionLocale).join(', ')}</small>
+                </dd>
+              </div>
+              <div>
+                <dt>Coach model</dt>
+                <dd>
+                  {LLM_PROVIDERS[DEFAULT_LLM_PROVIDER].label}
+                  <small>{LLM_PROVIDERS[DEFAULT_LLM_PROVIDER].model} by default; the server may select another provider</small>
                 </dd>
               </div>
               <div>
                 <dt>Voice</dt>
-                <dd>{resolveLiveVoice(getPracticeLanguage(language).voice)}</dd>
+                <dd>
+                  {RUNTIME_PROFILE.tts.provider} · {resolveTtsVoice(getPracticeLanguage(language).voice)}
+                  <small>{RUNTIME_PROFILE.tts.model}</small>
+                </dd>
               </div>
               <div>
                 <dt>Written recap</dt>
                 <dd>
-                  {RUNTIME_PROFILE.recap.provider}
-                  <small>{RUNTIME_PROFILE.recap.model}</small>
+                  Local practice summary
+                  <small>Optional feedback via {RUNTIME_PROFILE.recap.provider}</small>
                 </dd>
               </div>
             </dl>

@@ -16,6 +16,7 @@ type Props = {
   currentInProgressMessage: TranscriptMessage | null;
   agentUID: string;
   state?: VoiceState;
+  hidden?: boolean;
 };
 
 export function QuickstartTranscriptPanel({
@@ -23,6 +24,7 @@ export function QuickstartTranscriptPanel({
   currentInProgressMessage,
   agentUID,
   state = 'ready',
+  hidden,
 }: Props) {
   const lessonTerms = useLessonTerms();
   const messages = currentInProgressMessage
@@ -31,6 +33,7 @@ export function QuickstartTranscriptPanel({
   return (
     <ConversationPanel
       id="it-transcript"
+      hidden={hidden}
       name={getScenarioPresentation().name}
       pending={!!currentInProgressMessage}
       voiceState={state}

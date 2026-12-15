@@ -24,7 +24,7 @@ const questions = [
   {
     question: 'How does the voice pipeline work?',
     answer:
-      'Your browser joins an Agora RTC channel. A OpenAI GPT-Live speech-to-speech model joins the same channel, listens to your audio and replies with audio. There is no separate speech-to-text, text model or text-to-speech step.',
+      'Agora ARES recognizes English and your practice language. GPT-4.1 mini guides the lesson and MiniMax reads the reply aloud. The default voice session uses Agora-managed credentials.',
   },
   {
     question: 'How do I change lesson?',
@@ -34,7 +34,7 @@ const questions = [
   {
     question: 'How do the word cards work?',
     answer:
-      'The six cards are the lesson’s new words. A card is “heard” when the coach says it and collected (“You said it”) when one of your finished turns contains it. “On your own” means you said it before the coach had just said it, and “Brought back” means you said it again in a later session. “The coach understood you” means the transcript had a close match, not the exact words. Cards rely on real transcript events. If no learner transcript arrives, cards remain unearned and personal feedback is unavailable; a missing mark is “not yet”, never a judgment.',
+      'The six cards are the lesson’s new words. A card is “heard” when the coach says it and collected (“You said it”) when one of your finished turns contains it. “On your own” means you said it before the coach had just said it, and “Brought back” means you said it again in a later session. “The coach understood you” means the transcript had a close match, not the exact words. The transcript comes from the model’s own transcription, so a word can be missed; a missing mark is “not yet”, never a judgment.',
   },
   {
     question: 'What are the stars and the scene round?',
@@ -49,7 +49,7 @@ const questions = [
   {
     question: 'What is in the written recap?',
     answer:
-      'When you end a session: the lessons covered, which lesson expressions the transcript shows you saying, one strength and up to two things to work on that quote your actual words, and a suggested next lesson. With no recognized turns of yours there is not enough evidence for personal feedback. The recap itself is not saved; only the small progress facts described below are.',
+      'Your browser uses the transcript to summarize your turns, track lesson expressions and suggest what to practice next. With optional written feedback enabled, the coach can also suggest improvements based on your words.',
   },
   {
     question: 'Can I try immersion?',

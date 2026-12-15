@@ -39,18 +39,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en-US" className="h-full dark" data-theme="dark" suppressHydrationWarning>
+    <html lang="en-US" className="h-full dark" data-theme="dark" data-ui-mode="dark" suppressHydrationWarning>
       <body className="h-full min-h-screen">
         <script dangerouslySetInnerHTML={{ __html: `
           try {
             if (localStorage.getItem('speaking-coach-theme-v1') === 'light') {
               document.documentElement.dataset.theme = 'light';
+              document.documentElement.dataset.uiMode = 'light';
               document.documentElement.classList.remove('dark');
             }
           } catch {}
         ` }} />
-        <UiProviders>{children}</UiProviders>
-      </body>
+        <UiProviders>{children}</UiProviders></body>
     </html>
   );
 }

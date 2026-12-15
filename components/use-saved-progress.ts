@@ -20,7 +20,7 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, fallback: T): Pr
  */
 export function useSavedProgress() {
   const [history, setHistory] = useState<LocalHistory>(EMPTY_HISTORY);
-  const [serverEnabled, setServerEnabled] = useState(false);
+  const [serverEnabled, setServerEnabled] = useState<boolean | null>(null);
   // The learner's display name as typed (raw while editing; saved normalized). Browser only.
   const [learnerName, setLearnerNameState] = useState('');
 
@@ -31,7 +31,7 @@ export function useSavedProgress() {
     fetch('/api/progress', { credentials: 'same-origin', signal: AbortSignal.timeout(4000) })
       .then((response) => (response.ok ? (response.json() as Promise<ProgressResponse>) : null))
       .then((body) => {
-        if (!cancelled && body?.enabled) setServerEnabled(true);
+        if (!cancelled && body) setServerEnabled(body.enabled);
       })
       .catch(() => {});
     return () => {
@@ -42,23 +42,24 @@ export function useSavedProgress() {
   /** Load, sync (bounded by a short timeout) and save; used at session start. */
   const snapshotForSession = useCallback(async (): Promise<LocalHistory> => {
     const local = loadHistory();
-    const synced = await withTimeout(syncHistory(local), 1500, local);
+    const synced = serverEnabled === false ? local : await withTimeout(syncHistory(local), 1500, local);
     saveHistory(synced);
     setHistory(synced);
     return synced;
-  }, []);
+  }, [serverEnabled]);
 
   /** Save a finished session's merged history and mirror it in the background. */
   const commit = useCallback((next: LocalHistory) => {
     saveHistory(next);
     setHistory(next);
+    if (serverEnabled === false) return;
     void syncHistory(next).then((merged) => {
       if (merged !== next) {
         saveHistory(merged);
         setHistory(merged);
       }
     });
-  }, []);
+  }, [serverEnabled]);
 
   /** Update the typed name and save it (normalized) in the same local store. */
   const setLearnerName = useCallback((name: string) => {
@@ -71,14 +72,15 @@ export function useSavedProgress() {
     clearHistory();
     setLearnerNameState('');
     setHistory({ ...EMPTY_HISTORY, lessons: {}, practiceDays: [], badges: {} });
+    if (serverEnabled === false) return;
     try {
       await fetch('/api/progress', { method: 'DELETE', credentials: 'same-origin', signal: AbortSignal.timeout(4000) });
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [serverEnabled]);
 
-  return { history, serverEnabled, snapshotForSession, commit, clear, learnerName, setLearnerName };
+  return { history, serverEnabled: serverEnabled === true, snapshotForSession, commit, clear, learnerName, setLearnerName };
 }
 
 export function isHistoryEmpty(history: LocalHistory): boolean {

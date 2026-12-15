@@ -14,6 +14,8 @@ export interface Term {
   text: string;
   /** Romanization or reading aid. Required for packs that declare `readingAid`. */
   reading?: string;
+  /** Approximate English sound guide for display only; capitals mark stress. */
+  pronunciation?: string;
   english: string;
   /**
    * Extra transcript forms that count as this term for card marks: a
@@ -45,6 +47,9 @@ export interface Term {
  *   `{name:closed}` requires one (예요 / 이에요).
  */
 export interface NameSlot {
+  /** Optional display phrase avoiding suffixes that depend on an unknown name pronunciation. */
+  displayFrame?: string;
+  readingFrame?: string;
   text: string;
   reading?: string;
   english: string;
@@ -118,7 +123,6 @@ export interface LessonContent {
 }
 
 export interface LanguagePack {
-  /** Decorative country association for the picker, not an exclusive language origin. Never prompt material. */
   flag?: { symbol: string; country: string };
   /** BCP 47 code: request value and `lang` attribute. */
   id: string;
@@ -126,20 +130,24 @@ export interface LanguagePack {
   name: string;
   /** Name in the language itself, shown on the picker. */
   nativeName: string;
-  /** Compact picker labels; full names remain available to assistive technology. */
-  pickerLabel?: { nativeName: string; name: string };
   /**
-   * BCP-47 language metadata for this curriculum pack. GPT-Live selects
-   * spoken languages from the prompt and audio, not a transcription setting.
+   * Speech recognition: BCP-47 locale (with region) sent to Agora ARES as the
+   * second candidate language beside `en-US`, from Agora's real-time
+   * transcription language table. Recognition is limited to these two.
    */
-  languageCode: string;
+  recognitionLocale: string;
   /**
-   * Optional OpenAI GPT-Live voice for this language. Absent means the shared
-   * default `RUNTIME_PROFILE.mllm.voice`.
+   * Optional Gemini TTS prebuilt voice for this language. Absent means the
+   * shared default `RUNTIME_PROFILE.tts.voice`. Agora runs one TTS voice per
+   * agent, so this voice speaks both the English coaching and the
+   * target-language text sent through the `speak` tool. Change it here (code,
+   * not environment) after listening.
    */
   voice?: string;
   /** Declared for non-Latin scripts; every Term must then carry `reading`. */
   readingAid?: { name: string; convention: string };
+  /** Key to the optional English pronunciation guides. */
+  pronunciationNote?: string;
   /** Public framework used to organize this language's objectives. */
   framework: { name: string; url: string; note: string };
   /** One entry per lesson in the skeleton; the type enforces equal coverage. */

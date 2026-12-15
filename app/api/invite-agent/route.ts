@@ -1,19 +1,21 @@
-import { randomUUID } from 'node:crypto';
+import { randomInt, randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { AgoraClient, Agent, Area, OpenAIGPTLive } from 'agora-agents';
+import { AgoraClient, Agent, AresSTT, Area } from 'agora-agents';
 import { ConvoAITokenBuilder } from 'agora-token';
 import { ClientStartRequest, AgentResponse } from '@/types/conversation';
-import { DEFAULT_AGENT_UID, TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
+import { TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
 import {
   DEFAULT_SELECTION, LESSON_IDS, LEVELS, PRACTICE_LANGUAGES,
-  SESSION_MODES, getPracticeLanguage, isLessonId, isLevelId, isPracticeLanguage, isSessionMode, type LessonSelection,
+  SESSION_MODES, getPracticeLanguage, isLessonId, isLevelId, isPracticeLanguage, isSessionMode, recognitionKeywords, type LessonSelection,
 } from '@/lib/lessons';
-import { RUNTIME_PROFILE, resolveLiveVoice } from '@/lib/runtime-profile';
-import { getScenarioConfig, getScenarioPrompt, parseReviewTerms } from '@/lib/agent-config';
+import { RUNTIME_PROFILE, recognitionLanguages } from '@/lib/runtime-profile';
+import { FAILURE_MESSAGE, getScenarioConfig, getScenarioPrompt, parseReviewTerms } from '@/lib/agent-config';
 import { normalizeLearnerName } from '@/lib/learner-name';
-
-// agentUid identifies the AI in the RTC channel and shares its default with the client.
-const agentUid = String(DEFAULT_AGENT_UID);
+import { SESSION_TOKEN_TTL_MS, buildProgressTool, getCoachToolsConfig, registerSession, signSessionToken } from '@/lib/coach-tools';
+import { buildSpeakTool, getSpeakToolConfig, registerSpeakAgent, signSpeakToken, signSpeechReadToken } from '@/lib/speak-tool';
+import { buildLlm, resolveLlmSelection } from '@/lib/llm-providers';
+import { buildManagedTts } from '@/lib/tts-providers';
+import { withRecognitionLanguages } from '@/lib/recognition';
 
 function requireEnv(name: string, hint = ''): string {
   const value = process.env[name];
@@ -62,13 +64,25 @@ export async function POST(request: NextRequest) {
     // treated as absent (never a 400) and the value is never logged.
     const learnerName = normalizeLearnerName(body.learner_name);
 
-    // Validate required env vars on first request so misconfiguration surfaces
-    // with a clear error message rather than a silent failure. Values are never logged.
+    // Validate required configuration on every start so a missing value surfaces
+    // as a clear error naming the variable. Values are never logged.
     const appId = requireEnv('NEXT_PUBLIC_AGORA_APP_ID');
     const appCertificate = requireEnv('NEXT_AGORA_APP_CERTIFICATE');
-    const openaiApiKey = requireEnv('OPENAI_API_KEY', ' (OpenAI API key used by GPT-Live and written recap)');
+    // The default GPT-4.1 mini coach and managed TTS need no provider keys.
+    const llmSelection = resolveLlmSelection();
+    if (typeof llmSelection === 'string') throw new Error(llmSelection);
+    // Without a callback URL, the managed voice reads both languages directly.
+    const speakConfig = process.env.NEXT_PUBLIC_BASE_URL?.trim() ? getSpeakToolConfig() : null;
+    if (typeof speakConfig === 'string') throw new Error(speakConfig);
 
     // --- 2. Build and start the agent ---
+
+    const pack = getPracticeLanguage(selection.language);
+    // RTM identities span channels under one App ID. Browser UIDs are below 10,000,000.
+    let agentUid: string;
+    do {
+      agentUid = String(randomInt(10_000_000, 0x8000_0000));
+    } while (Number(agentUid) === Number(requester_id));
 
     // The explicit builder avoids the SDK 2.14 / agora-token 2.0.7
     // positional-argument mismatch that otherwise creates a one-second token.
@@ -83,21 +97,30 @@ export async function POST(request: NextRequest) {
       appId,
       appCertificate,
       authToken: token,
+      // Hard language limit for recognition: ARES hears only English plus the
+      // practice language ("en-US,el-GR"); see lib/recognition.ts.
+      fetch: withRecognitionLanguages(recognitionLanguages(pack.recognitionLocale)),
     });
 
-    // Pipeline: speech-to-speech MLLM. OpenAI GPT-Live hears the learner's audio and
-    // speaks the coach's reply directly; there is no separate STT, LLM or TTS stage.
-    // Prompt and greeting go on the vendor: agent-level instructions are
-    // ignored in MLLM mode. The browser only displays transcript events actually delivered by RTM.
     const scenario = getScenarioConfig(selection, mode, learnerName);
-    const pack = getPracticeLanguage(selection.language);
-    // The earlier inline HTTP progress tool is not attached: GPT-Live requires
-    // MCP servers plus tool_enabled. This recipe has no MCP server.
+    const toolExpiresAt = Date.now() + SESSION_TOKEN_TTL_MS;
+    const tools = [];
+    if (speakConfig) {
+      const signature = signSpeakToken(speakConfig.secret, channel_name, pack.id, toolExpiresAt);
+      tools.push(buildSpeakTool(speakConfig, pack, channel_name, signature));
+    }
+    const progress = mode === 'practice' ? getCoachToolsConfig() : null;
+    if (progress) {
+      registerSession(channel_name, selection, toolExpiresAt);
+      const signature = signSessionToken(progress.secret, 'tool', channel_name, toolExpiresAt);
+      tools.push(buildProgressTool(progress, channel_name, signature));
+    }
+
     const agent = new Agent({
       client,
       // RTM is required for transcript events in the browser client.
-      // No business tools. GPT-Live MCP tools are not configured in this recipe.
-      advancedFeatures: { enable_rtm: true, enable_tools: false },
+      // enable_tools lets Agora execute the inline REST tools in llm.tools.
+      advancedFeatures: { enable_rtm: true, enable_tools: tools.length > 0 },
       // Required for browser RTM events:
       // - data_channel: 'rtm' enables RTM delivery path for state/metrics/errors
       // - enable_error_message emits AGENT_ERROR payloads
@@ -109,23 +132,33 @@ export async function POST(request: NextRequest) {
         enable_error_message: true,
         enable_metrics: true,
       },
-      // No top-level turnDetection: its start/end-of-speech config belongs to the
-      // cascading ASR pipeline. GPT-Live handles endpointing internally.
-    }).withMllm(
-      new OpenAIGPTLive({
-        apiKey: openaiApiKey,
-        model: process.env.OPENAI_GPT_LIVE_MODEL || RUNTIME_PROFILE.mllm.model,
-        // Optional per-pack voice, else the shared default.
-        voice: resolveLiveVoice(pack.voice),
-        prompt: getScenarioPrompt(selection, mode, { reviewTerms, learnerName }),
+      // VAD turn detection. With more than one ARES language Agora uses VAD for
+      // end of speech (semantic end-of-speech is English/Chinese only).
+      turnDetection: {
+        config: {
+          start_of_speech: {
+            mode: 'vad',
+            vad_config: {
+              interrupt_duration_ms: RUNTIME_PROFILE.turnDetection.interruptDurationMs,
+              prefix_padding_ms: RUNTIME_PROFILE.turnDetection.prefixPaddingMs,
+            },
+          },
+          end_of_speech: {
+            mode: 'vad',
+            vad_config: { silence_duration_ms: RUNTIME_PROFILE.turnDetection.silenceDurationMs },
+          },
+        },
+      },
+    })
+      // Agora-managed ARES; the lesson's six expressions are recognition keywords.
+      .withStt(new AresSTT({ keywords: recognitionKeywords(selection) }))
+      .withLlm(buildLlm(llmSelection, {
+        systemPrompt: getScenarioPrompt(selection, mode, { reviewTerms, coachTool: Boolean(progress), learnerName, directSpeech: !speakConfig }),
         greeting: scenario.greeting,
-        // GPT-Live handles endpointing internally. Do not send Realtime-only
-        // input transcription or turn detection settings.
-        toolEnabled: false,
-        inputModalities: ['audio'],
-        outputModalities: ['text', 'audio'],
-      }),
-    );
+        failureMessage: FAILURE_MESSAGE,
+        tools,
+      }))
+      .withTts(buildManagedTts());
 
     // remoteUids restricts the agent to only process audio from this user, so the
     // agent's own published audio is never fed back as input.
@@ -143,11 +176,17 @@ export async function POST(request: NextRequest) {
     });
 
     const agentId = await session.start();
+    // The speak route needs the running agent's id for this channel.
+    if (speakConfig) registerSpeakAgent(channel_name, agentId, toolExpiresAt);
 
     return NextResponse.json({
       agent_id: agentId,
       create_ts: Math.floor(Date.now() / 1000),
       state: 'RUNNING',
+      agent_uid: agentUid,
+      written_feedback: Boolean(process.env.NEXT_GEMINI_API_KEY?.trim()),
+      ...(speakConfig && { speech_token: signSpeechReadToken(speakConfig.secret, channel_name, toolExpiresAt) }),
+      ...(progress && { progress_token: signSessionToken(progress.secret, 'browser', channel_name, toolExpiresAt), progress_expires_at: toolExpiresAt }),
     } as AgentResponse);
   } catch (error) {
     // Log the message only: SDK error objects can carry request details.

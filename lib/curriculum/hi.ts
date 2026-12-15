@@ -2,11 +2,11 @@
 import type { LanguagePack } from './schema';
 
 export const hi = {
-  id: 'hi',
   flag: { symbol: '🇮🇳', country: 'India' },
+  id: 'hi',
   name: 'Hindi',
   nativeName: 'हिन्दी',
-  languageCode: 'hi',
+  recognitionLocale: 'hi-IN',
   readingAid: {
     name: 'IAST-based romanization (Hindi pronunciation)',
     convention:

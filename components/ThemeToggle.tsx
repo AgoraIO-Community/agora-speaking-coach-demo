@@ -11,6 +11,7 @@ function subscribe(notify: () => void) {
   const sync = (event: StorageEvent) => {
     if (event.key !== KEY && event.key !== null) return;
     const theme = event.newValue === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.uiMode = theme;
     document.documentElement.dataset.theme = theme;
     document.documentElement.classList.toggle('dark', theme === 'dark');
     notify();
@@ -30,6 +31,7 @@ export function ThemeToggle() {
   const label = light ? 'Switch to dark theme' : 'Switch to light theme';
   function toggle() {
     const theme = light ? 'dark' : 'light';
+    document.documentElement.dataset.uiMode = theme;
     document.documentElement.dataset.theme = theme;
     document.documentElement.classList.toggle('dark', theme === 'dark');
     try { localStorage.setItem(KEY, theme); } catch { /* Appearance still works when storage is blocked. */ }

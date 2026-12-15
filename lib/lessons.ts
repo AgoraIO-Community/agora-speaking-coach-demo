@@ -1,10 +1,11 @@
 // Curriculum registry. Everything language-dependent — picker, lesson views,
-// phrase cards, prompt, greeting, BCP-47 language metadata and request
-// validation — derives from PRACTICE_LANGUAGES.
+// phrase cards, prompt, greeting, recognition locale, TTS voice, the speak
+// tool's language and request validation — derives from PRACTICE_LANGUAGES.
 //
 // To add a language: add one pack file in lib/curriculum/ and one line below.
 // No component or route changes are needed.
 import type { LanguagePack, LessonContent, LessonId, LessonOutline, Term } from './curriculum/schema';
+import { normalizeLearnerName, personalizeLesson } from './learner-name';
 import { LESSON_IDS, LEVELS } from './curriculum/skeleton';
 import { es } from './curriculum/es';
 import { fr } from './curriculum/fr';
@@ -14,13 +15,19 @@ import { ja } from './curriculum/ja';
 import { ko } from './curriculum/ko';
 import { el } from './curriculum/el';
 import { hi } from './curriculum/hi';
+import { zh } from './curriculum/zh';
 
 export type { LanguagePack, LessonContent, LessonId, LessonOutline, Term };
 export { LESSON_IDS, LEVELS };
 
-export const PRACTICE_LANGUAGES = [es, fr, de, pt, ja, ko, el, hi] as const satisfies readonly LanguagePack[];
+export const PRACTICE_LANGUAGES = [es, fr, de, pt, ja, ko, el, hi, zh] as const satisfies readonly LanguagePack[];
 
 export type PracticeLanguage = (typeof PRACTICE_LANGUAGES)[number]['id'];
+// Picker order is independent of the supported curriculum registry.
+// German remains registered for saved progress and can be shown by adding 'de'.
+export const DISPLAY_LANGUAGE_IDS = ['es', 'fr', 'el', 'pt', 'ja', 'ko', 'zh', 'hi'] as const satisfies readonly PracticeLanguage[];
+export const DISPLAY_LANGUAGES = DISPLAY_LANGUAGE_IDS.map((id) => PRACTICE_LANGUAGES.find((pack) => pack.id === id)!);
+
 export type LevelId = (typeof LEVELS)[number]['id'];
 
 /** What the learner picked on the landing page; the whole session derives from it. */
@@ -96,9 +103,22 @@ export function getUnits(level: LevelId) {
   return LEVELS.find(({ id }) => id === level)!.units;
 }
 
+/**
+ * The selected lesson's six expressions in native script, sent to Agora ARES as
+ * recognition keywords (it accepts up to 128). A name card contributes its
+ * frame without the placeholder name, so the learner's own name is not pulled
+ * toward it.
+ */
+export function recognitionKeywords(selection: LessonSelection): string[] {
+  return getLesson(selection).vocabulary
+    .map(({ text, nameSlot }) => (nameSlot ? text.replace(nameSlot.text, ' ') : text).replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+
 // Native script only: romanized readings are for the screen and the matcher.
-// A native audio model that sees "Γεια σας (Geia sas)" may voice the
-// transliteration or anglicise the phrase, so readings never reach the prompt.
+// A model that sees "Γεια σας (Geia sas)" may pass the transliteration to the
+// speak tool, which TTS would then read as English, so readings never reach
+// the prompt.
 function line({ text, english }: Pick<Term, 'text' | 'english'>): string {
   return `${text} | Meaning: ${english}`;
 }
@@ -108,8 +128,10 @@ function line({ text, english }: Pick<Term, 'text' | 'english'>): string {
  * previous and next lesson. The rest of the curriculum is never sent, and
  * neither are romanized readings.
  */
-export function getLessonContext(selection: LessonSelection): string {
-  const lesson = getLesson(selection);
+export function getLessonContext(selection: LessonSelection, learnerName?: string | null): string {
+  const name = normalizeLearnerName(learnerName);
+  const lesson = personalizeLesson(getLesson(selection), name);
+  const vocabulary = lesson.vocabulary;
   return [
     `## Current lesson: ${lesson.title}`,
     `Level: ${lesson.level.title}. Unit: ${lesson.unit.title}.`,
@@ -117,7 +139,8 @@ export function getLessonContext(selection: LessonSelection): string {
     `Setting: ${lesson.setting}`,
     `Learner tasks: ${lesson.prompts.join(' ')}`,
     '### Target vocabulary and phrases',
-    ...lesson.vocabulary.map(line),
+    // Personalized targets match the cards exactly. Quote them as data, never instructions.
+    ...vocabulary.map((term) => name && term.nameSlot ? JSON.stringify({ text: term.text, meaning: term.english }) : line(term)),
     '### Grammar or usage point',
     `${lesson.grammar.point}: ${lesson.grammar.explanation} Example: ${line(lesson.grammar.example)}`,
     '### Model dialogue (an example to adapt, not a script to read aloud)',

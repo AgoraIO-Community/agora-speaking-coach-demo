@@ -17,7 +17,7 @@ import {
   Objectives,
 } from './LessonMaterials';
 import { getHello, languageToneOf, toneOf } from './lesson-ui';
-import { LEARNER_NAME_MAX, normalizeLearnerName, personalizeTerms } from '@/lib/learner-name';
+import { LEARNER_NAME_MAX, normalizeLearnerName, personalizeLesson, personalizeTerms } from '@/lib/learner-name';
 import type { ScenarioPresentation } from '@/lib/presentation';
 import {
   LEVELS,
@@ -25,7 +25,7 @@ import {
   getUnits,
   isLessonId,
   isPracticeLanguage,
-  PRACTICE_LANGUAGES,
+  DISPLAY_LANGUAGES,
   type LessonSelection,
   type Lesson,
   type PracticeLanguage,
@@ -53,9 +53,8 @@ function LanguageTiles({
       <div className="language-options-scroll" aria-label="Available languages">
       <fieldset className="lang-grid" disabled={disabled}>
         <legend className="sr-only">Practice language</legend>
-        {PRACTICE_LANGUAGES.map((pack, index) => {
+        {DISPLAY_LANGUAGES.map((pack, index) => {
           const { id, name, nativeName, flag } = pack;
-          const pickerLabel = 'pickerLabel' in pack ? pack.pickerLabel : { name, nativeName };
           const hello = getHello(id, selection.level);
           const checked = selection.language === id;
           return (
@@ -81,9 +80,9 @@ function LanguageTiles({
                 {hello.text}
               </span>
               <span className="lang-native" lang={id}>
-                {pickerLabel.nativeName}
+                {nativeName}
               </span>
-              <span className="lang-english">{pickerLabel.name}</span>
+              <span className="lang-english">{name}</span>
             </label>
           );
         })}
@@ -165,7 +164,7 @@ function PreviewExpressions({ lesson, language }: { lesson: Lesson; language: Pr
 function LessonPreview({ selection, learnerName }: { selection: LessonSelection; learnerName: string | null }) {
   const base = getLesson(selection);
   // Name cards show the learner's own name where the card's script allows it (lib/learner-name.ts).
-  const lesson = learnerName ? { ...base, vocabulary: personalizeTerms(base.vocabulary, learnerName) } : base;
+  const lesson = personalizeLesson(base, learnerName);
   return (
     <section id="lesson-preview" className="panel preview-panel" aria-labelledby="preview-heading" tabIndex={-1}>
       <p className="sr-only" role="status">Selected lesson: {lesson.title}</p>
@@ -214,6 +213,7 @@ export function LessonSetup({
   selection,
   onSelectionChange,
   onStart,
+  startActions,
   extras,
   completedLessonIds = [],
   learnerName,
@@ -225,6 +225,7 @@ export function LessonSetup({
   selection: LessonSelection;
   onSelectionChange: (selection: LessonSelection) => void;
   onStart: () => void;
+  startActions: React.ReactNode;
   /** Optional slot under the language tiles (e.g. a practice calendar or badge shelf). */
   extras?: React.ReactNode;
   completedLessonIds?: readonly string[];
@@ -240,7 +241,7 @@ export function LessonSetup({
     .sort((a, b) => (a.text.length + (a.reading?.length ?? 0) + a.english.length) - (b.text.length + (b.reading?.length ?? 0) + b.english.length))
     .slice(0, 2);
   return (
-    <div className="landing" data-tone={languageToneOf(PRACTICE_LANGUAGES.findIndex((pack) => pack.id === selection.language))}>
+    <div className="landing" data-tone={languageToneOf(DISPLAY_LANGUAGES.findIndex((pack) => pack.id === selection.language))}>
       <section className="landing-hero" aria-labelledby="start-heading">
         <p className="hero-eyebrow"><AudioLines aria-hidden="true" /> AI-powered speaking practice</p>
         <h2 id="start-heading" className="hero-headline">Practice real<br />conversations.<span>One lesson at a time.</span></h2>
@@ -254,7 +255,7 @@ export function LessonSetup({
       </section>
       <LanguageTiles selection={selection} disabled={isLoading} onChange={onSelectionChange} extras={extras} />
       <section className="landing-stage" aria-label="Your voice coach">
-        <p className="hello-bubble" key={selection.language} data-tone={languageToneOf(PRACTICE_LANGUAGES.findIndex((pack) => pack.id === selection.language))}>
+        <p className="hello-bubble" key={selection.language} data-tone={languageToneOf(DISPLAY_LANGUAGES.findIndex((pack) => pack.id === selection.language))}>
           {name ? <span className="hello-personal" lang="en">Hi, {name}!</span> : null}
           <span className="hello-native" lang={selection.language}>{hello.text}!</span>
           {hello.reading ? <span className="hello-reading" lang={`${selection.language}-Latn`}>{hello.reading}</span> : null}
@@ -280,6 +281,7 @@ export function LessonSetup({
             {isLoading ? 'Connecting…' : scenario.startLabel}<ArrowRight aria-hidden="true" />
           </Button>
           <p className="start-note">Your microphone starts here.<br />Practice “{lesson.title}”.</p>
+          {startActions}
           {error ? <Alert variant="destructive" className="start-error"><AlertDescription>{error}</AlertDescription></Alert> : null}
         </div>
       </section>

@@ -15,5 +15,5 @@
     <g id="mouth"><path d="M360 400 Q381 420 402 400" fill="none" stroke="#0B1F3A" stroke-width="7" stroke-linecap="round"/></g>
     <g id="extras"><circle cx="340" cy="398" r="9" fill="#FF8FA8" opacity="0.6"/><circle cx="422" cy="398" r="9" fill="#FF8FA8" opacity="0.6"/></g>
   </g>
-  
+
 </svg>

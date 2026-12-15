@@ -31,6 +31,7 @@ export interface TranscriptMessage {
   label?: string;
 }
 export interface ConversationPanelProps {
+  hidden?: boolean;
   id: string;
   name?: string;
   messages: TranscriptMessage[];
@@ -67,6 +68,7 @@ function TranscriptScrollRestoration({
 
 export function ConversationPanel({
   id,
+  hidden,
   name = 'Speaking Coach',
   messages,
   pending,
@@ -96,6 +98,7 @@ export function ConversationPanel({
   return (
     <section
       id={id}
+      hidden={hidden}
       className={cn('ag-conversation', className)}
       aria-label={`Conversation with ${name}`}
       aria-busy={pending}
@@ -192,10 +195,12 @@ export function ConversationPanel({
                 ) : null}
               </MessageScrollerContent>
             </MessageScrollerViewport>
-            <MessageScrollerButton behavior="auto" onClick={() => {
-              following.current = true;
-              userScrolling.current = false;
-            }} />
+            <div className="demo-transcript-navigation">
+              <MessageScrollerButton behavior="auto" onClick={() => {
+                following.current = true;
+                userScrolling.current = false;
+              }} />
+            </div>
           </MessageScroller>
         </MessageScrollerProvider>
       </div>

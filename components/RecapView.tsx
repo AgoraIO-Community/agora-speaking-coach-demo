@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { PostCallFeedback } from './DemoFeedback';
 import { ArrowRight, Check, CircleDashed, Crown, Loader2, Medal, MessageSquareQuote, PartyPopper, RotateCcw, Star, ThumbsUp, Undo2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Alert, AlertDescription } from './ui/alert';
@@ -17,6 +18,7 @@ export type RecapState =
   | { status: 'loading' }
   /** No learner turns: personal feedback would be invented. */
   | { status: 'insufficient' }
+  | { status: 'local' }
   | { status: 'unavailable' }
   | {
       status: 'ready';
@@ -24,7 +26,7 @@ export type RecapState =
       improvements: { quote: string; suggestion: string }[];
     };
 
-function Feedback({ recap, language }: { recap: RecapState; language: PracticeLanguage }) {
+function Feedback({ recap, language }: { recap: Exclude<RecapState, { status: 'local' }>; language: PracticeLanguage }) {
   if (recap.status === 'idle' || recap.status === 'loading') {
     return (
       <p className="feedback-state" role="status">
@@ -248,6 +250,8 @@ export function RecapView({
   const totalWords = lessons.reduce((sum, item) => sum + item.cards.length, 0);
   const totalStars = lessons.reduce((sum, item) => sum + item.stars, 0);
   const learnerTurns = lessons.reduce((sum, item) => sum + item.learnerTurns, 0);
+  const nextCard = lastGame?.cards.find((card) => !collected(card.tier));
+  const nextTask = lastGame?.tasks.find((task) => !task.done);
   const terms = lessons.flatMap((item) => item.lesson.vocabulary);
   const start = (action: 'again' | 'next') => {
     const target = action === 'next' && nextSelection ? nextSelection : lastSelection;
@@ -380,14 +384,27 @@ export function RecapView({
       <section className="panel recap-feedback" aria-labelledby="feedback-heading">
         <div className="panel-head">
           <h3 id="feedback-heading" className="panel-title">
-            <MessageSquareQuote aria-hidden="true" /> Coach feedback
+            <MessageSquareQuote aria-hidden="true" /> {recap.status === 'local' ? 'Practice summary' : 'Coach feedback'}
           </h3>
-          <p className="panel-sub">Written from your recognized words. Not a score; it does not judge pronunciation.</p>
+          <p className="panel-sub">Based on your recognized words.</p>
         </div>
         <div className="scroll-pane">
           <NewBadges ids={newBadges} />
           <Highlights session={session} />
-          <Feedback recap={recap} language={language} />
+          {recap.status === 'local' ? (
+            <div className="feedback">
+              <p>You took {learnerTurns} {learnerTurns === 1 ? 'turn' : 'turns'} and practiced {totalSaid} of {totalWords} expressions.</p>
+              <h4>Try next</h4>
+              {nextCard ? (
+                <p>Say <strong lang={language}>{nextCard.text}</strong> ({nextCard.english}) in your own sentence.</p>
+              ) : (
+                <p>{nextTask?.prompt ?? (next ? 'Continue with “' + next.title + '”.' : 'Try the scene without looking at the cards.')}</p>
+              )}
+            </div>
+          ) : (
+            <Feedback recap={recap} language={language} />
+          )}
+          <PostCallFeedback />
         </div>
       </section>
 

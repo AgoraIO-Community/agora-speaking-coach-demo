@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { ThemeToggle } from './ThemeToggle';
-import { Activity, ArrowUpRight, CircleHelp, Code2 } from 'lucide-react';
+import { Activity, ArrowUpRight, CircleHelp, MessageSquare } from 'lucide-react';
 import { Button } from './ui/button';
 import { DialogTrigger } from './ui/dialog';
 import type { ScenarioPresentation } from '@/lib/presentation';
@@ -10,12 +10,11 @@ import type { ScenarioPresentation } from '@/lib/presentation';
 export function ScenarioIdentity({
   scenario,
   onInspect,
-  onBuild,
+  onFeedback,
 }: {
   scenario: ScenarioPresentation;
   onInspect: () => void;
-  /** Opens the developer guide (the app's single Build entry). */
-  onBuild?: React.MouseEventHandler<HTMLButtonElement>;
+  onFeedback: () => void;
 }) {
   return (
     <header className="app-header">
@@ -50,12 +49,10 @@ export function ScenarioIdentity({
           <Activity data-icon="inline-start" />
           <span className="header-action-label">Inspector</span>
         </Button>
-        {onBuild ? (
-          <Button variant="ghost" size="sm" onClick={onBuild} aria-label="Open Build guide" title="Build">
-            <Code2 data-icon="inline-start" />
-            <span className="header-action-label">Build</span>
-          </Button>
-        ) : null}
+        <Button variant="ghost" size="sm" onClick={onFeedback} aria-label="Share feedback" title="Feedback">
+          <MessageSquare data-icon="inline-start" />
+          <span className="header-action-label">Feedback</span>
+        </Button>
         <Button asChild variant="ghost" size="sm">
           <a
             href="https://recipes.agora.io/recipes/agora-speaking-coach-demo"

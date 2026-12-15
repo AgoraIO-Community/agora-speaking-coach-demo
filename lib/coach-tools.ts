@@ -1,8 +1,12 @@
-// Legacy inline HTTP progress-tool helpers, retained for isolated route tests.
-// The GPT-Live invite never registers sessions or attaches this tool, even when
-// NEXT_COACH_TOOLS is set. GPT-Live requires an MCP server plus tool_enabled;
-// this recipe does not implement that adapter. No browser progress tokens are
-// issued by the active invite flow.
+// EXPERIMENTAL and UNVERIFIED: a read-only coach tool for live lesson progress.
+//
+// Goal: the coach's end-of-round cheer agrees with the on-screen stars. The
+// browser reports task/card progress to /api/session-progress; the coach may
+// call `get_lesson_progress`, an inline REST tool that Agora's cloud executes
+// against the same route, beside the always-on `speak` tool (lib/speak-tool.ts).
+// Not tested in a live session. Off unless NEXT_COACH_TOOLS=1 and a public base
+// URL (NEXT_PUBLIC_BASE_URL) are set; then only the speak tool is attached.
+// The HMAC session tokens below are shared with the speak tool.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { LlmTool } from 'agora-agents';
 import { PROGRESS_TOOL_NAME } from './agent-config';
@@ -29,7 +33,8 @@ export function getCoachToolsConfig(env: Readonly<Record<string, string | undefi
 }
 
 // --- Tokens: HMAC over purpose + channel + expiry; purposes cannot stand in for each other. ---
-export type TokenPurpose = 'browser' | 'tool';
+// 'browser'/'tool': the progress tool below. 'speak': Agora's speak tool call (lib/speak-tool.ts). 'speech': the browser reading spoken lines.
+export type TokenPurpose = 'browser' | 'tool' | 'speak' | 'speech';
 /** Tokens outlive the ten-minute session a little. */
 export const SESSION_TOKEN_TTL_MS = 15 * 60 * 1000;
 

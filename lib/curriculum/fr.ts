@@ -2,11 +2,11 @@
 import type { LanguagePack } from './schema';
 
 export const fr = {
-  id: 'fr',
   flag: { symbol: '🇫🇷', country: 'France' },
+  id: 'fr',
   name: 'French',
   nativeName: 'Français',
-  languageCode: 'fr',
+  recognitionLocale: 'fr-FR',
   framework: {
     name: 'CEFR A1 / ACTFL Novice',
     url: 'https://www.coe.int/en/web/common-european-framework-reference-languages',

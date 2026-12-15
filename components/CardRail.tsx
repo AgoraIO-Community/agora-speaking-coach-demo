@@ -1,15 +1,14 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Check, CircleDashed, Crown, Ear, Sparkles, Undo2, Waves } from 'lucide-react';
+import { Check, Crown, Ear, EyeOff, Sparkles, Undo2, Waves } from 'lucide-react';
 import { ErrorFixtures, GrammarPoint, ModelDialogue, ReadingConvention } from './LessonMaterials';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { toneOf } from './lesson-ui';
 import type { GameFx } from './game-fx';
 import { getTermFollow, type CardState, type CardTier, type LessonGame, type TermFollow } from '@/lib/game';
 import type { InspectionMessage } from '@/lib/inspection';
-import type { PracticeLanguage } from '@/lib/lessons';
+import { getPracticeLanguage, type PracticeLanguage } from '@/lib/lessons';
 
 export type { CardTier };
 
@@ -25,14 +24,7 @@ function isCollected(tier: CardTier) {
   return tier === 'said' || tier === 'own' || tier === 'again';
 }
 
-function FlipCard({
-  card,
-  language,
-  follow,
-  speaker,
-  spotlight,
-  pop,
-}: {
+function PracticeCard({ card, language, follow, speaker, spotlight, pop }: {
   card: CardState;
   language: PracticeLanguage;
   follow?: TermFollow | null;
@@ -40,86 +32,40 @@ function FlipCard({
   spotlight: boolean;
   pop: boolean;
 }) {
-  const { tier, index } = card;
+  const collected = isCollected(card.tier);
   const following = !!follow && follow.reachedCount > 0;
-  const collected = isCollected(tier);
   return (
-    <li className="flip-slot">
-      <article
-        className="flip-card expression-card"
-        data-tone={toneOf(index)}
-        data-tier={tier}
-        data-pop={pop}
-        data-following={following}
-        data-spotlight={spotlight}
-        data-speaker={following ? speaker : undefined}
-        aria-label={`${card.text}. ${card.english}. ${collected && card.saidMatch === 'close' ? 'The coach understood you (close match)' : TIER_COPY[tier]}`}
-      >
-        <span className="flip-inner">
-          <span className="expression-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-          <span className="flip-face flip-front">
-            <span className="flip-text" lang={language}>
-              {following
-                ? follow.segments.map((segment, segmentIndex) => (
-                    <span
-                      key={segmentIndex}
-                      className="seg"
-                      data-reached={segment.reached}
-                      style={{ '--seg': segmentIndex } as CSSProperties}
-                    >
-                      {segment.text}
-                    </span>
-                  ))
-                : card.text}
-            </span>
-            {card.reading ? (
-              <span className="flip-reading" lang={`${language}-Latn`}>
-                {card.reading}
-              </span>
-            ) : null}
-            <span className="expression-meaning" lang="en">{card.english}</span>
-            <span className="flip-chips">
-              {tier === 'unseen' ? (
-                <span className="tier-chip" data-tier="unseen">
-                  <CircleDashed aria-hidden="true" />
-                  Ready to practice
-                </span>
-              ) : card.heard ? (
-                <span className="tier-chip" data-tier="heard">
-                  <Ear aria-hidden="true" />
-                  Coach said it
-                </span>
-              ) : null}
-            </span>
-          </span>
-
+    <li className="practice-card" data-tone={toneOf(card.index)} data-tier={card.tier} data-pop={pop} data-speaker={following ? speaker : undefined} data-spotlight={spotlight} data-collected={collected}>
+      <span className="practice-word" lang={language}>
+        {following ? follow.segments.map((segment, index) => (
+          <span key={index} className="seg" data-reached={segment.reached} style={{ '--seg': index } as CSSProperties}>{segment.text}</span>
+        )) : card.text}
+      </span>
+      {card.pronunciation ? (
+        <span className="practice-pronunciation" lang="en">
+          <span className="practice-guide-label">Say it</span>
+          {card.pronunciation}
         </span>
-        {collected ? (
-          card.saidMatch === 'close' && tier !== 'own' && tier !== 'again' ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span className="said-stamp" data-tier={tier} data-close="true" tabIndex={0}>
-                  <Waves aria-hidden="true" />
-                  The coach understood you
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>Collected from a close match in the transcript</TooltipContent>
-            </Tooltip>
-          ) : (
-            <span className="said-stamp" data-tier={tier}>
-              {tier === 'own' ? <Crown aria-hidden="true" /> : tier === 'again' ? <Undo2 aria-hidden="true" /> : <Check aria-hidden="true" />}
-              {TIER_COPY[tier]}
-            </span>
-          )
-        ) : null}
-        {pop ? (
-          <span className="burst" aria-hidden="true">
-            {Array.from({ length: 6 }, (_, dot) => (
-              <i key={dot} />
-            ))}
-          </span>
-        ) : null}
-      </article>
+      ) : card.reading ? (
+        <span className="practice-pronunciation" lang={`${language}-Latn`}>
+          <span className="practice-guide-label" lang="en">Reading aid</span>
+          {card.reading}
+        </span>
+      ) : null}
+      <span className="practice-meaning" lang="en">{card.english}</span>
+      <span className="practice-evidence">
+        <span className="tier-chip" data-tier={card.heard ? 'heard' : 'unseen'}>
+          {card.heard ? <Ear aria-hidden="true" /> : <EyeOff aria-hidden="true" />}
+          {card.heard ? 'Coach said it' : 'Not heard yet'}
+        </span>
+      </span>
+      {collected ? (
+        <span className="said-stamp" data-tier={card.tier} data-close={card.saidMatch === 'close' && card.tier === 'said'}>
+          {card.saidMatch === 'close' && card.tier === 'said' ? <Waves aria-hidden="true" /> : card.tier === 'own' ? <Crown aria-hidden="true" /> : card.tier === 'again' ? <Undo2 aria-hidden="true" /> : <Check aria-hidden="true" />}
+          {card.saidMatch === 'close' && card.tier === 'said' ? 'The coach understood you' : TIER_COPY[card.tier]}
+        </span>
+      ) : null}
+      {pop ? <span className="burst" aria-hidden="true">{Array.from({ length: 6 }, (_, dot) => <i key={dot} />)}</span> : null}
     </li>
   );
 }
@@ -150,7 +96,7 @@ export function Gems({ tiers, flourish = false }: { tiers: CardTier[]; flourish?
 }
 
 /**
- * Session rail: the lesson's six words as flip cards with tiers from the game
+ * Session rail: the lesson's six words as visible practice cards with tiers from the game
  * engine, and a tab with the rest of the lesson. While a turn streams in, the
  * card being spoken lights up word by word (visual only).
  */
@@ -188,7 +134,7 @@ export function CardRail({
       <Tabs defaultValue="words" className="pill-tabs rail-tabs">
         <TabsList aria-label="Lesson material">
           <TabsTrigger value="words">
-            <Sparkles aria-hidden="true" /> Words to collect
+            <Sparkles aria-hidden="true" /> Words to practice
           </TabsTrigger>
           <TabsTrigger value="lesson">Lesson notes</TabsTrigger>
         </TabsList>
@@ -206,7 +152,7 @@ export function CardRail({
           </div>
           <ol className="flip-grid" aria-label={`Words for ${lesson.title}`}>
             {cards.map((card, index) => (
-              <FlipCard
+              <PracticeCard
                 key={card.text}
                 card={card}
                 language={selection.language}
@@ -217,7 +163,7 @@ export function CardRail({
               />
             ))}
           </ol>
-          <p className="rail-caveat">Collected from the recognized transcript, not from pronunciation. Use each expression in your conversation.</p>
+          <p className="rail-caveat">{getPracticeLanguage(selection.language).pronunciationNote} Sound guides are approximate; capitals mark stress. Listen to the coach for pronunciation. Marks reflect the transcript, not pronunciation accuracy.</p>
         </TabsContent>
         <TabsContent value="lesson" className="scroll-pane">
           <ReadingConvention language={selection.language} />

@@ -2,12 +2,11 @@
 import type { LanguagePack } from './schema';
 
 export const pt = {
-  id: 'pt',
   flag: { symbol: '🇧🇷', country: 'Brazil' },
+  id: 'pt',
   name: 'Brazilian Portuguese',
   nativeName: 'Português do Brasil',
-  pickerLabel: { nativeName: 'Português', name: 'Portuguese' },
-  languageCode: 'pt-BR',
+  recognitionLocale: 'pt-BR',
   framework: {
     name: 'CEFR A1 / ACTFL Novice',
     url: 'https://www.coe.int/en/web/common-european-framework-reference-languages',

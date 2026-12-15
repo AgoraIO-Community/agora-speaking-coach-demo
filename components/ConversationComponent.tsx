@@ -23,7 +23,6 @@ import {
 } from 'agora-agent-client-toolkit';
 import { VoiceDock } from './agent-ui/voice-dock';
 import type { VoiceState } from './status';
-import { DEFAULT_AGENT_UID } from '@/lib/agora';
 import {
   getCurrentInProgressMessage,
   getMessageList,
@@ -37,7 +36,7 @@ import {
 } from './ConversationErrorCard';
 import { ConnectionStatusPanel } from './ConnectionStatusPanel';
 import { QuickstartConversationLayout } from './QuickstartConversationLayout';
-import { mapSignalState } from '@/lib/agent-signal';
+import { mapSignalState, type MicrophoneState } from '@/lib/agent-signal';
 import {
   appendInspectionEvent,
   normalizeSdkTurn,
@@ -49,6 +48,10 @@ import {
   type TurnMeasurement,
 } from '@/lib/inspection';
 import { QuickstartTranscriptPanel } from './QuickstartTranscriptPanel';
+import { mergeSpokenLines, type SpokenLine } from '@/lib/spoken-lines';
+
+/** How often the browser asks for new speak-tool lines while a coach is running. */
+const SPOKEN_LINES_POLL_MS = 1500;
 import type { ConversationComponentProps } from '@/types/conversation';
 
 // Cap the displayed issues list to avoid overwhelming the UI during a cascade of errors.
@@ -101,6 +104,7 @@ export default function ConversationComponent({
   rtmClient,
   onTokenWillExpire,
   onEndConversation,
+  onBuild,
   ending = false,
   sessionTimeRemaining = 600,
   startupError,
@@ -110,6 +114,7 @@ export default function ConversationComponent({
 }: ConversationComponentProps) {
   const client = useRTCClient();
   const remoteUsers = useRemoteUsers();
+  const [conversationOpen, setConversationOpen] = useState(true);
   const [isEnabled, setIsEnabled] = useState(true);
   const [micPending, setMicPending] = useState(false);
   const [isAgentConnected, setIsAgentConnected] = useState(false);
@@ -118,7 +123,7 @@ export default function ConversationComponent({
   // Tracks granular RTC connection state for the status dot.
   // Agora states: DISCONNECTED | CONNECTING | CONNECTED | DISCONNECTING | RECONNECTING
   const [connectionState, setConnectionState] = useState<string>('CONNECTING');
-  const agentUID = String(DEFAULT_AGENT_UID);
+  const agentUID = agoraData.agentUid ?? '';
   const [joinedUID, setJoinedUID] = useState<UID>(0);
 
   // Transcript + agent state — managed with AgoraVoiceAI (see effect below).
@@ -235,6 +240,13 @@ export default function ConversationComponent({
   // track lifecycle. Mute uses track.setEnabled() only.
   const { localMicrophoneTrack, error: microphoneError } =
     useLocalMicrophoneTrack(isReady);
+  const microphoneState: MicrophoneState = microphoneError
+    ? 'unavailable'
+    : !localMicrophoneTrack
+      ? 'waiting'
+      : isEnabled
+        ? 'on'
+        : 'muted';
   useEffect(() => {
     if (!microphoneError) return;
     addConnectionIssue({
@@ -479,12 +491,50 @@ export default function ConversationComponent({
   // Completed (END + INTERRUPTED) messages shown as history.
   // INTERRUPTED must be included — if the agent's first turn is cut off,
   // messageList stays empty and the first interrupted turn is never shown.
-  const messageList = useMemo(() => getMessageList(transcript), [transcript]);
+  const rtmMessageList = useMemo(() => getMessageList(transcript), [transcript]);
 
   const currentInProgressMessage = useMemo(() => {
     // The live partial turn renders separately from the completed history list.
     return getCurrentInProgressMessage(transcript);
   }, [transcript]);
+
+  // Lines the coach said through the speak tool. Agora does not document a
+  // transcript event for speak broadcasts, so the server records them and they
+  // are merged in as coach turns unless the RTM transcript already shows them
+  // (lib/spoken-lines.ts). They then count for cards like any coach turn.
+  const [spokenLines, setSpokenLines] = useState<SpokenLine[]>([]);
+  const { channel: speechChannel, speechToken, agentId: speechAgentId } = agoraData;
+  useEffect(() => {
+    if (!speechToken || !speechAgentId) return;
+    let cancelled = false;
+    let after = 0;
+    const poll = async () => {
+      try {
+        const response = await fetch(`/api/coach-speak?channel=${encodeURIComponent(speechChannel)}&after=${after}`, {
+          headers: { Authorization: `Bearer ${speechToken}` },
+          cache: 'no-store',
+        });
+        if (!response.ok || cancelled) return;
+        const { lines } = (await response.json()) as { lines?: SpokenLine[] };
+        if (!Array.isArray(lines) || lines.length === 0 || cancelled) return;
+        after = Math.max(after, ...lines.map((line) => line.seq));
+        setSpokenLines((previous) => [...previous, ...lines.filter((line) => !previous.some((known) => known.seq === line.seq))]);
+      } catch {
+        // Transient network failure: the next poll retries.
+      }
+    };
+    void poll();
+    const timer = setInterval(poll, SPOKEN_LINES_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [speechChannel, speechToken, speechAgentId]);
+
+  const messageList = useMemo(
+    () => mergeSpokenLines(rtmMessageList, spokenLines, Number(agentUID), speechAgentId, currentInProgressMessage),
+    [rtmMessageList, spokenLines, agentUID, speechAgentId, currentInProgressMessage],
+  );
 
   // Publish local mic once the track exists; usePublish waits for RTC connection.
   usePublish([localMicrophoneTrack]);
@@ -563,17 +613,17 @@ export default function ConversationComponent({
   useEffect(() => {
     onActivityChange?.({
       state: signalState,
-      micEnabled: isEnabled,
+      micEnabled: microphoneState === 'on',
       levelSource:
         signalState === 'speaking'
           ? agentAudioTrack
-          : signalState === 'listening' && isEnabled
+          : signalState === 'listening' && microphoneState === 'on'
             ? localMicrophoneTrack
             : null,
     });
   }, [
     signalState,
-    isEnabled,
+    microphoneState,
     agentAudioTrack,
     localMicrophoneTrack,
     onActivityChange,
@@ -593,7 +643,7 @@ export default function ConversationComponent({
       endedAt: null,
       transport: connectionState,
       agentState: signalState,
-      micEnabled: isEnabled,
+      microphoneState,
       metrics: agentMetrics,
       turns,
       events: [...events, ...errorEvents]
@@ -616,7 +666,7 @@ export default function ConversationComponent({
     agoraData.startedAt,
     connectionState,
     signalState,
-    isEnabled,
+    microphoneState,
     agentMetrics,
     turns,
     events,
@@ -714,12 +764,23 @@ export default function ConversationComponent({
         </div>
       }
       transcriptPanel={
-        <QuickstartTranscriptPanel
-          messageList={messageList}
-          currentInProgressMessage={currentInProgressMessage}
-          agentUID={agentUID}
-          state={voiceState}
-        />
+        <>
+          <QuickstartTranscriptPanel
+            messageList={messageList}
+            currentInProgressMessage={currentInProgressMessage}
+            agentUID={agentUID}
+            state={voiceState}
+            hidden={!conversationOpen}
+          />
+          {!conversationOpen ? (
+            <div className="demo-hidden-transcript">
+              <p>Transcript is hidden.</p>
+              <button type="button" onClick={() => setConversationOpen(true)}>
+                Show conversation
+              </button>
+            </div>
+          ) : null}
+        </>
       }
       audio={
         <div className="hidden">
@@ -731,12 +792,15 @@ export default function ConversationComponent({
       controls={
         <VoiceDock
           state={voiceState}
-          micEnabled={isEnabled}
-          disabled={!localMicrophoneTrack}
+          microphoneState={microphoneState}
           ending={ending}
           micPending={micPending}
+          conversationOpen={conversationOpen}
+          conversationId="it-transcript"
           onToggleVoice={handleMicToggle}
           onEnd={handleEndConversation}
+          onBuild={onBuild}
+          onToggleConversation={() => setConversationOpen((open) => !open)}
           devices={
             <MicrophoneSelector localMicrophoneTrack={localMicrophoneTrack} />
           }

@@ -2,6 +2,9 @@
 
 import { useState, useRef, useMemo, Suspense, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
+import { FeedbackDrawer } from './DemoFeedback';
+import { QuickstartPreCallCard } from './QuickstartPreCallCard';
+import { usePathname, useRouter } from 'next/navigation';
 import { ScenarioIdentity } from './ScenarioIdentity';
 import { Dialog } from './ui/dialog';
 import { LessonBar } from './LessonBar';
@@ -23,10 +26,10 @@ import type {
 } from '../types/conversation';
 import {
   DEFAULT_SELECTION,
-  PRACTICE_LANGUAGES,
-  getLesson,
+  DISPLAY_LANGUAGES,
   getUnits,
   lessonKey,
+  getLesson,
   type LessonId,
   type LessonSelection,
   type SessionMode,
@@ -165,10 +168,16 @@ async function requestRecap(
 }
 
 export default function LandingPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const previousPath = useRef<string | null>(null);
+  const leavingFor = useRef<string | null>(null);
+  const [routeNotice, setRouteNotice] = useState('');
   const scenario = getScenarioPresentation();
   const [selection, setSelection] = useState<LessonSelection>(DEFAULT_SELECTION);
   // Completed transcript segments from earlier lessons in this session.
   const [archive, setArchive] = useState<GameSegment[]>([]);
+  const [finishedSegments, setFinishedSegments] = useState<GameSegment[]>([]);
   // Practice (coached) or scene (in-character round) for the coach now running.
   const [sessionMode, setSessionMode] = useState<SessionMode>('practice');
   const sessionModeRef = useRef<SessionMode>('practice');
@@ -210,6 +219,7 @@ export default function LandingPage() {
   });
   const [inspection, setInspection] =
     useState<InspectionSnapshot>(EMPTY_INSPECTION);
+  const [feedbackPlacement, setFeedbackPlacement] = useState<'pre_call' | 'header' | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(false);
   const [buildOpen, setBuildOpen] = useState(false);
   const buildTrigger = useRef<HTMLButtonElement>(null);
@@ -268,8 +278,8 @@ export default function LandingPage() {
     [segments, selection, sessionHistory, sessionMode, sessionName],
   );
   const sessionGame = useMemo(
-    () => (ended ? getSessionGame(segments, sessionHistory, judged, sessionName) : null),
-    [ended, segments, sessionHistory, judged, sessionName],
+    () => (ended ? getSessionGame(finishedSegments, sessionHistory, judged, sessionName) : null),
+    [ended, finishedSegments, sessionHistory, judged, sessionName],
   );
   const addJudged = useCallback((items: JudgedEvidence[]) => {
     setJudged((previous) => {
@@ -308,6 +318,7 @@ export default function LandingPage() {
     setEnded(false);
     setEndedByTimeout(false);
     setArchive([]);
+    setFinishedSegments([]);
     setSessionMode('practice');
     sessionModeRef.current = 'practice';
     resetFx();
@@ -367,12 +378,20 @@ export default function LandingPage() {
       //    can subscribe immediately. Agent invite is non-fatal.
       const [agentData, rtm] = await Promise.all([
         // 2a. Start the coach for the chosen lesson
-        inviteAgent(responseData.uid, responseData.channel, startSelection, 'practice', reviewTerms, startName).catch((err) => {
-          console.error('Failed to start conversation with agent:', err);
-          setAgentJoinError(true);
-          setAgentJoinMessage(err instanceof Error ? err.message : '');
-          return null;
-        }),
+        inviteAgent(responseData.uid, responseData.channel, startSelection, 'practice', reviewTerms, startName)
+          .then((agent) => {
+            if (!agent.agent_uid) {
+              setAgentJoinError(true);
+              setAgentJoinMessage('The coach could not join this session.');
+            }
+            return agent;
+          })
+          .catch((err) => {
+            console.error('Failed to start conversation with agent:', err);
+            setAgentJoinError(true);
+            setAgentJoinMessage(err instanceof Error ? err.message : '');
+            return null;
+          }),
 
         // 2b. Set up RTM (dynamically imported to keep it client-only)
         (async () => {
@@ -401,9 +420,14 @@ export default function LandingPage() {
       setAgoraData({
         ...responseData,
         agentId: agentData?.agent_id,
+        agentUid: agentData?.agent_uid,
+        writtenFeedback: agentData?.written_feedback,
+        speechToken: agentData?.speech_token,
         startedAt: Date.now(),
       });
       setShowConversation(true);
+      setRouteNotice('');
+      router.push('/practice');
     } catch (err) {
       setActivity({ state: 'error', micEnabled: false });
       setInspection((previous) => ({
@@ -428,6 +452,45 @@ export default function LandingPage() {
       setIsLoading(false);
     }
   };
+
+  const handleTokenWillExpire = useCallback(
+    async (uid: string): Promise<AgoraRenewalTokens> => {
+      try {
+        const channel = agoraData?.channel;
+        if (!channel) {
+          throw new Error('Missing channel for token renewal');
+        }
+
+        // RTC and RTM tokens are renewed independently:
+        //   - RTC uses the browser client's assigned UID (passed in from ConversationComponent).
+        //   - RTM uses the same UID that was used during RTM login (agoraData.uid).
+        // Both are fetched in parallel to stay within the token-expiry grace-period window.
+        const [rtcResponse, rtmResponse] = await Promise.all([
+          fetch(`/api/generate-agora-token?channel=${channel}&uid=${uid}`),
+          fetch(
+            `/api/generate-agora-token?channel=${channel}&uid=${agoraData.uid}`,
+          ),
+        ]);
+        const [rtcData, rtmData] = await Promise.all([
+          rtcResponse.json(),
+          rtmResponse.json(),
+        ]);
+
+        if (!rtcResponse.ok || !rtmResponse.ok) {
+          throw new Error('Failed to generate renewal tokens');
+        }
+
+        return {
+          rtcToken: rtcData.token,
+          rtmToken: rtmData.token,
+        };
+      } catch (error) {
+        console.error('Error renewing token:', error);
+        throw error;
+      }
+    },
+    [agoraData],
+  );
 
   // Restarts the coach for another lesson (or the scene round of this one) on the
   // same channel, RTM login and ten-minute deadline. The old agent must stop
@@ -470,7 +533,7 @@ export default function LandingPage() {
         // RTC and the toolkit leave before the same uid rejoins.
         setArchive((previous) => [...previous, { selection: current, messages: snapshot, mode: currentMode }]);
         setInspection((previous) => ({ ...previous, messages: [] }));
-        setAgoraData((previous) => (previous ? { ...previous, agentId: undefined } : previous));
+        setAgoraData((previous) => (previous ? { ...previous, agentId: undefined, speechToken: undefined } : previous));
         setAgentJoinError(false);
         setActivity({ state: 'connecting', micEnabled: false });
         setHoldSession(true);
@@ -486,7 +549,7 @@ export default function LandingPage() {
             ),
             new Promise((resolve) => setTimeout(resolve, SWITCH_SETTLE_MS)),
           ]);
-          setAgoraData((previous) => (previous ? { ...previous, agentId: agent.agent_id } : previous));
+          setAgoraData((previous) => (previous ? { ...previous, agentId: agent.agent_id, agentUid: agent.agent_uid, writtenFeedback: agent.written_feedback, speechToken: agent.speech_token } : previous));
           setProgressToken(agent.progress_token ?? null);
           setReviewCue(
             nextMode === 'practice' &&
@@ -514,45 +577,6 @@ export default function LandingPage() {
       }
     },
     [agoraData, agentJoinError, selection, sessionMode, ending],
-  );
-
-  const handleTokenWillExpire = useCallback(
-    async (uid: string): Promise<AgoraRenewalTokens> => {
-      try {
-        const channel = agoraData?.channel;
-        if (!channel) {
-          throw new Error('Missing channel for token renewal');
-        }
-
-        // RTC and RTM tokens are renewed independently:
-        //   - RTC uses the browser client's assigned UID (passed in from ConversationComponent).
-        //   - RTM uses the same UID that was used during RTM login (agoraData.uid).
-        // Both are fetched in parallel to stay within the token-expiry grace-period window.
-        const [rtcResponse, rtmResponse] = await Promise.all([
-          fetch(`/api/generate-agora-token?channel=${channel}&uid=${uid}`),
-          fetch(
-            `/api/generate-agora-token?channel=${channel}&uid=${agoraData.uid}`,
-          ),
-        ]);
-        const [rtcData, rtmData] = await Promise.all([
-          rtcResponse.json(),
-          rtmResponse.json(),
-        ]);
-
-        if (!rtcResponse.ok || !rtmResponse.ok) {
-          throw new Error('Failed to generate renewal tokens');
-        }
-
-        return {
-          rtcToken: rtcData.token,
-          rtmToken: rtmData.token,
-        };
-      } catch (error) {
-        console.error('Error renewing token:', error);
-        throw error;
-      }
-    },
-    [agoraData],
   );
 
   const handleEndConversation = useCallback(async () => {
@@ -584,7 +608,7 @@ export default function LandingPage() {
         ...previous,
         lifecycle: 'ended',
         agentState: 'ended',
-        micEnabled: false,
+        microphoneState: null,
         transport: 'DISCONNECTED',
         endedAt: Date.now(),
         events: [
@@ -602,6 +626,11 @@ export default function LandingPage() {
           Date.now() >= agoraData.startedAt + SESSION_LIMIT_MS,
       );
       setEnded(true);
+      if (leavingFor.current) {
+        leavingFor.current = null;
+      } else {
+        router.push('/recap');
+      }
 
       // Written feedback: one request for the whole session, only with learner turns.
       const finished = [
@@ -612,6 +641,7 @@ export default function LandingPage() {
           mode: sessionModeRef.current,
         },
       ];
+      setFinishedSegments(finished);
       // Saved progress: fold this session into history (derived facts only, never transcripts).
       const before = sessionHistoryRef.current;
       const merged = mergeHistory(before, getSessionGame(finished, before, judgedRef.current, sessionNameRef.current), Date.now(), localDay());
@@ -625,6 +655,8 @@ export default function LandingPage() {
       );
       if (!turns.some((turn) => turn.role === 'user')) {
         setRecap({ status: 'insufficient' });
+      } else if (!agoraData?.writtenFeedback) {
+        setRecap({ status: 'local' });
       } else {
         const run = ++recapRun.current;
         setRecap({ status: 'loading' });
@@ -634,6 +666,8 @@ export default function LandingPage() {
       }
     } catch (err) {
       console.error('Error ending voice session:', err);
+      leavingFor.current = null;
+      router.replace('/practice');
       setError(
         'Could not end the conversation. Your session is still open. Try ending it again.',
       );
@@ -641,7 +675,25 @@ export default function LandingPage() {
       stopInFlight.current = false;
       setEnding(false);
     }
-  }, [agoraData, rtmClient, commitHistory]);
+  }, [agoraData, rtmClient, commitHistory, router]);
+
+  // The shared route layout retains session ownership and recap state. History
+  // navigation out of practice uses the same guarded stop as the X button.
+  useEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    if (showConversation && pathname !== '/practice') {
+      if (switchInFlight.current || stopInFlight.current) {
+        router.replace('/practice');
+        return;
+      }
+      leavingFor.current = pathname;
+      void handleEndConversation();
+    } else if (!showConversation && (pathname === '/practice' || (pathname === '/recap' && !ended))) {
+      setRouteNotice(pathname === '/recap' ? 'Your recap is available after a practice session in this tab.' : 'Choose a lesson and start practice to connect the coach.');
+      router.replace('/');
+    }
+  }, [pathname, showConversation, ended, handleEndConversation, router]);
 
   useEffect(() => {
     if (!showConversation || agoraData?.startedAt == null) return;
@@ -670,12 +722,13 @@ export default function LandingPage() {
 
   const endedMessages = useMemo(
     () =>
-      segments.flatMap(({ messages }, index) =>
+      finishedSegments.flatMap(({ messages }, index) =>
         messages.map((message) => ({ ...message, id: `${index}-${message.id}` })),
       ),
-    [segments],
+    [finishedSegments],
   );
-  const mode = ended ? 'ended' : showConversation ? 'session' : 'ready';
+  const recapSelection = finishedSegments.at(-1)?.selection ?? selection;
+  const mode = showConversation ? 'session' : ended && pathname === '/recap' ? 'ended' : 'ready';
   const today = useMemo(() => localDay(), []);
   const shareCard = useMemo(() => (sessionGame ? getShareCard(sessionGame, today) : null), [sessionGame, today]);
   const switchAlert = switchError ? (
@@ -705,16 +758,20 @@ export default function LandingPage() {
       : null;
 
   return (
-    <div className="app-shell" data-mode={mode} data-tone={languageToneOf(PRACTICE_LANGUAGES.findIndex((pack) => pack.id === selection.language))}>
+    <div className="app-shell" data-mode={mode} data-tone={languageToneOf(DISPLAY_LANGUAGES.findIndex((pack) => pack.id === selection.language))}>
       <div className="stage-backdrop" aria-hidden="true">
         <i />
         <i />
         <i />
       </div>
       <Dialog>
-        <ScenarioIdentity scenario={scenario} onInspect={() => setInspectorOpen(true)} onBuild={openBuild} />
+        <ScenarioIdentity scenario={scenario} onInspect={() => setInspectorOpen(true)} onFeedback={() => setFeedbackPlacement('header')} />
         <ScenarioFaq />
       </Dialog>
+      <Dialog open={feedbackPlacement !== null} onOpenChange={(open) => { if (!open) setFeedbackPlacement(null); }}>
+        {feedbackPlacement && <FeedbackDrawer placement={feedbackPlacement} hadSession={ended || showConversation} />}
+      </Dialog>
+      {routeNotice && mode === 'ready' ? <p className="route-notice" role="status">{routeNotice}</p> : null}
       <LessonTermsContext.Provider value={lessonTerms}>
       <ConversationWorkspace
         mode={mode}
@@ -758,26 +815,31 @@ export default function LandingPage() {
           ) : undefined
         }
       >
-        {ended ? (
+        {mode === 'ended' ? (
           <RecapView
             name={scenario.name}
             learnerName={sessionName}
             recap={recap}
             session={sessionGame ?? { lessons: [], highlights: [] }}
-            language={selection.language}
+            language={recapSelection.language}
             endedByTimeout={endedByTimeout}
             messages={endedMessages}
-            lastSelection={selection}
+            lastSelection={recapSelection}
             starting={isLoading}
             startError={error}
             onStart={(target) => void handleStartConversation(target)}
             onChangeSetup={() => {
-              setEnded(false);
+              router.push('/');
               setError(null);
             }}
             week={finalHistory ? practiceWeek(finalHistory, today) : null}
             newBadges={newBadges}
-            actions={shareCard ? <ShareRecap card={shareCard} appName={scenario.name} /> : null}
+            actions={
+              <>
+                {shareCard && <ShareRecap card={shareCard} appName={scenario.name} />}
+                <Button variant="outline" size="sm" onClick={openBuild}>Build Now</Button>
+              </>
+            }
           />
         ) : !showConversation ? (
           <LessonSetup
@@ -787,6 +849,9 @@ export default function LandingPage() {
             selection={selection}
             onSelectionChange={setSelection}
             onStart={() => void handleStartConversation()}
+            startActions={
+              <QuickstartPreCallCard onBuild={openBuild} onRequestUseCase={() => setFeedbackPlacement('pre_call')} />
+            }
             extras={
               isHistoryEmpty(saved.history) ? undefined : (
                 <ProgressExtras
@@ -797,7 +862,9 @@ export default function LandingPage() {
                 />
               )
             }
-            completedLessonIds={getUnits(selection.level).flatMap((unit) => unit.lessons.map((lesson) => lesson.id)).filter((lessonId) => (saved.history.lessons[lessonKey({ ...selection, lessonId })]?.bestStars ?? 0) === 3)}
+            completedLessonIds={getUnits(selection.level)
+              .flatMap((unit) => unit.lessons.map((lesson) => lesson.id))
+              .filter((lessonId) => saved.history.lessons[lessonKey({ ...selection, lessonId })]?.bestStars === 3)}
             learnerName={saved.learnerName}
             onLearnerNameChange={saved.setLearnerName}
           />
@@ -841,11 +908,6 @@ export default function LandingPage() {
                   feedback={
                     <>
                       {switchAlert}
-                      {!inspection.messages.some((message) => message.role === 'user' && message.text.trim()) && (
-                        <p className="panel-sub" role="status">
-                          Live text may be unavailable in this voice preview. Cards, stars and personal feedback require a transcript of your speech.
-                        </p>
-                      )}
                       {agentJoinError && !switchError && (
                         <Alert variant="destructive">
                           <AlertDescription>

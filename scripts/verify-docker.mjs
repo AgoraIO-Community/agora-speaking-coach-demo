@@ -19,7 +19,7 @@ try {
   docker(['run', '-d', '--name', name, '-p', '127.0.0.1::3000',
     '-e', 'NEXT_PUBLIC_AGORA_APP_ID=' + appId,
     '-e', 'NEXT_AGORA_APP_CERTIFICATE=' + certificate,
-    '-e', 'OPENAI_API_KEY=synthetic-openai-key-for-local-checks', image]);
+    '-e', 'NEXT_GEMINI_API_KEY=synthetic-gemini-key-for-local-checks', image]);
   started = true;
   const port = docker(['port', name, '3000/tcp']).split(':').at(-1);
   const origin = 'http://127.0.0.1:' + port;

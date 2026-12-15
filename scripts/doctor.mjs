@@ -35,10 +35,15 @@ for (const key of ['NEXT_PUBLIC_AGORA_APP_ID', 'NEXT_AGORA_APP_CERTIFICATE']) {
   }
 }
 
-// Mocked checks run without a provider key, so a missing OpenAI key is a warning,
-// not a failure. A live practice session and the written recap need it.
-if (!/^OPENAI_API_KEY=.+$/m.test(envContents) && !process.env.OPENAI_API_KEY) {
-  console.warn('Warning: OPENAI_API_KEY is not set in .env.local. Mocked checks still run, but starting practice will fail until you add an OpenAI key for OpenAI GPT-Live.');
+const isSet = (key) => new RegExp(`^${key}=.+$`, 'm').test(envContents) || Boolean(process.env[key]);
+const providerKeys = { gemini: 'NEXT_GEMINI_API_KEY', openai: 'NEXT_OPENAI_API_KEY', anthropic: 'NEXT_ANTHROPIC_API_KEY', xai: 'NEXT_XAI_API_KEY' };
+const provider = (envContents.match(/^NEXT_LLM_PROVIDER=(.+)$/m)?.[1] ?? process.env.NEXT_LLM_PROVIDER ?? 'openai').trim().toLowerCase();
+const model = (envContents.match(/^NEXT_LLM_MODEL=(.+)$/m)?.[1] ?? process.env.NEXT_LLM_MODEL ?? 'gpt-4.1-mini').trim();
+const managedCoach = provider === 'openai' && model === 'gpt-4.1-mini';
+if (!providerKeys[provider]) {
+  console.warn(`Warning: NEXT_LLM_PROVIDER "${provider}" is not one of ${Object.keys(providerKeys).join(', ')}.`);
+} else if (!managedCoach && !isSet(providerKeys[provider])) {
+  console.warn(`Warning: NEXT_LLM_PROVIDER is ${provider}, but ${providerKeys[provider]} is not set.`);
 }
 
 console.log('Doctor checks passed');

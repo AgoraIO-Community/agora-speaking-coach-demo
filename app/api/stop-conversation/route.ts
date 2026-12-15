@@ -18,7 +18,9 @@ function isAgentAlreadyStoppingOrStopped(error: unknown): boolean {
   const detail = maybeErr.body?.detail?.toLowerCase() ?? maybeErr.message?.toLowerCase() ?? '';
 
   if (statusCode === 404) return true;
-  if (reason === 'invalidrequest' && detail.includes('already in the process of shutting down')) {
+  // Observed live: Agora returns 400 { detail: 'ErrConflict', reason: 'Conflict: The task
+  // is already in the process of shutting down.' } for a second stop, so check both fields.
+  if (`${reason ?? ''} ${detail}`.includes('already in the process of shutting down')) {
     return true;
   }
   return false;

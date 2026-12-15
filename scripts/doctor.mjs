@@ -35,4 +35,15 @@ for (const key of ['NEXT_PUBLIC_AGORA_APP_ID', 'NEXT_AGORA_APP_CERTIFICATE']) {
   }
 }
 
+const isSet = (key) => new RegExp(`^${key}=.+$`, 'm').test(envContents) || Boolean(process.env[key]);
+const providerKeys = { gemini: 'NEXT_GEMINI_API_KEY', openai: 'NEXT_OPENAI_API_KEY', anthropic: 'NEXT_ANTHROPIC_API_KEY', xai: 'NEXT_XAI_API_KEY' };
+const provider = (envContents.match(/^NEXT_LLM_PROVIDER=(.+)$/m)?.[1] ?? process.env.NEXT_LLM_PROVIDER ?? 'openai').trim().toLowerCase();
+const model = (envContents.match(/^NEXT_LLM_MODEL=(.+)$/m)?.[1] ?? process.env.NEXT_LLM_MODEL ?? 'gpt-4.1-mini').trim();
+const managedCoach = provider === 'openai' && model === 'gpt-4.1-mini';
+if (!providerKeys[provider]) {
+  console.warn(`Warning: NEXT_LLM_PROVIDER "${provider}" is not one of ${Object.keys(providerKeys).join(', ')}.`);
+} else if (!managedCoach && !isSet(providerKeys[provider])) {
+  console.warn(`Warning: NEXT_LLM_PROVIDER is ${provider}, but ${providerKeys[provider]} is not set.`);
+}
+
 console.log('Doctor checks passed');

@@ -18,7 +18,8 @@ try {
   docker(['build', '--build-arg', 'NEXT_PUBLIC_AGORA_APP_ID=' + appId, '-t', image, '.'], { stdio: 'inherit' });
   docker(['run', '-d', '--name', name, '-p', '127.0.0.1::3000',
     '-e', 'NEXT_PUBLIC_AGORA_APP_ID=' + appId,
-    '-e', 'NEXT_AGORA_APP_CERTIFICATE=' + certificate, image]);
+    '-e', 'NEXT_AGORA_APP_CERTIFICATE=' + certificate,
+    '-e', 'NEXT_GEMINI_API_KEY=synthetic-gemini-key-for-local-checks', image]);
   started = true;
   const port = docker(['port', name, '3000/tcp']).split(':').at(-1);
   const origin = 'http://127.0.0.1:' + port;

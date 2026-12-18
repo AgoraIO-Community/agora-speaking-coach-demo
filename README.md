@@ -43,7 +43,7 @@ A curriculum-driven speaking coach for English-speaking learners. Choose one of 
 - **Voice AI:** Agora Conversational AI, `agora-agents` SDK, RTC and RTM.
 - **Audio pipeline:** cascading, through Agora. Agora ARES speech recognition hears only English and the practice language → a coach text model (managed GPT-4.1 mini by default; Gemini, Anthropic or xAI selectable for evaluation) → managed MiniMax TTS (`speech-2.8-turbo`). With a public callback configured, the model calls a `speak` tool with native-script text, this app's `/api/coach-speak` validates it and asks Agora to say it as a separate utterance (see [How the speak tool works](#how-the-speak-tool-works)).
 - **Recap** — the browser summarizes recognized turns and suggests a next step. Gemini can add optional written feedback.
-- **Design:** a "sound stage" theme (midnight-indigo stage, rounded surfaces, one job per accent colour), implemented as token and override CSS in `styles/agent-ui/stage-theme.css` and `app/globals.css` over the adopted UI source. No font files are bundled.
+- **Design:** a "sound stage" layout (rounded surfaces, black-and-blue dark mode and light mode), implemented as token and override CSS in `styles/agent-ui/stage-theme.css` and `app/globals.css` over the adopted UI source. No font files are bundled.
 
 <a id="quick-start"></a>
 <a id="run-it"></a>
@@ -368,7 +368,12 @@ Language picker: `DISPLAY_LANGUAGE_IDS` in `lib/lessons.ts` controls visible lan
 Name-card correction: every registered language shows the normalized name exactly as typed in the phrase, reading aid and English meaning. No automatic transliteration. For Korean, personalized cards use the formal name phrase 제 이름은 …입니다 to avoid guessing a suffix from the spelling of a foreign name. Original phrases remain accepted by transcript matching.
 
 
-The landing lesson browser combines the horizontal journey and selected lesson in one panel. Use the side arrows or numbered steps to browse. Saved three-star lessons have completed marks; solid links follow contiguous completed lessons to the next step. Browsing further keeps future links dotted and highlights the route in dotted yellow. Browsing never changes saved progress. The six word cards grow evenly within the panel.
+The landing lesson browser combines the horizontal journey and selected lesson in one panel. Use the side arrows or numbered steps to browse. Saved three-star lessons have completed marks; solid links follow contiguous completed lessons to the next step. Browsing further keeps future links dotted and highlights the route with dotted blue accents. Browsing never changes saved progress. The six word cards grow evenly within the panel.
 
 
 Name personalization uses the same lesson data for setup cards, active practice cards, grammar examples, learner dialogue and the coach’s target phrases. Coach character names and labeled error fixtures remain fictional. Entered names remain browser-local to the current origin. Landing panels have independent paint layers to prevent animated backgrounds from clipping text.
+
+
+## Coach appearance
+
+The original cascade layout is retained in both black-and-blue dark mode and light mode. The landing view combines the horizontal journey, arrow navigation and all six lesson cards. The audio-reactive orb, pause control, recent captions, word highlights, collection effects, stars, scene medals, saved progress and recap remain available. Full transcript history opens from the small Transcript button; the session ends with an X. Theme selection persists in this browser. Theme styling must not replace the layout with the separate path and two-expression pager.

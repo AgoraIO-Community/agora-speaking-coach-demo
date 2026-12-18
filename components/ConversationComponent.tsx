@@ -114,7 +114,6 @@ export default function ConversationComponent({
 }: ConversationComponentProps) {
   const client = useRTCClient();
   const remoteUsers = useRemoteUsers();
-  const [conversationOpen, setConversationOpen] = useState(true);
   const [isEnabled, setIsEnabled] = useState(true);
   const [micPending, setMicPending] = useState(false);
   const [isAgentConnected, setIsAgentConnected] = useState(false);
@@ -764,23 +763,12 @@ export default function ConversationComponent({
         </div>
       }
       transcriptPanel={
-        <>
-          <QuickstartTranscriptPanel
-            messageList={messageList}
-            currentInProgressMessage={currentInProgressMessage}
-            agentUID={agentUID}
-            state={voiceState}
-            hidden={!conversationOpen}
-          />
-          {!conversationOpen ? (
-            <div className="demo-hidden-transcript">
-              <p>Transcript is hidden.</p>
-              <button type="button" onClick={() => setConversationOpen(true)}>
-                Show conversation
-              </button>
-            </div>
-          ) : null}
-        </>
+        <QuickstartTranscriptPanel
+          messageList={messageList}
+          currentInProgressMessage={currentInProgressMessage}
+          agentUID={agentUID}
+          state={voiceState}
+        />
       }
       audio={
         <div className="hidden">
@@ -795,12 +783,9 @@ export default function ConversationComponent({
           microphoneState={microphoneState}
           ending={ending}
           micPending={micPending}
-          conversationOpen={conversationOpen}
-          conversationId="it-transcript"
           onToggleVoice={handleMicToggle}
           onEnd={handleEndConversation}
           onBuild={onBuild}
-          onToggleConversation={() => setConversationOpen((open) => !open)}
           devices={
             <MicrophoneSelector localMicrophoneTrack={localMicrophoneTrack} />
           }

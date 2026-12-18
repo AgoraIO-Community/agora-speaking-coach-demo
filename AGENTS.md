@@ -161,7 +161,14 @@ Language picker: `DISPLAY_LANGUAGE_IDS` in `lib/lessons.ts` controls visible lan
 Name-card correction: every registered language shows the normalized name exactly as typed in the phrase, reading aid and English meaning. No automatic transliteration. For Korean, personalized cards use the formal name phrase 제 이름은 …입니다 to avoid guessing a suffix from the spelling of a foreign name. Original phrases remain accepted by transcript matching.
 
 
-Landing journey: keep navigation and lesson material in one panel. Read completion from saved history (bestStars === 3) for the selected language and level, never from the browsing index. Only contiguous completed lessons make solid connectors to the next step. Future browsing uses dotted yellow links/highlights; retain access to all lessons, keyboard radio navigation and disabled endpoint arrows.
+Landing journey: keep navigation and lesson material in one panel. Read completion from saved history (bestStars === 3) for the selected language and level, never from the browsing index. Only contiguous completed lessons make solid connectors to the next step. Future browsing uses dotted accent-colored links/highlights; retain access to all lessons, keyboard radio navigation and disabled endpoint arrows.
 
 
 Use personalizeLesson for setup/game lesson data and the practice prompt. Its name targets must match the displayed cards; learner grammar/dialogue examples use the same name while coach characters and error fixtures stay fictional. Scene prompts keep their existing introduction boundary. Preserve isolation/translateZ on landing panels: hosted browser checks reproduced disappearing labels without separate paint layers.
+
+
+## Coach appearance
+
+The original cascade layout is retained in both black-and-blue dark mode and light mode. The landing view combines the horizontal journey, arrow navigation and all six lesson cards. The audio-reactive orb, pause control, recent captions, word highlights, collection effects, stars, scene medals, saved progress and recap remain available. Full transcript history opens from the small Transcript button; the session ends with an X. Theme selection persists in this browser. Theme styling must not replace the layout with the separate path and two-expression pager.
+
+Keep current main session ownership, distinct agent UIDs, microphone states and local recap behavior when changing presentation. The theme layer owns colors only; layout and motion live in the shared coach components and globals.css.

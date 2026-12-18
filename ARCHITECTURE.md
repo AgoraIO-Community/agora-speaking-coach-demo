@@ -223,7 +223,7 @@ Live verification is limited. An earlier live session exposed a Gemini request-s
 
 ## Visual design
 
-"Sound stage" theme: a midnight-indigo stage, rounded surfaces and accents with one job each, implemented as token and override CSS in `styles/agent-ui/stage-theme.css` and `app/globals.css` over the adopted UIkit source. No font files are bundled.
+"Sound stage" theme: the original rounded stage layout with black-and-blue dark mode and light mode, implemented as token and override CSS in `styles/agent-ui/stage-theme.css` and `app/globals.css` over the adopted UIkit source. No font files are bundled.
 
 ## Token lifetime compatibility
 
@@ -258,3 +258,8 @@ LessonSetup receives saved history from LandingPage. The unified lesson browser 
 
 
 personalizeLesson unifies vocabulary, grammar examples and learner dialogue across LessonSetup, the game engine and getLessonContext. Personalized target phrases are JSON-quoted prompt data, not additional instructions; romanized readings still never reach the model. Scene prompts retain unpersonalized fictional material until the learner introduces themselves. Landing panels have independent compositing layers for rendering stability.
+
+
+## Coach appearance
+
+The original cascade layout is retained in both black-and-blue dark mode and light mode. The landing view combines the horizontal journey, arrow navigation and all six lesson cards. The audio-reactive orb, pause control, recent captions, word highlights, collection effects, stars, scene medals, saved progress and recap remain available. Full transcript history opens from the small Transcript button; the session ends with an X. Theme selection persists in this browser. Theme styling must not replace the layout with the separate path and two-expression pager.

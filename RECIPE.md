@@ -52,3 +52,8 @@ Language picker: `DISPLAY_LANGUAGE_IDS` in `lib/lessons.ts` controls visible lan
 
 
 Browse the horizontal lesson journey and preview in one panel. Arrows and numbered steps change the selected lesson. Completion comes from saved three-star progress; exploring future lessons keeps the route dotted and does not mark lessons complete.
+
+
+## Coach appearance
+
+The original cascade layout is retained in both black-and-blue dark mode and light mode. The landing view combines the horizontal journey, arrow navigation and all six lesson cards. The audio-reactive orb, pause control, recent captions, word highlights, collection effects, stars, scene medals, saved progress and recap remain available. Full transcript history opens from the small Transcript button; the session ends with an X. Theme selection persists in this browser. Theme styling must not replace the layout with the separate path and two-expression pager.

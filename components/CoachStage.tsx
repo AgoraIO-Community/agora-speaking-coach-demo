@@ -1,30 +1,41 @@
 'use client';
 
-import { useCallback } from 'react';
-import { Clapperboard, Medal, Sparkles, Star } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { Clapperboard, Medal, Pause, Play, Sparkles, Star } from 'lucide-react';
 import { AgentSignal } from './AgentSignal';
-import { toneOf } from './lesson-ui';
+import { Button } from './ui/button';
+import { HighlightedText, toneOf } from './lesson-ui';
 import type { GameFx } from './game-fx';
 import type { SessionMode, TaskState } from '@/lib/game';
 import type { AgentSignalSnapshot } from '@/lib/agent-signal';
+import type { InspectionMessage } from '@/lib/inspection';
+import { getLesson, type LessonSelection } from '@/lib/lessons';
 
-/** The Agora mascot follows session state and system reduced-motion preferences. */
+/** The voice orb plus its pause-animation control. */
 export function CoachOrb({
   activity,
   size,
   ringTarget,
-  celebrating = false,
 }: {
   activity: AgentSignalSnapshot;
   size: 'landing' | 'stage';
   ringTarget?: boolean;
-  celebrating?: boolean;
 }) {
+  const [paused, setPaused] = useState(false);
   const levelTarget = useCallback(() => document.querySelector<HTMLElement>('.demo-dock-host'), []);
   return (
     <div className="coach-orb" data-size={size} data-state={activity.state}>
-      <AgentSignal activity={activity} paused={false} celebrating={celebrating} levelTarget={ringTarget ? levelTarget : undefined} />
-
+      <AgentSignal activity={activity} paused={paused} levelTarget={ringTarget ? levelTarget : undefined} />
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="orb-pause"
+        aria-label={paused ? 'Resume coach animation' : 'Pause coach animation'}
+        aria-pressed={paused}
+        onClick={() => setPaused((value) => !value)}
+      >
+        {paused ? <Play /> : <Pause />}
+      </Button>
     </div>
   );
 }
@@ -120,9 +131,11 @@ function RoundBurst() {
   );
 }
 
-/** Centre stage of the practice view: orb, state in words and lesson tasks. */
+/** Centre stage of the practice view: orb, state in words and live karaoke captions. */
 export function CoachStage({
   activity,
+  messages,
+  selection,
   switchingTo,
   stopped,
   tasks,
@@ -132,6 +145,8 @@ export function CoachStage({
   onPlayScene,
 }: {
   activity: AgentSignalSnapshot;
+  messages: InspectionMessage[];
+  selection: LessonSelection;
   /** Title of the lesson being switched to, while a switch is in flight. */
   switchingTo: string | null;
   stopped: boolean;
@@ -142,6 +157,10 @@ export function CoachStage({
   sceneMedal?: boolean;
   onPlayScene?: () => void;
 }) {
+  const lesson = getLesson(selection);
+  const recent = messages.filter((message) => message.text.trim() && message.text !== '…').slice(-2);
+  const current = recent.at(-1);
+  const before = recent.length > 1 ? recent[0] : undefined;
   return (
     <section
       className="coach-stage"
@@ -154,7 +173,6 @@ export function CoachStage({
         activity={switchingTo ? { state: 'connecting', micEnabled: false } : activity}
         size="stage"
         ringTarget
-        celebrating={fx.celebrate || fx.medal}
       />
       <p className="stage-status" role="status" data-state={switchingTo ? 'connecting' : activity.state}>
         {switchingTo ? (
@@ -165,6 +183,25 @@ export function CoachStage({
           statusWord(activity, stopped)
         )}
       </p>
+      <div className="captions" aria-label="Recent conversation">
+        {switchingTo ? (
+          <p className="caption caption-hint">Your coach is restarting for the new lesson.</p>
+        ) : current ? (
+          <>
+            {before ? (
+              <p className="caption caption-before" data-role={before.role}>
+                <HighlightedText text={before.text} terms={lesson.vocabulary} language={selection.language} />
+              </p>
+            ) : null}
+            <p className="caption caption-now" data-role={current.role} data-streaming={!!current.streaming}>
+              <span className="caption-who">{current.role === 'user' ? 'You' : 'Coach'}</span>
+              <HighlightedText text={current.text} terms={lesson.vocabulary} language={selection.language} />
+            </p>
+          </>
+        ) : (
+          <p className="caption caption-hint">Say hello to start — your coach will guide you.</p>
+        )}
+      </div>
       <div className="stage-toasts" aria-live="polite">
         {fx.toasts.map((toast) => (
           <span key={toast.id} className="stage-toast">

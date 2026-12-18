@@ -1,107 +1,110 @@
 'use client';
 
-// Adapted from shczhen/agent-ui ui/agent/voice-dock.tsx (revision 87f2dd6).
 import type { MouseEventHandler, ReactNode } from 'react';
-import { MessageSquareText, Mic, MicOff, PhoneOff } from 'lucide-react';
-import { Button, Surface, cn } from '@/ui';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import type { VoiceState } from '@/components/status';
+import { Mic, MicOff, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { GlassSurface } from '@/components/glass-surface';
+import { Status, type VoiceState } from '@/components/status';
 
+import { cn } from '@/lib/utils';
 import type { MicrophoneState } from '@/lib/agent-signal';
-
-const MICROPHONE_COPY: Record<MicrophoneState, string> = {
-  waiting: 'Allow microphone access to speak.',
-  unavailable: 'Microphone unavailable. Check browser permissions.',
-  on: 'Your microphone is on',
-  muted: 'Your microphone is off',
-};
 
 export interface VoiceDockProps {
   state: VoiceState;
   microphoneState: MicrophoneState;
-  conversationOpen: boolean;
-  conversationId: string;
-  onToggleConversation: () => void;
-  devices: ReactNode;
+  disabled?: boolean;
   ending?: boolean;
   micPending?: boolean;
   onToggleVoice: () => void;
   onEnd: () => void;
-  onBuild: MouseEventHandler<HTMLButtonElement>;
+  /** Optional: renders a Build entry in the dock when provided. */
+  onBuild?: MouseEventHandler<HTMLButtonElement>;
+  devices: ReactNode;
   className?: string;
 }
-
 export function VoiceDock({
   state,
   microphoneState,
-  conversationOpen,
-  conversationId,
-  onToggleConversation,
-  devices,
+  disabled = false,
   ending = false,
   micPending = false,
   onToggleVoice,
   onEnd,
   onBuild,
+  devices,
   className,
 }: VoiceDockProps) {
   const micEnabled = microphoneState === 'on';
   const micReady = micEnabled || microphoneState === 'muted';
   const micLabel = micReady ? (micEnabled ? 'Mute microphone' : 'Unmute microphone') : 'Microphone';
-  const transcriptLabel = conversationOpen ? 'Hide conversation' : 'Show conversation';
   return (
-    <Surface
-      role="panel"
-      ariaRole="group"
-      className={cn('ui-voice-dock demo-voice-dock', className)}
-      data-slot="voice-dock"
+    <GlassSurface
+      className={cn('ag-voice-dock', className)}
       data-voice-state={state}
+      role="group"
       aria-label="Voice session controls"
+      material="liquid"
     >
-      <span className="ui-sr-only" role="status">{ending ? 'Ending session' : MICROPHONE_COPY[microphoneState]}</span>
-      <div className="ui-voice-dock-actions demo-voice-dock-call">
-        {devices}
+      {devices}
+      <div className="ag-dock-copy" role="status">
+        <Status state={state} />
+        <span className="ag-caption">
+          {ending
+            ? 'Ending conversation…'
+            : microphoneState === 'waiting'
+              ? 'Allow microphone access to speak.'
+              : microphoneState === 'unavailable'
+                ? 'Microphone unavailable. Check browser permissions.'
+                : micEnabled ? 'Your microphone is on' : 'Your microphone is off'}
+        </span>
+      </div>
+      <div className="ag-action-row">
+        {onBuild ? (
+          <div className="ag-dock-build">
+            <Button variant="outline" onClick={onBuild}>Build Now</Button>
+          </div>
+        ) : null}
         <Tooltip>
           <TooltipTrigger asChild>
             <Button
-              icon
-              variant="secondary"
+              size="icon"
               aria-label={micLabel}
-              data-muted={microphoneState === 'muted' || undefined}
+              disabled={disabled || !micReady || ending || micPending || state === 'ended'}
               aria-pressed={micReady ? micEnabled : undefined}
-              disabled={!micReady || ending || micPending || state === 'ended'}
               onClick={onToggleVoice}
             >
-              {micEnabled ? <Mic aria-hidden="true" /> : <MicOff aria-hidden="true" />}
+              {micEnabled ? (
+                <Mic data-icon="inline-start" />
+              ) : (
+                <MicOff data-icon="inline-start" />
+              )}
             </Button>
           </TooltipTrigger>
-          <TooltipContent>{micLabel}</TooltipContent>
+          <TooltipContent>
+            {micLabel}
+          </TooltipContent>
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button icon variant="secondary" disabled={ending || state === 'ended'} aria-label="End conversation" onClick={onEnd}>
-              <PhoneOff aria-hidden="true" />
+            <Button
+              size="icon"
+              variant="ghost"
+              className="ag-dock-end"
+              disabled={ending || state === 'ended'}
+              aria-label="End conversation"
+              onClick={onEnd}
+            >
+              <X data-icon="inline-start" aria-hidden="true" />
             </Button>
           </TooltipTrigger>
           <TooltipContent>End conversation</TooltipContent>
         </Tooltip>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              icon
-              variant="secondary"
-              aria-label={transcriptLabel}
-              aria-controls={conversationId}
-              aria-expanded={conversationOpen}
-              onClick={onToggleConversation}
-            >
-              <MessageSquareText aria-hidden="true" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{transcriptLabel}</TooltipContent>
-        </Tooltip>
-        <Button variant="primary" onClick={onBuild}>Build Now</Button>
       </div>
-    </Surface>
+    </GlassSurface>
   );
 }

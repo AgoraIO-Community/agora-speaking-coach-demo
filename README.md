@@ -1,10 +1,10 @@
 # Agora Multilingual Speaking Coach Demo
 
-## Managed TTS experiment
+## Managed voice defaults
 
-This branch defaults to Agora-managed ARES (English plus the selected language), GPT-4.1 mini (`gpt-4.1-mini`) and MiniMax `speech-2.8-turbo`. No OpenAI or TTS provider key is required. The SDK selects the managed LLM preset by omitting its key and custom URL. No reasoning or service-tier parameters are sent. Set `NEXT_PUBLIC_TTS_PROVIDER=cartesia` before building to compare managed Cartesia `sonic-3.6`. The browser builds a local summary from finalized learner turns. Set `NEXT_GEMINI_API_KEY` for additional written feedback. Managed TTS reads both languages directly unless `NEXT_PUBLIC_BASE_URL` enables the optional speech callback. Model/provider overrides other than the managed default require the selected provider’s own key.
+The coach defaults to Agora-managed ARES (English plus the selected language), GPT-4.1 mini (`gpt-4.1-mini`) and MiniMax `speech-2.8-turbo`. No OpenAI or TTS provider key is required. The SDK selects the managed LLM preset by omitting its key and custom URL. No reasoning or service-tier parameters are sent. Set `NEXT_PUBLIC_TTS_PROVIDER=cartesia` before building to compare managed Cartesia `sonic-3.6`. The browser builds a local summary from finalized learner turns. Set `NEXT_GEMINI_API_KEY` for additional written feedback. Managed TTS reads both languages directly unless `NEXT_PUBLIC_BASE_URL` enables the optional speech callback. Model/provider overrides other than the managed default require the selected provider’s own key.
 
-Run `pnpm run verify:managed` for intercepted SDK serialization checks. `node --env-file=<private-env-file> --import tsx scripts/smoke-managed-tts.ts minimax --live` creates a short billed, isolated TTS-only session, then stops it; replace minimax with cartesia for comparison. It uses managed gpt-4o-mini only to isolate TTS, not as a fallback for the coach. See [test evidence](docs/managed-tts-review.md) for what was actually verified. The implementation and this section supersede older Gemini-TTS setup notes below.
+Run `pnpm run verify:managed` for intercepted SDK serialization checks. `node --env-file=<private-env-file> --import tsx scripts/smoke-managed-tts.ts minimax --live` creates a short billed, isolated TTS-only session, then stops it; replace minimax with cartesia for comparison. It uses managed gpt-4o-mini only to isolate TTS, not as a fallback for the coach. See [test evidence](docs/managed-tts-review.md) for what was actually verified.
 
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
@@ -58,7 +58,7 @@ You need Node.js 24 (see `.nvmrc`), pnpm 9.15.9, an [Agora project](https://cons
 
 #### Option 1: Agora CLI
 
-The [Agora CLI](https://github.com/AgoraIO/cli) can create the project and write the Agora credentials for you:
+Sign in with the [Agora CLI](https://github.com/AgoraIO/cli). Select an existing project with Conversational AI and Signaling enabled.
 
 ```bash
 agora init speaking-coach --recipe agora-speaking-coach-demo --project <your-project-id>
@@ -372,3 +372,7 @@ The landing lesson browser combines the horizontal journey and selected lesson i
 
 
 Name personalization uses the same lesson data for setup cards, active practice cards, grammar examples, learner dialogue and the coach’s target phrases. Coach character names and labeled error fixtures remain fictional. Entered names remain browser-local to the current origin. Landing panels have independent paint layers to prevent animated backgrounds from clipping text.
+
+## Embedded preview
+
+Serve the parent page and demo over HTTPS. Delegate microphone access with `allow="microphone"` on the iframe and permit the demo origin in the parent Permissions Policy. Allow a user gesture before voice starts. End voice before closing the preview. Navigation also requests a best-effort agent stop. If microphone access is blocked, open the demo in a new tab. Browser storage may be partitioned by the embedding site.

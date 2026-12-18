@@ -255,6 +255,28 @@ export default function LandingPage() {
   const [sessionTimeRemaining, setSessionTimeRemaining] = useState(SESSION_LIMIT_MS / 1000);
   const [agentJoinMessage, setAgentJoinMessage] = useState('');
   const stopInFlight = useRef(false);
+
+  // Closing an embedded preview can bypass the normal End button.
+  useEffect(() => {
+    const agentId = agoraData?.agentId;
+    if (!agentId) return;
+    const leave = () => {
+      if (stopInFlight.current) return;
+      const body = JSON.stringify({ agent_id: agentId });
+      if (!navigator.sendBeacon?.('/api/stop-conversation', body)) {
+        void fetch('/api/stop-conversation', { method: 'POST', body, keepalive: true }).catch(() => {});
+      }
+    };
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener('pagehide', leave);
+    window.addEventListener('pageshow', restore);
+    return () => {
+      window.removeEventListener('pagehide', leave);
+      window.removeEventListener('pageshow', restore);
+    };
+  }, [agoraData?.agentId]);
   const inspectionRef = useRef(inspection);
   const archiveRef = useRef(archive);
   const selectionRef = useRef(selection);
@@ -589,6 +611,7 @@ export default function LandingPage() {
       if (agoraData?.agentId) {
         const response = await fetch('/api/stop-conversation', {
           method: 'POST',
+          keepalive: true,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ agent_id: agoraData.agentId }),
         });

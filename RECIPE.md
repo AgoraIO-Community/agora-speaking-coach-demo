@@ -1,10 +1,10 @@
 # Agora Multilingual Speaking Coach Demo
 
-## Managed TTS experiment
+## Managed voice defaults
 
 The default session uses Agora-managed ARES, GPT-4.1 mini and MiniMax. The browser builds the recap locally. Only the Agora App ID and App Certificate are required.
 
-Run `pnpm run verify:managed` for intercepted SDK serialization checks. `node --env-file=<private-env-file> --import tsx scripts/smoke-managed-tts.ts minimax --live` creates a short billed, isolated TTS-only session, then stops it; replace minimax with cartesia for comparison. It uses managed gpt-4o-mini only to isolate TTS, not as a fallback for the coach. See [test evidence](docs/managed-tts-review.md) for what was actually verified. The implementation and this section supersede older Gemini-TTS setup notes below.
+Run `pnpm run verify:managed` for intercepted SDK serialization checks. `node --env-file=<private-env-file> --import tsx scripts/smoke-managed-tts.ts minimax --live` creates a short billed, isolated TTS-only session, then stops it; replace minimax with cartesia for comparison. It uses managed gpt-4o-mini only to isolate TTS, not as a fallback for the coach. See [test evidence](docs/managed-tts-review.md) for what was actually verified.
 
 
 ## 1. Overview
@@ -33,7 +33,7 @@ pnpm run doctor
 pnpm run dev
 ```
 
-Open http://localhost:3000. Preserve existing credentials. The npm creator remains `npx agora-speaking-coach-demo@latest my-app`; a published version can differ from this local source. With the Agora CLI: `agora init my-app --recipe agora-speaking-coach-demo --project <project-id>`, then add `NEXT_GEMINI_API_KEY` and `NEXT_PUBLIC_BASE_URL` to `.env.local`.
+Open http://localhost:3000. Preserve existing credentials. The npm creator remains `npx agora-speaking-coach-demo@latest my-app`; a published version can differ from this local source. With the Agora CLI: `agora init my-app --recipe agora-speaking-coach-demo --project <project-id>`, then `cd my-app` and run the commands above. The managed voice and local recap work without a Gemini key or public callback.
 
 ## 6. How It Works
 

@@ -3986,6 +3986,8 @@ li:nth-child(even) > .badge[data-earned='true'] {
 .practice-links .demo-use-case-request { margin: 0; }
 .practice-links .demo-use-case-request button { color: var(--muted-foreground); }
 
-html[data-recipe-embed] .demo-shell .demo-header {
+html[data-recipe-embed] .demo-shell .demo-header,
+html[data-recipe-embed] .demo-shell .hm-header,
+html[data-recipe-embed] .app-shell .app-header {
   display: none;
 }

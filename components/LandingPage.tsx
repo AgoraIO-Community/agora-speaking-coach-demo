@@ -858,7 +858,7 @@ export default function LandingPage() {
             actions={
               <>
                 {shareCard && <ShareRecap card={shareCard} appName={scenario.name} />}
-                <Button variant="outline" size="sm" onClick={openBuild}>Build Now</Button>
+                <Button variant="outline" size="sm" data-recipe-build="" onClick={openBuild}>Build Now</Button>
               </>
             }
           />

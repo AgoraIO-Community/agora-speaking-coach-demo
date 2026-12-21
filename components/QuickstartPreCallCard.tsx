@@ -12,7 +12,7 @@ export function QuickstartPreCallCard({
 }) {
   return (
     <div className="practice-links">
-      <Button variant="ghost" size="sm" onClick={onBuild}>Build Now</Button>
+      <Button variant="ghost" size="sm" data-recipe-build="" onClick={onBuild}>Build Now</Button>
       <UseCaseRequestLink onOpen={onRequestUseCase} />
     </div>
   );

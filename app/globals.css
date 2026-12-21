@@ -3970,22 +3970,7 @@ li:nth-child(even) > .badge[data-earned='true'] {
   .journey-content .mini-card .term-text { font-size: 17px; }
 }
 
-.practice-transcript [hidden] { display: none; }
-.demo-hidden-transcript { display: grid; place-content: center; text-align: center; height: 100%; }
-.demo-hidden-transcript button { color: var(--primary); text-decoration: underline; }
-.demo-voice-dock {
-  --ui-size-touch: 40px;
-  width: fit-content;
-  max-width: 100%;
-  margin-inline: auto;
-  padding: var(--ui-space-2);
-}
-.demo-voice-dock-call { justify-content: center; flex-wrap: wrap; margin-inline-start: 0; }
-.demo-voice-dock [data-muted] { color: var(--ui-color-danger); }
-.practice-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; }
-.practice-links .demo-use-case-request { margin: 0; }
-.practice-links .demo-use-case-request button { color: var(--muted-foreground); }
-
+html[data-recipe-embed] [data-recipe-build],
 html[data-recipe-embed] .demo-shell .demo-header,
 html[data-recipe-embed] .demo-shell .hm-header,
 html[data-recipe-embed] .app-shell .app-header {

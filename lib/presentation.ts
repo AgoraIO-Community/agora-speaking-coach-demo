@@ -9,7 +9,7 @@ export const presentation: ScenarioPresentation = {
   id: '06-speaking-coach',
   name: 'Multilingual Speaking Coach',
   purpose: 'Curriculum-based speaking practice with English guidance',
-  summary: `Choose ${languageList}, then a level and a lesson. Your coach teaches toward that lesson’s goal in English, corrects what you actually said and ends with a written recap.`,
+  summary: `Practice ${languageList} with level-based lessons, spoken corrections and a written recap.`,
   featuresHeading: 'Practice with your coach',
   features: [
     {

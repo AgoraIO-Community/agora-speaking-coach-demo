@@ -1,10 +1,10 @@
 # Agora Multilingual Speaking Coach Demo
 
-## Managed voice defaults
+## Managed TTS experiment
 
-The coach defaults to Agora-managed ARES (English plus the selected language), GPT-4.1 mini (`gpt-4.1-mini`) and MiniMax `speech-2.8-turbo`. No OpenAI or TTS provider key is required. The SDK selects the managed LLM preset by omitting its key and custom URL. No reasoning or service-tier parameters are sent. Set `NEXT_PUBLIC_TTS_PROVIDER=cartesia` before building to compare managed Cartesia `sonic-3.6`. The browser builds a local summary from finalized learner turns. Set `NEXT_GEMINI_API_KEY` for additional written feedback. Managed TTS reads both languages directly unless `NEXT_PUBLIC_BASE_URL` enables the optional speech callback. Model/provider overrides other than the managed default require the selected provider’s own key.
+This branch defaults to Agora-managed ARES (English plus the selected language), GPT-4.1 mini (`gpt-4.1-mini`) and MiniMax `speech-2.8-turbo`. No OpenAI or TTS provider key is required. The SDK selects the managed LLM preset by omitting its key and custom URL. No reasoning or service-tier parameters are sent. Set `NEXT_PUBLIC_TTS_PROVIDER=cartesia` before building to compare managed Cartesia `sonic-3.6`. The browser builds a local summary from finalized learner turns. Set `NEXT_GEMINI_API_KEY` for additional written feedback. Managed TTS reads both languages directly unless `NEXT_PUBLIC_BASE_URL` enables the optional speech callback. Model/provider overrides other than the managed default require the selected provider’s own key.
 
-Run `pnpm run verify:managed` for intercepted SDK serialization checks. `node --env-file=<private-env-file> --import tsx scripts/smoke-managed-tts.ts minimax --live` creates a short billed, isolated TTS-only session, then stops it; replace minimax with cartesia for comparison. It uses managed gpt-4o-mini only to isolate TTS, not as a fallback for the coach. See [test evidence](docs/managed-tts-review.md) for what was actually verified.
+Run `pnpm run verify:managed` for intercepted SDK serialization checks. `node --env-file=<private-env-file> --import tsx scripts/smoke-managed-tts.ts minimax --live` creates a short billed, isolated TTS-only session, then stops it; replace minimax with cartesia for comparison. It uses managed gpt-4o-mini only to isolate TTS, not as a fallback for the coach. See [test evidence](docs/managed-tts-review.md) for what was actually verified. The implementation and this section supersede older Gemini-TTS setup notes below.
 
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
@@ -43,7 +43,7 @@ A curriculum-driven speaking coach for English-speaking learners. Choose one of 
 - **Voice AI:** Agora Conversational AI, `agora-agents` SDK, RTC and RTM.
 - **Audio pipeline:** cascading, through Agora. Agora ARES speech recognition hears only English and the practice language → a coach text model (managed GPT-4.1 mini by default; Gemini, Anthropic or xAI selectable for evaluation) → managed MiniMax TTS (`speech-2.8-turbo`). With a public callback configured, the model calls a `speak` tool with native-script text, this app's `/api/coach-speak` validates it and asks Agora to say it as a separate utterance (see [How the speak tool works](#how-the-speak-tool-works)).
 - **Recap** — the browser summarizes recognized turns and suggests a next step. Gemini can add optional written feedback.
-- **Design:** a "sound stage" theme (midnight-indigo stage, rounded surfaces, one job per accent colour), implemented as token and override CSS in `styles/agent-ui/stage-theme.css` and `app/globals.css` over the adopted UI source. No font files are bundled.
+- **Design:** a "sound stage" layout (rounded surfaces, black-and-blue dark mode and light mode), implemented as token and override CSS in `styles/agent-ui/stage-theme.css` and `app/globals.css` over the adopted UI source. No font files are bundled.
 
 <a id="quick-start"></a>
 <a id="run-it"></a>
@@ -58,7 +58,7 @@ You need Node.js 24 (see `.nvmrc`), pnpm 9.15.9, an [Agora project](https://cons
 
 #### Option 1: Agora CLI
 
-Sign in with the [Agora CLI](https://github.com/AgoraIO/cli). Select an existing project with Conversational AI and Signaling enabled.
+The [Agora CLI](https://github.com/AgoraIO/cli) can create the project and write the Agora credentials for you:
 
 ```bash
 agora init speaking-coach --recipe agora-speaking-coach-demo --project <your-project-id>
@@ -80,6 +80,8 @@ if [ ! -f .env.local ]; then
   cp env.local.example .env.local
 fi
 ```
+
+The first local install records its start time in `.agora-demo-install-time`. pnpm writes it before dependency resolution. With `npm install`, the install script reads the npm process start time when available. Reinstalling preserves the original value.
 
 Create or select a project in [Agora Console](https://console.agora.io/). Open **Manage credentials** and copy its **App ID** and **Primary certificate** into `.env.local` ([instructions](https://docs.agora.io/en/introduction/console-setup)).
 
@@ -368,11 +370,16 @@ Language picker: `DISPLAY_LANGUAGE_IDS` in `lib/lessons.ts` controls visible lan
 Name-card correction: every registered language shows the normalized name exactly as typed in the phrase, reading aid and English meaning. No automatic transliteration. For Korean, personalized cards use the formal name phrase 제 이름은 …입니다 to avoid guessing a suffix from the spelling of a foreign name. Original phrases remain accepted by transcript matching.
 
 
-The landing lesson browser combines the horizontal journey and selected lesson in one panel. Use the side arrows or numbered steps to browse. Saved three-star lessons have completed marks; solid links follow contiguous completed lessons to the next step. Browsing further keeps future links dotted and highlights the route in dotted yellow. Browsing never changes saved progress. The six word cards grow evenly within the panel.
+The landing lesson browser combines the horizontal journey and selected lesson in one panel. Use the side arrows or numbered steps to browse. Saved three-star lessons have completed marks; solid links follow contiguous completed lessons to the next step. Browsing further keeps future links dotted and highlights the route with dotted blue accents. Browsing never changes saved progress. The six word cards grow evenly within the panel.
 
 
 Name personalization uses the same lesson data for setup cards, active practice cards, grammar examples, learner dialogue and the coach’s target phrases. Coach character names and labeled error fixtures remain fictional. Entered names remain browser-local to the current origin. Landing panels have independent paint layers to prevent animated backgrounds from clipping text.
 
+
+## Coach appearance
+
+The original cascade layout is retained in both black-and-blue dark mode and light mode. The landing view combines the horizontal journey, arrow navigation and all six lesson cards. The audio-reactive orb, pause control, recent captions, word highlights, collection effects, stars, scene medals, saved progress and recap remain available. Full transcript history opens from the small Transcript button; the session ends with an X. Theme selection persists in this browser. Theme styling must not replace the layout with the separate path and two-expression pager.
+
 ## Embedded preview
 
-Serve the parent page and demo over HTTPS. Delegate microphone access with `allow="microphone"` on the iframe and permit the demo origin in the parent Permissions Policy. Allow a user gesture before voice starts. End voice before closing the preview. Navigation also requests a best-effort agent stop. If microphone access is blocked, open the demo in a new tab. Browser storage may be partitioned by the embedding site.
+Serve the parent page and demo over HTTPS. Delegate microphone access with allow="microphone" on the iframe and permit the demo origin in the parent Permissions Policy. Allow a user gesture before voice starts. End voice before closing the preview. Navigation also requests a best-effort agent stop. If microphone access is blocked, open the demo in a new tab. Browser storage may be partitioned by the embedding site.

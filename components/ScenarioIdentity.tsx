@@ -1,8 +1,9 @@
 'use client';
 
 import Image from 'next/image';
+import type { MouseEventHandler } from 'react';
 import { ThemeToggle } from './ThemeToggle';
-import { Activity, ArrowUpRight, CircleHelp, MessageSquare } from 'lucide-react';
+import { Activity, ArrowUpRight, CircleHelp, Code2, MessageSquare } from 'lucide-react';
 import { Button } from './ui/button';
 import { DialogTrigger } from './ui/dialog';
 import type { ScenarioPresentation } from '@/lib/presentation';
@@ -11,10 +12,12 @@ export function ScenarioIdentity({
   scenario,
   onInspect,
   onFeedback,
+  onBuild,
 }: {
   scenario: ScenarioPresentation;
   onInspect: () => void;
   onFeedback: () => void;
+  onBuild: MouseEventHandler<HTMLButtonElement>;
 }) {
   return (
     <header className="app-header">
@@ -48,6 +51,9 @@ export function ScenarioIdentity({
         <Button variant="ghost" size="sm" onClick={onInspect} aria-label="Open Inspector" title="Inspector">
           <Activity data-icon="inline-start" />
           <span className="header-action-label">Inspector</span>
+        </Button>
+        <Button variant="ghost" size="sm" onClick={onBuild} aria-label="Open Build guide" title="Build">
+          <Code2 data-icon="inline-start" /><span className="header-action-label">Build</span>
         </Button>
         <Button variant="ghost" size="sm" onClick={onFeedback} aria-label="Share feedback" title="Feedback">
           <MessageSquare data-icon="inline-start" />

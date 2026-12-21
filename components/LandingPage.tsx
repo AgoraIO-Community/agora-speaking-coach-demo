@@ -3,14 +3,13 @@
 import { useState, useRef, useMemo, Suspense, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { FeedbackDrawer } from './DemoFeedback';
-import { QuickstartPreCallCard } from './QuickstartPreCallCard';
 import { usePathname, useRouter } from 'next/navigation';
 import { ScenarioIdentity } from './ScenarioIdentity';
 import { Dialog } from './ui/dialog';
 import { LessonBar } from './LessonBar';
 import { CardRail } from './CardRail';
 import { CoachStage } from './CoachStage';
-import { LessonTermsContext, languageToneOf } from './lesson-ui';
+import { LessonTermsContext } from './lesson-ui';
 import { RecapView, type RecapState } from './RecapView';
 import { ScenarioFaq } from './ScenarioFaq';
 import { Alert, AlertDescription } from './ui/alert';
@@ -26,9 +25,6 @@ import type {
 } from '../types/conversation';
 import {
   DEFAULT_SELECTION,
-  DISPLAY_LANGUAGES,
-  getUnits,
-  lessonKey,
   getLesson,
   type LessonId,
   type LessonSelection,
@@ -47,7 +43,7 @@ import { practiceWeek, reviewTermsFor } from '@/lib/history';
 import { localDay } from '@/lib/local-history';
 import { normalizeLearnerName, personalizeTerms } from '@/lib/learner-name';
 import { isHistoryEmpty, useSavedProgress, useTurnReporting } from './use-saved-progress';
-import { ProgressExtras } from './ProgressViews';
+import { makeNodeMeta, ProgressExtras } from './ProgressViews';
 import { ShareRecap } from './ShareRecap';
 import { useGameFx } from './game-fx';
 import { getScenarioPresentation } from '@/lib/presentation';
@@ -781,14 +777,14 @@ export default function LandingPage() {
       : null;
 
   return (
-    <div className="app-shell" data-mode={mode} data-tone={languageToneOf(DISPLAY_LANGUAGES.findIndex((pack) => pack.id === selection.language))}>
+    <div className="app-shell" data-mode={mode}>
       <div className="stage-backdrop" aria-hidden="true">
         <i />
         <i />
         <i />
       </div>
       <Dialog>
-        <ScenarioIdentity scenario={scenario} onInspect={() => setInspectorOpen(true)} onFeedback={() => setFeedbackPlacement('header')} />
+        <ScenarioIdentity scenario={scenario} onInspect={() => setInspectorOpen(true)} onFeedback={() => setFeedbackPlacement('header')} onBuild={openBuild} />
         <ScenarioFaq />
       </Dialog>
       <Dialog open={feedbackPlacement !== null} onOpenChange={(open) => { if (!open) setFeedbackPlacement(null); }}>
@@ -822,6 +818,8 @@ export default function LandingPage() {
                   ? { state: 'error', micEnabled: activity.micEnabled }
                   : activity
               }
+              messages={inspection.messages}
+              selection={selection}
               switchingTo={switchingTo}
               stopped={agentJoinError}
               tasks={(sceneGame ?? lessonGame)?.tasks ?? []}
@@ -872,9 +870,6 @@ export default function LandingPage() {
             selection={selection}
             onSelectionChange={setSelection}
             onStart={() => void handleStartConversation()}
-            startActions={
-              <QuickstartPreCallCard onBuild={openBuild} onRequestUseCase={() => setFeedbackPlacement('pre_call')} />
-            }
             extras={
               isHistoryEmpty(saved.history) ? undefined : (
                 <ProgressExtras
@@ -885,9 +880,8 @@ export default function LandingPage() {
                 />
               )
             }
-            completedLessonIds={getUnits(selection.level)
-              .flatMap((unit) => unit.lessons.map((lesson) => lesson.id))
-              .filter((lessonId) => saved.history.lessons[lessonKey({ ...selection, lessonId })]?.bestStars === 3)}
+            history={saved.history}
+            renderNodeMeta={makeNodeMeta(saved.history, selection)}
             learnerName={saved.learnerName}
             onLearnerNameChange={saved.setLearnerName}
           />

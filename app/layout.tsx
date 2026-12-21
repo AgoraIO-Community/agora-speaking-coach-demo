@@ -41,6 +41,13 @@ export default function RootLayout({
   return (
     <html lang="en-US" className="h-full dark" data-theme="dark" data-ui-mode="dark" suppressHydrationWarning>
       <body className="h-full min-h-screen">
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(new URLSearchParams(location.search).get('embed')==='true')" +
+              "document.documentElement.setAttribute('data-recipe-embed','true')}catch(_){}",
+          }}
+        />
         <script dangerouslySetInnerHTML={{ __html: `
           try {
             if (localStorage.getItem('speaking-coach-theme-v1') === 'light') {

@@ -4390,3 +4390,7 @@ body { font-size: clamp(15px, 0.78vw + 4px, 19px); }
 .practice-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; }
 .practice-links .demo-use-case-request { margin: 0; }
 .practice-links .demo-use-case-request button { color: var(--muted-foreground); }
+
+html[data-recipe-embed] .demo-shell .demo-header {
+  display: none;
+}

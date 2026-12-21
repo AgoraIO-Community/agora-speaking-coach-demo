@@ -8,6 +8,7 @@ import { Button } from './ui/button';
 import { DialogTrigger } from './ui/dialog';
 import type { ScenarioPresentation } from '@/lib/presentation';
 
+const recipeUrl = process.env.NEXT_PUBLIC_RECIPE_URL;
 export function ScenarioIdentity({
   scenario,
   onInspect,
@@ -59,9 +60,10 @@ export function ScenarioIdentity({
           <MessageSquare data-icon="inline-start" />
           <span className="header-action-label">Feedback</span>
         </Button>
+        {recipeUrl ? (
         <Button asChild variant="ghost" size="sm">
           <a
-            href="https://recipes.agora.io/recipes/agora-speaking-coach-demo"
+            href={recipeUrl}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="View Recipe (opens in a new tab)"
@@ -71,6 +73,7 @@ export function ScenarioIdentity({
             <span className="header-action-label">View Recipe</span>
           </a>
         </Button>
+        ) : null}
       </nav>
     </header>
   );

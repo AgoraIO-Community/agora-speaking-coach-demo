@@ -8,13 +8,13 @@ import type { LessonContent, Term } from './curriculum/schema';
 
 export const LEARNER_NAME_MAX = 40;
 
-// Control characters, line and paragraph separators, bidi controls, and the prompt-delimiter characters < > and backtick.
-const STRIP = /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}<>`]/gu;
+// Control characters, line and paragraph separators, bidi controls, and the prompt-delimiter characters < > [ ] and backtick.
+const STRIP = /[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}<>[\]`]/gu;
 
 /**
  * A safe display name, or null when there is none. Trims, collapses
  * whitespace, strips control characters, newlines, bidi controls and the
- * characters `<`, `>` and backtick, and caps at 40 characters (code points,
+ * characters `<`, `>`, `[`, `]` and backtick, and caps at 40 characters (code points,
  * never splitting a surrogate pair). Any script is allowed; at least one
  * letter is required.
  */

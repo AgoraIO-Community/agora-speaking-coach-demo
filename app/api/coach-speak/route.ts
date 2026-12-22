@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { AgoraClient, Area } from 'agora-agents';
+import { AgoraClient } from 'agora-agents';
 import { ConvoAITokenBuilder } from 'agora-token';
 import { TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
 import { bearer } from '@/lib/coach-tools';
@@ -14,7 +14,7 @@ import {
 // - POST from Agora's cloud (the coach model called `speak`):
 //   ?channel=<channel>&lang=<pack id>, Authorization: Bearer <speak token>,
 //   body { text, language, tool_call_id }. The token binds channel and language.
-//   Valid text is sent to Agora's agent speak endpoint (APPEND) and recorded.
+//   Valid text is sent to the v3 session speak action (if_busy queue) and recorded.
 //   Content problems return 200 { ok: false, error } so the model can correct
 //   itself; the model reads the JSON result.
 // - GET from the browser: ?channel=<channel>&after=<seq>, Authorization:
@@ -24,24 +24,23 @@ const noStore = { 'Cache-Control': 'no-store' };
 const toolResult = (body: Record<string, unknown>) => NextResponse.json(body, { headers: noStore });
 
 function agoraClient(appId: string, appCertificate: string) {
-  // area: change to Area.EU or Area.AP for European or Asia-Pacific deployments (match the invite route).
+  // Conversational AI v3 API (https://agents.api.agora.io by default), as in the invite route.
   return new AgoraClient({
-    area: Area.US,
     appId,
     appCertificate,
     authToken: ConvoAITokenBuilder.buildToken(appId, appCertificate, 'speak', '0', TOKEN_LIFETIME_SECONDS, TOKEN_LIFETIME_SECONDS),
   });
 }
 
-/** The running agent on this channel: the in-memory registry, else Agora's list endpoint (other server instance). */
-async function findAgent(client: AgoraClient, appId: string, channel: string): Promise<string | null> {
+/** The running session on this channel: the in-memory registry, else the v3 session list (other server instance). */
+async function findAgent(client: AgoraClient, channel: string): Promise<string | null> {
   const known = getSpeakAgent(channel);
   if (known) return known;
-  const page = await client.agents.list({ appid: appId, channel, state: '2' });
-  const running = page.data
-    .filter((item) => item.agent_id && (item.status === undefined || item.status === 'RUNNING'))
-    .sort((a, b) => (b.start_ts ?? 0) - (a.start_ts ?? 0));
-  const agentId = running[0]?.agent_id ?? null;
+  const page = await client.sessions.list({ channel, status: 'running' });
+  const running = page.data.list
+    .filter((item) => item.agent_session_id && item.status === 'running')
+    .sort((a, b) => (b.start_ts ?? b.create_ts ?? 0) - (a.start_ts ?? a.create_ts ?? 0));
+  const agentId = running[0]?.agent_session_id ?? null;
   if (agentId) registerSpeakAgent(channel, agentId, Date.now() + 15 * 60 * 1000);
   return agentId;
 }
@@ -69,14 +68,13 @@ export async function POST(request: NextRequest) {
   if (!appId || !appCertificate) return NextResponse.json({ error: 'Agora credentials are not set' }, { status: 503 });
   try {
     const client = agoraClient(appId, appCertificate);
-    const agentId = await findAgent(client, appId, channel);
+    const agentId = await findAgent(client, channel);
     if (!agentId) return toolResult({ ok: false, error: 'No running coach on this channel; continue in English.' });
-    await client.agents.speak({
-      appid: appId,
-      agentId,
+    await client.sessions.speak({
+      agentSessionId: agentId,
       text: checked.text,
-      priority: RUNTIME_PROFILE.speakTool.priority,
-      interruptable: true,
+      if_busy: RUNTIME_PROFILE.speakTool.ifBusy,
+      interruption: 'inherit',
     });
     recordSpokenLine(channel, agentId, checked.text, pack.id);
     return toolResult({

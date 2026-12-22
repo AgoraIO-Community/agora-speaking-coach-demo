@@ -87,8 +87,8 @@ export const RUNTIME_PROFILE = {
     maxChars: 160,
     /** Agora's speak endpoint accepts at most 512 bytes of text; keep a margin. */
     maxBytes: 500,
-    /** APPEND: Agora says it after the current agent turn ends, so the target language comes last in a turn. */
-    priority: 'APPEND',
+    /** queue (v3 `:speak` if_busy): Agora says it after the current agent turn ends, so the target language comes last in a turn. */
+    ifBusy: 'queue',
   },
   turnDetection: {
     /** Audio kept from before detected speech, so short answers are not clipped (Agora's documented default). */

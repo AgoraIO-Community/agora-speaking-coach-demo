@@ -5,7 +5,7 @@
 // text and its language. Agora's cloud executes the call as an inline REST tool
 // against POST /api/coach-speak on this app; the route checks the per-session
 // token, validates the text against the session's language pack and asks Agora
-// to say it (agent speak endpoint, APPEND). The text therefore reaches TTS as
+// to say it (v3 session speak endpoint, if_busy: queue). The text therefore reaches TTS as
 // its own request containing only the practice language.
 //
 // The route also keeps the accepted lines per channel so the browser can show

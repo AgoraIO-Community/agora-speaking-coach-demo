@@ -7,6 +7,8 @@ Agora App ID と App Certificate だけで練習できます。既定では Agor
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
+> このデモは Agora Conversational AI v3（`agora-agents` 3.x、Platform API `https://agents.api.agora.io`）を使用します。v2 版は [`v2` ブランチ](https://github.com/AgoraIO-Community/agora-speaking-coach-demo/tree/v2)にあります。
+
 カリキュラムに基づく、英語話者向けのスピーキング練習コーチです。8 つの言語から言語を選び、レベルとレッスンを選択すると、そのレッスンの目標に沿って指導する音声コーチと声に出して練習できます。コーチは実際に話した内容を訂正し、最後に書面のまとめを表示します。
 
 **[Agora Recipes で他の音声 AI デモを見る →](https://recipes.agora.io/topics/popular-use-cases?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_topics_v1#recipes)**
@@ -102,7 +104,7 @@ NEXT_AGORA_APP_CERTIFICATE=your_agora_app_certificate
 | `PROGRESS_STORE` | サーバーのみ | いいえ | `off`（既定）、`memory`、`file`：ブラウザーに保存された進捗を、匿名の Cookie ごとにサーバーへ任意でミラーする。ログイン機能ではない。`memory` はサーバーインスタンスごと、`file` は書き込み可能なディスクが必要なため、どちらもサーバーレスや複数インスタンスの環境には向かない |
 | `PROGRESS_STORE_DIR` | サーバーのみ | いいえ | `PROGRESS_STORE=file` のときのディレクトリ（既定 `.scenario-data/progress`） |
 | `NEXT_TASK_JUDGE` | サーバーのみ | いいえ | `1` にすると、カードの一致に加えて、まとめ用のテキストモデルが学習者の終わった発話の意味からタスクを達成済みにできる |
-| `NEXT_COACH_TOOLS` | サーバーのみ | いいえ | 実験的で、実際のセッションでは未テスト：`1` にすると、`speak` に加えて読み取り専用ツール `get_lesson_progress` を追加する |
+| `NEXT_COACH_TOOLS` | サーバーのみ | いいえ | 実験的で、実際のセッションでは未テスト：`1` にすると、`speak` に加えて読み取り専用ツール `getLessonProgress` を追加する |
 
 音声は意図的に環境変数では設定しません。`lib/runtime-profile.ts` の `RUNTIME_PROFILE.tts.voice` を変更するか、言語パックに `voice` を設定してください。App Certificate やプロバイダーのキーは、ブラウザーのコードに決して含めないでください。テンプレートは [env.local.example](env.local.example) を参照してください。既存の `.env.local` は保持してください。
 
@@ -175,7 +177,7 @@ App ID はビルド時にブラウザーのバンドルへ埋め込まれます�
 1. ARES が学習者の発話を文字起こしします（英語と練習言語のみ。レッスンの 6 つの表現をキーワードとして使用）。
 2. コーチモデルが英語の応答を書きます。たとえば "Here's the phrase for good morning. Listen, then say it back." と書き、`{ "text": "Καλημέρα", "language": "el" }` で `speak` を呼び出します。
 3. Agora はこのツールをインラインの REST 呼び出しとして実行します：`POST <NEXT_PUBLIC_BASE_URL>/api/coach-speak?channel=…&lang=el`。チャンネルと言語に紐づいたセッションごとの bearer トークンが付きます。
-4. ルートはトークンを確認し、セッションの言語で最大 160 文字のテキストだけを受け付けます。ギリシャ語、ヒンディー語、日本語、韓国語では、その言語の文字で書かれたテキストのみを受け付けます（ローマ字表記は拒否されます）。次に、優先度 `APPEND` で Agora の Agent の `speak` エンドポイントを呼び出し（Agora のドキュメントでは「現在のやり取りが終わった後にメッセージを読み上げる」と説明されています）、モデルにターンを終えるよう伝えます。
+4. ルートはトークンを確認し、セッションの言語で最大 160 文字のテキストだけを受け付けます。ギリシャ語、ヒンディー語、日本語、韓国語では、その言語の文字で書かれたテキストのみを受け付けます（ローマ字表記は拒否されます）。次に、`if_busy: queue` で Conversational AI v3 のセッションの `speak` エンドポイントを呼び出し（現在の発話の後にメッセージをキューに入れます）、モデルにターンを終えるよう伝えます。
 5. Agora の TTS がまず英語の応答を話し、その後、キューに入ったギリシャ語を独立したリクエストとして話します。
 6. ルートはその行も記録します。ブラウザーは `GET /api/coach-speak` をポーリングし、Agora 自身の文字起こしにその行がまだ出ていなければ、原文の表記でコーチのターンとして文字起こしに表示します。そのため、どちらの場合でも「Coach said it」のマークが機能します。
 
@@ -201,7 +203,7 @@ flowchart TB
   Agent <-->|Text| LLM[Coach model: Managed GPT-4.1 mini]
   Agent -->|Text to speech| TTS[MiniMax TTS]
   Agent -->|speak tool call| Speak[Next.js /api/coach-speak]
-  Speak -->|speak endpoint, APPEND| Agent
+  Speak -->|session speak, if_busy queue| Agent
   Agent -->|Transcript and events over RTM| Browser
   Browser -->|Spoken lines poll| Speak
   Browser -->|Token, invite, stop| Server[Next.js server]
@@ -269,7 +271,7 @@ flowchart TB
 
 ### 2. モックによる動作確認
 
-- `verify:api` は、ネットワーク転送を傍受した状態で実際の `agora-agents` SDK のシリアライズを実行し、招待、停止、トークンの動作を確認します。トークンの有効期間 600 秒も含みます。カスケード方式の開始リクエストの本文（`asr.vendor: ares` と、`en-US,<locale>` の `asr.language` およびレッスンのキーワード、プロンプトを `system_messages` に入れ `speak` ツールだけを持つ Gemini の `llm`、Gemini の `tts`）を固定し、傍受した Agora の `speak` と `list` エンドポイントに対して `/api/coach-speak` を実行します（トークンの紐づけ、検証、`APPEND`、失敗時の処理、ブラウザーからの読み取り）。
+- `verify:api` は、ネットワーク転送を傍受した状態で実際の `agora-agents` SDK のシリアライズを実行し、招待、停止、トークンの動作を確認します。トークンの有効期間 600 秒も含みます。カスケード方式の開始リクエストの本文（`asr.vendor: ares` と、`en-US,<locale>` の `asr.language` およびレッスンのキーワード、BYOK 認証情報を持ち `speak` ツールだけを持つ Gemini の `llm`、`agent.instructions` に入ったプロンプト、Gemini の `tts`）を固定し、傍受した Agora v3 セッションの `speak` と `list` エンドポイントに対して `/api/coach-speak` を実行します（トークンの紐づけ、検証、`if_busy: queue`、失敗時の処理、ブラウザーからの読み取り）。
 - `verify:conversation` は、4 つのコーチモデルプロバイダーすべてのリクエスト形式と、キー不足時のエラーを固定します。
 - `verify:coaching` は、speak の行が文字起こしにどう統合されるか、またそれらがコーチの発話とまったく同じように「Coach said it」とカードの段階をマークすることを確認します。
 - `verify:coaching` は、傍受した転送を使ってまとめのルートを呼び出します。学習者の発話がない場合はリクエストを送らず、失敗時は利用不可のまとめを返し、根拠のない引用は破棄されることを確認します。
@@ -284,7 +286,7 @@ flowchart TB
 - 各言語が MiniMax TTS でどう聞こえるか。
 - この SDK バージョンから送るカンマ区切りの ARES 言語リストを Agora が受け付けるか（Agora はこの形式をドキュメントに記載していますが、SDK は単一のタグしか書き込まないため、アプリがリクエストを補完しています）、また ARES がなまりのある初学者の発話をどの程度聞き取れるか。
 - 各コーチモデルが確実に `speak` を呼び出し、英語の応答に練習言語の単語を入れず、ツールの結果を受け取った後にターンを終えるか。
-- 発話の順序：Agora の `APPEND` が、ドキュメントの文言が示唆するとおり、ツール呼び出し後のモデルのテキストを待つかどうか。
+- 発話の順序：Agora の `if_busy: queue` が、ツール呼び出し後のモデルのテキストを待つかどうか。
 - Agora が `speak` による読み上げについて文字起こしのイベントを出すかどうか（ブラウザー側のフォールバックはどちらの場合にも対応します）。
 - Agora 経由で OpenAI の既定モデルに `reasoning_effort: none` が受け付けられるか、また Gemini と Anthropic のスタイルでのツール呼び出し（Agora のプロバイダーのページにはツールの記載がありません）。
 - 割り込みとバージイン。

@@ -8,7 +8,6 @@ import { getScenarioPresentation } from '../lib/presentation';
 import { DEFAULT_SELECTION, PRACTICE_LANGUAGES, getPracticeLanguage, recognitionKeywords, type LessonSelection } from '../lib/lessons';
 import { LLM_PROVIDERS, RUNTIME_PROFILE } from '../lib/runtime-profile';
 import { verifySpeakToken, verifySpeechReadToken } from '../lib/speak-tool';
-import { systemPromptText } from '../lib/llm-providers';
 
 type LlmShape = {
   style?: string;
@@ -79,22 +78,20 @@ async function main() {
       assert.ok(verifySpeechReadToken(SECRET, 'voice-only-channel', result.speech_token), 'The browser gets a speech-read token for this channel');
       const { agent, llm, tts, stt } = shape();
       assert.equal(agent.mllm, undefined, 'Cascading pipeline: no MLLM');
-      assert.equal(agent.advancedFeatures?.enable_rtm, true);
-      assert.equal(agent.advancedFeatures?.enable_tools, true, 'Tools on: the speak tool is how target-language speech is produced');
       // STT: Agora ARES with the lesson keywords (the two-language list is written on the wire; verify:api pins it).
       assert.equal(stt.vendor, 'ares');
       assert.deepEqual(stt.keywords, recognitionKeywords(selection));
-      // LLM: default provider gemini, prompt as the system message, greeting on the vendor.
+      // LLM: optional provider gemini; v3 carries the prompt and greeting on the agent.
       assert.equal(llm.style, 'gemini');
       assert.equal(llm.params?.model, LLM_PROVIDERS.gemini.model);
       assert.ok(llm.url?.includes(`/models/${LLM_PROVIDERS.gemini.model}:streamGenerateContent`), 'Gemini stream URL');
-      // Gemini style: system_messages are Gemini Content objects (a `content` field is a 400 at Google).
-      assert.deepEqual(llm.system_messages, [{ role: 'user', parts: [{ text: getScenarioPrompt(selection) }] }], JSON.stringify(body));
+      // Agora formats agent.instructions for the Gemini style; the vendor carries no system_messages.
+      assert.equal(agent.instructions, getScenarioPrompt(selection), JSON.stringify(body));
+      assert.equal(llm.system_messages, undefined);
       // Gemini params: only the model (no output cap: thinking tokens count against it).
       assert.deepEqual(llm.params, { model: LLM_PROVIDERS.gemini.model });
-      assert.equal(llm.greeting_message, getScenarioConfig(selection).greeting);
+      assert.equal(agent.greeting, getScenarioConfig(selection).greeting);
       assert.equal(llm.failure_message, FAILURE_MESSAGE);
-      assert.equal(agent.instructions, undefined, 'The prompt lives on the LLM vendor, not the deprecated agent field');
       // Tools: exactly the speak tool, bound to this channel and this language.
       assert.equal(llm.tools?.length, 1);
       const speak = llm.tools![0];
@@ -108,9 +105,9 @@ async function main() {
       assert.ok(!verifySpeakToken(SECRET, 'voice-only-channel', pack.id === 'el' ? 'es' : 'el', token), 'Speak token rejects another language');
       assert.equal(tts.vendor, 'minimax');
       assert.equal(tts.params?.api_key, undefined);
-      assert.deepEqual(tts.params?.voice_setting, { voice_id: RUNTIME_PROFILE.tts.voice });
+      assert.equal((tts.params?.voice_setting as { voice_id?: string } | undefined)?.voice_id, RUNTIME_PROFILE.tts.voice);
       // Turn detection: VAD, as documented for multi-language ARES.
-      assert.equal(agent.turnDetection?.config?.end_of_speech?.mode, 'vad');
+      assert.equal(agent.turnDetection?.endOfSpeech?.type, 'vad');
       assert.deepEqual(sessionOptions.remoteUids, ['voice-user']);
       assert.equal(sessionOptions.channel, 'voice-only-channel');
       assert.ok(sessionOptions.name && !names.has(sessionOptions.name), 'Each start (including a lesson change on the same channel) needs a unique agent name');
@@ -121,7 +118,7 @@ async function main() {
     process.env.NEXT_GEMINI_VOICE = 'Kore';
     process.env.NEXT_TTS_VOICE = 'Kore';
     await invite({ practice_language: 'el' });
-    assert.equal(JSON.stringify(shape().tts.params?.voice_setting), JSON.stringify({ voice_id: RUNTIME_PROFILE.tts.voice }), 'A voice variable in the environment has no effect');
+    assert.equal(JSON.stringify(shape().tts.params?.voice_setting), JSON.stringify({ voice_id: RUNTIME_PROFILE.tts.voice, speed: 1 }), 'A voice variable in the environment has no effect');
     assert.ok(!JSON.stringify(shape().stt.keywords).includes('Άλεξ'), 'The placeholder name is not sent as a keyword');
     delete process.env.NEXT_GEMINI_VOICE;
     delete process.env.NEXT_TTS_VOICE;
@@ -149,7 +146,8 @@ async function main() {
       assert.equal(llm.url, LLM_PROVIDERS[provider].url);
       assert.equal(llm.api_key, provider === 'openai' ? undefined : `synthetic-${provider}-key`);
       assert.equal(llm.params?.model, LLM_PROVIDERS[provider].model);
-      assert.deepEqual(llm.system_messages, [{ role: 'system', content: getScenarioPrompt(elSelection) }]);
+      assert.equal(llm.system_messages, undefined);
+      assert.equal(shape().agent.instructions, getScenarioPrompt(elSelection), `${provider}: prompt on the agent`);
       assert.equal(llm.tools?.[0].function.name, 'speak', `${provider}: same speak tool`);
       assert.equal(tts.vendor, 'minimax', `${provider}: TTS stays managed MiniMax`);
       if (provider === 'anthropic') {
@@ -189,9 +187,8 @@ async function main() {
       const result = await noBase.json();
       assert.equal(result.speech_token, undefined);
       assert.equal(result.written_feedback, false);
-      assert.equal(shape().agent.advancedFeatures?.enable_tools, false);
       assert.equal(shape().llm.tools?.length ?? 0, 0);
-      const prompt = systemPromptText(shape().llm.system_messages) ?? '';
+      const prompt = shape().agent.instructions ?? '';
       assert.match(prompt, /native script/);
       assert.doesNotMatch(prompt, /call speak|speak tool|through speak|reply stays empty/);
     }
@@ -231,14 +228,14 @@ async function main() {
         const response = await invite({ practice_language: 'el', learner_name: value });
         assert.equal(response.status, 200, `learner_name ${JSON.stringify(value)} never fails the request`);
         const { llm } = shape();
-        assert.equal(systemPromptText(llm.system_messages), getScenarioPrompt(elSelection, 'practice', { learnerName: expected }), `learner_name ${JSON.stringify(value)}`);
-        assert.equal(llm.greeting_message, getScenarioConfig(elSelection, 'practice', expected).greeting);
-        if (expected === null) assert.equal(systemPromptText(llm.system_messages), getScenarioPrompt(elSelection), 'invalid name is treated as absent');
+        assert.equal(shape().agent.instructions, getScenarioPrompt(elSelection, 'practice', { learnerName: expected }), `learner_name ${JSON.stringify(value)}`);
+        assert.equal(shape().agent.greeting, getScenarioConfig(elSelection, 'practice', expected).greeting);
+        if (expected === null) assert.equal(shape().agent.instructions, getScenarioPrompt(elSelection), 'invalid name is treated as absent');
       }
       const scene = await invite({ practice_language: 'el', mode: 'scene', learner_name: 'Priya' });
       assert.equal(scene.status, 200);
-      assert.equal(systemPromptText(shape().llm.system_messages), getScenarioPrompt(elSelection, 'scene', { learnerName: 'Priya' }));
-      assert.equal(shape().llm.greeting_message, getScenarioConfig(elSelection, 'scene').greeting, 'scene greeting does not use the name');
+      assert.equal(shape().agent.instructions, getScenarioPrompt(elSelection, 'scene', { learnerName: 'Priya' }));
+      assert.equal(shape().agent.greeting, getScenarioConfig(elSelection, 'scene').greeting, 'scene greeting does not use the name');
       // A failing start (missing key) must not log the name either.
       const savedKey = process.env.NEXT_GEMINI_API_KEY;
       delete process.env.NEXT_GEMINI_API_KEY;
@@ -258,16 +255,18 @@ async function main() {
       const practice = await invite({ ...body, mode: 'practice' });
       assert.equal(practice.status, 200);
       const practiceLlm = shape().llm;
-      assert.equal(systemPromptText(practiceLlm.system_messages), getScenarioPrompt(selection, 'practice'));
+      const practiceAgent = shape().agent;
+      assert.equal(practiceAgent.instructions, getScenarioPrompt(selection, 'practice'));
       const practiceName = sessionOptions.name;
       const scene = await invite({ ...body, mode: 'scene' });
       assert.equal(scene.status, 200, 'Scene round starts');
       const sceneLlm = shape().llm;
-      assert.equal(systemPromptText(sceneLlm.system_messages), getScenarioPrompt(selection, 'scene'), `${pack.id}: scene prompt on the vendor`);
-      assert.equal(sceneLlm.greeting_message, getScenarioConfig(selection, 'scene').greeting);
+      const sceneAgent = shape().agent;
+      assert.equal(sceneAgent.instructions, getScenarioPrompt(selection, 'scene'), `${pack.id}: scene prompt on the vendor`);
+      assert.equal(sceneAgent.greeting, getScenarioConfig(selection, 'scene').greeting);
       assert.equal(sceneLlm.tools?.map((tool) => tool.function.name).join(), 'speak', 'Scene keeps only the speak tool');
-      assert.notEqual(systemPromptText(sceneLlm.system_messages), systemPromptText(practiceLlm.system_messages));
-      assert.notEqual(sceneLlm.greeting_message, practiceLlm.greeting_message);
+      assert.notEqual(sceneAgent.instructions, practiceAgent.instructions);
+      assert.notEqual(sceneAgent.greeting, practiceAgent.greeting);
       assert.equal(sessionOptions.channel, 'voice-only-channel', 'Scene restarts on the same channel');
       assert.notEqual(sessionOptions.name, practiceName, 'Scene restart gets a unique agent name');
       modeStarts += 2;

@@ -7,6 +7,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
+> 本演示使用 Agora Conversational AI v3（`agora-agents` 3.x，Platform API `https://agents.api.agora.io`）。v2 版本保留在 [`v2` 分支](https://github.com/AgoraIO-Community/agora-speaking-coach-demo/tree/v2)。
+
 这是一个面向英语母语学习者的课程驱动口语教练。你可以选择八种语言之一、级别和课程，然后与语音教练大声练习。教练会围绕该课程的学习目标进行讲解，纠正你实际说出的内容，并在会话结束时给出书面总结。
 
 **[在 Agora Recipes 上探索更多语音 AI 演示 →](https://recipes.agora.io/topics/popular-use-cases?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_topics_v1#recipes)**
@@ -102,7 +104,7 @@ NEXT_AGORA_APP_CERTIFICATE=your_agora_app_certificate
 | `PROGRESS_STORE` | 仅服务端 | 否 | `off`（默认）、`memory` 或 `file`：按匿名 Cookie 在服务端可选地镜像浏览器中保存的进度。这不是登录功能。`memory` 仅限单个服务器实例；`file` 需要可写磁盘，因此两者都不适合 Serverless 或多实例部署 |
 | `PROGRESS_STORE_DIR` | 仅服务端 | 否 | `PROGRESS_STORE=file` 时使用的目录（默认 `.scenario-data/progress`） |
 | `NEXT_TASK_JUDGE` | 仅服务端 | 否 | `1`：除卡片匹配外，还允许总结用的文本模型根据学习者已完成发言的含义将任务标记为完成 |
-| `NEXT_COACH_TOOLS` | 仅服务端 | 否 | 实验性，尚未在实时会话中测试：`1` 会在 `speak` 之外再添加一个只读的 `get_lesson_progress` 工具 |
+| `NEXT_COACH_TOOLS` | 仅服务端 | 否 | 实验性，尚未在实时会话中测试：`1` 会在 `speak` 之外再添加一个只读的 `getLessonProgress` 工具 |
 
 语音有意不作为环境变量设置：请修改 `lib/runtime-profile.ts` 中的 `RUNTIME_PROFILE.tts.voice`，或在语言包上设置 `voice`。切勿将 App Certificate 或任何提供商密钥放入浏览器代码中。配置模板参见 [env.local.example](env.local.example)。请保留已有的 `.env.local`。
 
@@ -175,7 +177,7 @@ App ID 会在构建时嵌入浏览器端代码包中。App Certificate、各提�
 1. ARES 转写学习者的发言（仅限英语和练习语言，并以课程的六个表达作为关键词）。
 2. 教练模型写出英语回复，例如 "Here's the phrase for good morning. Listen, then say it back."，并以 `{ "text": "Καλημέρα", "language": "el" }` 调用 `speak`。
 3. Agora 以内联 REST 调用的方式执行该工具：`POST <NEXT_PUBLIC_BASE_URL>/api/coach-speak?channel=…&lang=el`，并附带一个绑定到该频道和该语言的会话级 bearer 令牌。
-4. 路由会校验令牌，只接受该会话的语言、最多 160 个字符；对于希腊语、印地语、日语和韩语，只接受使用该语言文字书写的文本（罗马化拼写会被拒绝）。随后它以优先级 `APPEND` 调用 Agora 的 Agent `speak` 接口（Agora 文档将其描述为"在当前交互结束后播报该消息"），并告知模型结束本轮。
+4. 路由会校验令牌，只接受该会话的语言、最多 160 个字符；对于希腊语、印地语、日语和韩语，只接受使用该语言文字书写的文本（罗马化拼写会被拒绝）。随后它以 `if_busy: queue` 调用 Conversational AI v3 会话的 `speak` 接口（在当前播报之后排队播放该消息），并告知模型结束本轮。
 5. Agora 的 TTS 先说出英语回复，再将排队的希腊语作为单独的请求说出。
 6. 路由还会记录这句话。浏览器轮询 `GET /api/coach-speak`，除非 Agora 自身的转写中已经出现这句话，否则会将其以原文文字作为教练发言显示在转写中，因此无论哪种情况，"Coach said it" 标记都能生效。
 
@@ -201,7 +203,7 @@ flowchart TB
   Agent <-->|Text| LLM[Coach model: Managed GPT-4.1 mini]
   Agent -->|Text to speech| TTS[MiniMax TTS]
   Agent -->|speak tool call| Speak[Next.js /api/coach-speak]
-  Speak -->|speak endpoint, APPEND| Agent
+  Speak -->|session speak, if_busy queue| Agent
   Agent -->|Transcript and events over RTM| Browser
   Browser -->|Spoken lines poll| Speak
   Browser -->|Token, invite, stop| Server[Next.js server]
@@ -269,7 +271,7 @@ flowchart TB
 
 ### 2. 模拟行为
 
-- `verify:api` 使用真实的 `agora-agents` SDK 序列化，并通过拦截的网络传输检查邀请、停止和令牌行为，包括 600 秒的令牌有效期。它固定了级联式启动请求体（`asr.vendor: ares`，`asr.language` 为 `en-US,<locale>` 并附带课程关键词；Gemini `llm`，提示词位于 `system_messages` 中，且只有 `speak` 一个工具；Gemini `tts`），并针对拦截的 Agora `speak` 和 `list` 接口运行 `/api/coach-speak`：令牌绑定、校验、`APPEND`、失败处理以及浏览器读取。
+- `verify:api` 使用真实的 `agora-agents` SDK 序列化，并通过拦截的网络传输检查邀请、停止和令牌行为，包括 600 秒的令牌有效期。它固定了级联式启动请求体（`asr.vendor: ares`，`asr.language` 为 `en-US,<locale>` 并附带课程关键词；Gemini `llm` 使用 BYOK 凭证，且只有 `speak` 一个工具；提示词位于 `agent.instructions`；Gemini `tts`），并针对拦截的 Agora v3 会话 `speak` 和 `list` 接口运行 `/api/coach-speak`：令牌绑定、校验、`if_busy: queue`、失败处理以及浏览器读取。
 - `verify:conversation` 固定了全部四个教练模型提供商的请求结构，以及缺少密钥时的错误。
 - `verify:coaching` 检查 speak 语句如何合并到转写中，以及它们标记 "Coach said it" 和卡片等级的方式与教练语音完全相同。
 - `verify:coaching` 通过拦截的传输调用总结路由：没有学习者发言时不发出请求，失败时返回不可用的总结，无依据的引用会被丢弃。
@@ -284,7 +286,7 @@ flowchart TB
 - 各种语言通过 MiniMax TTS 说出时的听感。
 - Agora 是否接受此 SDK 版本发出的逗号分隔 ARES 语言列表（Agora 文档说明了该格式；SDK 只写入单个标签，因此由应用补全请求），以及 ARES 对带口音的初学者的识别效果。
 - 每个教练模型是否能可靠地调用 `speak`、保持英语回复中不含练习语言词语，并在收到工具结果后结束本轮。
-- 语音顺序：Agora 的 `APPEND` 是否会像文档措辞所暗示的那样，等待模型在工具调用之后的文本。
+- 语音顺序：Agora 的 `if_busy: queue` 是否会等待模型在工具调用之后的文本。
 - Agora 是否会为 `speak` 播报发出转写事件（浏览器的后备机制两种情况都能处理）。
 - 通过 Agora 时 OpenAI 默认模型是否接受 `reasoning_effort: none`，以及 Gemini 和 Anthropic 风格下的工具调用（Agora 的提供商页面没有提及工具）。
 - 打断与抢话（barge-in）。

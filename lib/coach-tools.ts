@@ -2,7 +2,7 @@
 //
 // Goal: the coach's end-of-round cheer agrees with the on-screen stars. The
 // browser reports task/card progress to /api/session-progress; the coach may
-// call `get_lesson_progress`, an inline REST tool that Agora's cloud executes
+// call `getLessonProgress`, an inline REST tool that Agora's cloud executes
 // against the same route, beside the always-on `speak` tool (lib/speak-tool.ts).
 // Not tested in a live session. Off unless NEXT_COACH_TOOLS=1 and a public base
 // URL (NEXT_PUBLIC_BASE_URL) are set; then only the speak tool is attached.

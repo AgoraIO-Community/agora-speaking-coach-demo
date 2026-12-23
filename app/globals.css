@@ -3969,3 +3969,10 @@ li:nth-child(even) > .badge[data-earned='true'] {
   .journey-content .mini-card { padding: 10px 12px; }
   .journey-content .mini-card .term-text { font-size: 17px; }
 }
+
+html[data-recipe-embed] [data-recipe-build],
+html[data-recipe-embed] .demo-shell .demo-header,
+html[data-recipe-embed] .demo-shell .hm-header,
+html[data-recipe-embed] .app-shell .app-header {
+  display: none;
+}

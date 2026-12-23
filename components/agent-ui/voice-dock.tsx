@@ -65,7 +65,7 @@ export function VoiceDock({
       </div>
       <div className="ag-action-row">
         {onBuild ? (
-          <div className="ag-dock-build">
+          <div className="ag-dock-build" data-recipe-build="">
             <Button variant="outline" onClick={onBuild}>Build Now</Button>
           </div>
         ) : null}

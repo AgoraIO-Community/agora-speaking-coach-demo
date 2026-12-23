@@ -35,41 +35,23 @@ export function resolveLlmSelection(env: Readonly<Record<string, string | undefi
 }
 
 export interface LlmBuildOptions {
-  systemPrompt: string;
-  greeting: string;
   failureMessage: string;
   tools: LlmTool[];
 }
 
 /**
- * `llm.system_messages` in the selected style's message format. Agora's Gemini
- * page: `style: "gemini"` takes Gemini Content objects (`parts`, role `user`);
- * a `{ role: 'system', content }` entry reaches Google as `contents[0]` and is
- * rejected with HTTP 400 (`Unknown name "content"`), checked against the
- * Gemini API in November 2026. The other styles use the chat `content` form.
+ * The vendor instance for `Agent.withLlm()`, carrying the tools. In v3 the
+ * system prompt and greeting are Agent options (`instructions`, `greeting`);
+ * Agora formats the prompt for each provider's message style.
  */
-export function systemMessagesFor(provider: LlmProviderId, systemPrompt: string): Record<string, unknown>[] {
-  return provider === 'gemini'
-    ? [{ role: 'user', parts: [{ text: systemPrompt }] }]
-    : [{ role: 'system', content: systemPrompt }];
-}
-
-/** The prompt text inside either `system_messages` form (tests and diagnostics). */
-export function systemPromptText(messages: unknown): string | undefined {
-  const first = Array.isArray(messages) ? (messages[0] as { content?: unknown; parts?: { text?: unknown }[] } | undefined) : undefined;
-  if (typeof first?.content === 'string') return first.content;
-  if (Array.isArray(first?.parts)) return first.parts.map((part) => (typeof part?.text === 'string' ? part.text : '')).join('');
-  return undefined;
-}
-
-/** The vendor instance for `Agent.withLlm()`, carrying the system prompt, greeting and tools. */
-export function buildLlm({ provider, model, apiKey }: LlmSelection, { systemPrompt, greeting, failureMessage, tools }: LlmBuildOptions) {
+export function buildLlm({ provider, model, apiKey }: LlmSelection, { failureMessage, tools }: LlmBuildOptions) {
   const { maxTokens, temperature, maxHistory } = RUNTIME_PROFILE.llm;
-  const shared = { systemMessages: systemMessagesFor(provider, systemPrompt), greetingMessage: greeting, failureMessage, maxHistory, tools };
+  const shared = { failureMessage, maxHistory, tools };
   const common = { ...shared, temperature };
   switch (provider) {
     case 'gemini':
-      // Key goes in the official streamGenerateContent URL (built by the SDK).
+      // v3 sends the key as a BYOK credential; the SDK builds the
+      // streamGenerateContent URL without it.
       // params carries only `model`, as on Agora's Gemini page. No output cap:
       // Gemini counts thinking tokens against maxOutputTokens, and at 400 a
       // coach turn spent ~380 on thinking and stopped (MAX_TOKENS) before the

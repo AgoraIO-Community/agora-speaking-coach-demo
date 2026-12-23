@@ -28,7 +28,7 @@ Browser microphone <-> Agora RTC <-> managed agent: ARES (en-US + practice local
                                                     -> coach model (llm.tools: speak)
                                                     -> managed MiniMax TTS
 Browser transcript <- Agora RTM <- managed agent (ASR text and agent speech text)
-managed agent -- optional speak tool call --> Next.js POST /api/coach-speak --> Agora agent speak endpoint (APPEND)
+managed agent -- optional speak tool call --> Next.js POST /api/coach-speak --> Agora session speak endpoint (if_busy: queue)
 Browser -- HTTPS --> Next.js: GET  /api/generate-agora-token
                               POST /api/invite-agent
                               POST /api/stop-conversation
@@ -45,7 +45,7 @@ Curriculum data -> selected lesson -> prompt -> agent (speak tool; no business t
 2. **Start practice** bootstraps RTM state when needed, then fetches a combined RTC/RTM token.
 3. The browser joins RTM and invites the coach for the selected lesson. The response identifies the agent and its RTC UID. The client uses that UID to distinguish coach and learner turns.
 4. RTC hooks join and publish the microphone after the StrictMode guard; the toolkit binds both transports.
-5. Audio travels over RTC. Transcript, agent state, errors and reported metrics travel over RTM. The learner's transcript is ARES text; the coach's transcript is the text the agent speaks. One coach turn: the model writes English and calls `speak`; Agora posts the call to `/api/coach-speak`; the route validates it and calls Agora's speak endpoint with `APPEND`; TTS says the English reply, then the practice-language line as its own request. The browser polls `GET /api/coach-speak` every 1.5 s and merges accepted lines into the transcript as coach turns unless the RTM transcript already contains them.
+5. Audio travels over RTC. Transcript, agent state, errors and reported metrics travel over RTM. The learner's transcript is ARES text; the coach's transcript is the text the agent speaks. One coach turn: the model writes English and calls `speak`; Agora posts the call to `/api/coach-speak`; the route validates it and calls Agora's v3 session speak endpoint with `if_busy: queue`; TTS says the English reply, then the practice-language line as its own request. The browser polls `GET /api/coach-speak` every 1.5 s and merges accepted lines into the transcript as coach turns unless the RTM transcript already contains them.
 6. Card marks, tasks, stars and game events are computed in the browser from the recognized transcript by `lib/progress.ts` and `lib/game.ts`. At the end of a session the derived facts are merged into browser-saved history (`lib/history.ts`, `lib/local-history.ts`) and badges are awarded (`lib/badges.ts`).
 7. **Lesson switch.** The learner picks another lesson in the lesson bar. The browser stops the current agent; only if that stop succeeds does it invite a new agent on the same channel, RTM login and ten-minute deadline with the new `lesson_id`, and the conversation component remounts. The transcript of the earlier lesson is kept as a segment for the recap. If stopping or starting fails, an inline alert offers retry. Language and level are not switchable mid-session.
 8. Renewal keeps the joined RTC UID, RTM login UID and channel consistent.
@@ -124,7 +124,7 @@ Headers `Authorization: Bearer <speak token>`. Body (rendered by Agora from the 
 
 | Status | Body | When |
 |---|---|---|
-| 200 | `{ ok: true, status: 'queued', instruction }` | Text accepted and Agora's speak endpoint called with `{ text, priority: 'APPEND', interruptable: true }`; the line is recorded |
+| 200 | `{ ok: true, status: 'queued', instruction }` | Text accepted and Agora's session speak endpoint called with `{ text, if_busy: 'queue', interruption: 'inherit' }`; the line is recorded |
 | 200 | `{ ok: false, error }` | Wrong language, not a string, empty, over 160 characters or 500 bytes, romanized text for a non-Latin pack, invalid JSON, no running agent, or Agora's speak call failed. The model reads the message |
 | 401 | `{ error: 'Unauthorized' }` | Missing, expired, wrong-purpose token, or token for another channel or language |
 | 503 | `{ error }` | Speak tool or Agora credentials not configured |
@@ -165,7 +165,7 @@ Input is trimmed to the most recent 80 turns, 400 characters per turn and 12,000
 
 - `POST /api/judge-tasks` (`NEXT_TASK_JUDGE=1`): the recap text model may mark an open task done from a finished learner turn; a verdict is kept only if its turn exists, the task is open and its quote is a verbatim substring of that turn. Off or failing returns `200 { available: false }`.
 - `/api/progress` (`PROGRESS_STORE=memory|file`): a mirror of the browser's derived progress per anonymous learner cookie. Not a login and not cross-device identity. `memory` is per process; `file` needs a writable disk.
-- `/api/session-progress` and the `get_lesson_progress` progress tool (`NEXT_COACH_TOOLS=1`, using `NEXT_PUBLIC_BASE_URL`): experimental and untested in a live session. The browser reports task and card progress; Agora's cloud calls the same route as an inline REST tool. Progress is held in server memory, so this needs a single instance.
+- `/api/session-progress` and the `getLessonProgress` progress tool (`NEXT_COACH_TOOLS=1`, using `NEXT_PUBLIC_BASE_URL`): experimental and untested in a live session. The browser reports task and card progress; Agora's cloud calls the same route as an inline REST tool. Progress is held in server memory, so this needs a single instance.
 
 No business tool is registered; the speak tool only voices practice-language text. New integrations require implementation and separate verification. See the [contributor guide](AGENTS.md) and [README](README.md#what-you-can-do).
 
@@ -201,21 +201,21 @@ Audio pipeline: cascading through Agora Conversational AI (`withStt` / `withLlm`
 | Coach model | Agora-managed GPT-4.1 mini, selected in `lib/runtime-profile.ts` |
 | Tools | `enable_tools: true`. `llm.tools` holds the `speak` inline REST tool (POST, `{{args.text}}`, `{{args.language}}`, `{{tool_call_id}}` in the body, bearer token header, 5 s timeout); the experimental progress tool is added only with `NEXT_COACH_TOOLS=1` in practice |
 | Speech output | Agora-managed MiniMax speech-2.8-turbo by default |
-| Speak delivery | Agora agent speak endpoint, `priority: APPEND` ("announces the message after the current interaction ends"), `interruptable: true`, text ≤ 512 bytes per Agora (the app caps 160 characters / 500 bytes) |
+| Speak delivery | Agora v3 session speak endpoint (`POST /sessions/{id}:speak`), `if_busy: queue` (queued after the current utterance), `interruption: inherit`, text ≤ 512 bytes per Agora (the app caps 160 characters / 500 bytes) |
 | Recap model | `gemini-3.5-flash-lite` over REST with `responseJsonSchema` (`NEXT_GEMINI_RECAP_MODEL` overrides) |
 
 Coach model providers (all through Agora's own integrations; same prompt and tool):
 
 | Id | Key | Default model | SDK class / wire |
 |---|---|---|---|
-| `gemini` | `NEXT_GEMINI_API_KEY` | `gemini-3.6-flash` | `Gemini`, `style: gemini`, streamGenerateContent with the key in the URL (Agora's Gemini LLM page) |
+| `gemini` | `NEXT_GEMINI_API_KEY` | `gemini-3.6-flash` | `Gemini`, `style: gemini`, streamGenerateContent with the key as a v3 BYOK `credential` (not in the URL) |
 | `openai` | None for the default | `gpt-4.1-mini` (Agora managed) | `OpenAI`, `https://api.openai.com/v1/chat/completions` |
 | `anthropic` | `NEXT_ANTHROPIC_API_KEY` | `claude-haiku-5-5` | `Anthropic`, `style: anthropic`, Messages API, `anthropic-version: 2023-06-01`, `max_tokens` |
 | `xai` | `NEXT_XAI_API_KEY` | `grok-4.20-0309-non-reasoning` | `OpenAI` with `https://api.x.ai/v1/chat/completions` and `vendor: xai` (Agora's xAI page) |
 
 `lib/runtime-profile.ts` holds the defaults as literals so client components can import it without bundling the server SDK; `verify:scenario` asserts the TTS model literal equals `GeminiTTSModels.Flash38`. `verify:api` and `verify:conversation` check serialization with intercepted transport.
 
-Live verification is limited. An earlier live session exposed a Gemini request-shape bug in the coach model request; it has been fixed and the request re-verified against the vendor API directly, but a full end-to-end live session of this pipeline has not been completed since. Not verified: how any language sounds through Gemini TTS; whether Agora accepts the two-language ARES string from this request path and how ARES handles an accented beginner; tool-call reliability and English-only replies for each coach model; whether `APPEND` waits for the model's post-tool text (speech ordering between the reply and the speak line); whether Agora emits RTM transcripts for speak broadcasts; tool calling with the `anthropic` style; interruption; the same-channel restart on lesson change; and any response timing.
+Live verification is limited. An earlier live session exposed a Gemini request-shape bug in the coach model request; it has been fixed and the request re-verified against the vendor API directly, but a full end-to-end live session of this pipeline has not been completed since. Not verified: how any language sounds through Gemini TTS; whether Agora accepts the two-language ARES string from this request path and how ARES handles an accented beginner; tool-call reliability and English-only replies for each coach model; whether `if_busy: queue` waits for the model's post-tool text (speech ordering between the reply and the speak line); whether Agora emits RTM transcripts for speak broadcasts; tool calling with the `anthropic` style; interruption; the same-channel restart on lesson change; and any response timing.
 
 ## Usage FAQ ownership
 
@@ -237,7 +237,7 @@ The registry audit reports GHSA-g3hv-75wg-m249 in minimatch 10.2.6, including th
 
 ## Shared practice UI — December 8, 2026
 
-Conversation history is below the coach, lesson-card reading aids wrap, and End conversation uses an X. These layout components and styles are identical to the MLLM branch. SDK 2.16.1 is pinned in both variants. Recognition language candidates derive from the selected language pack plus English; the cascading pipeline, its speak tool and pipeline-specific diagnostics remain distinct.
+Conversation history is below the coach, lesson-card reading aids wrap, and End conversation uses an X. These layout components and styles are identical to the MLLM branch. This cascading variant pins `agora-agents` 3.0.0 (Conversational AI v3); the v2 implementation is preserved on the `v2` branch. Recognition language candidates derive from the selected language pack plus English; the cascading pipeline, its speak tool and pipeline-specific diagnostics remain distinct.
 
 ## Transcript and pronunciation follow-up
 

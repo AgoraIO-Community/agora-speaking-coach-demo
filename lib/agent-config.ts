@@ -4,8 +4,8 @@ import { CONVERSATION_BOUNDARY, SCREEN_CONTEXT, learnerNameContext } from './pro
 import { normalizeLearnerName } from './learner-name';
 import { RUNTIME_PROFILE } from './runtime-profile';
 
-// Prompt entry point. The invite route places this prompt on the coach model as
-// its system message (`llm.system_messages`). Only the selected lesson is
+// Prompt entry point. The invite route places this prompt on the agent as its
+// v3 `instructions`. Only the selected lesson is
 // injected, plus one line for the previous and next lesson — never the whole
 // curriculum. Direct speech uses managed TTS for both languages. A configured
 // callback splits language examples into separate utterances.
@@ -122,7 +122,7 @@ export interface PromptOptions {
   directSpeech?: boolean;
   /** Practice only: vocabulary indices of this lesson the learner said in an earlier session. */
   reviewTerms?: readonly number[];
-  /** Practice only, experimental: the get_lesson_progress tool is attached to this session. */
+  /** Practice only, experimental: the getLessonProgress tool is attached to this session. */
   coachTool?: boolean;
   /** The learner's display name from the landing page (`normalizeLearnerName`); absent means the coach asks (practice). */
   learnerName?: string | null;
@@ -153,7 +153,7 @@ function nameBlock(mode: SessionMode, learner: string | null, language: string, 
 }
 
 /** Name of the experimental read-only coach tool (lib/coach-tools.ts). */
-export const PROGRESS_TOOL_NAME = 'get_lesson_progress';
+export const PROGRESS_TOOL_NAME = 'getLessonProgress';
 
 /**
  * Validate `review_terms` from a start request: integers in range of the

@@ -2,7 +2,7 @@
 
 Branch: `feat/cascading-luna-managed-tts`, based on cascading commit `bbb11b4`.
 
-The current pipeline uses managed ARES with per-selected-language hints, managed GPT-4.1 mini with `max_tokens: 400` and temperature 0.6, then managed MiniMax Speech 2.8 Turbo. The LLM key and custom URL are omitted from its constructor; the SDK encodes the managed model as `openai_gpt_4_1_mini` in the session preset. No reasoning or service-tier parameters are sent. The Cartesia comparison uses Sonic 3.6 with managed credentials. No SDK upgrade or custom TTS request patch is necessary with agora-agents 2.16.1.
+The current pipeline uses managed ARES with per-selected-language hints, managed GPT-4.1 mini with `max_tokens: 400` and temperature 0.6, then managed MiniMax Speech 2.8 Turbo. The LLM key and custom URL are omitted from its constructor; with agora-agents 3.0.0 the start body carries `llm.model: gpt-4.1-mini` with `credential.mode: managed`. No reasoning or service-tier parameters are sent. The Cartesia comparison uses Sonic 3.6 with managed credentials. No custom TTS request patch is necessary with agora-agents 3.0.0; the earlier evidence files in `managed-tts-evidence/` were recorded with 2.16.1.
 
 ## Evidence boundaries
 
@@ -13,7 +13,7 @@ The current pipeline uses managed ARES with per-selected-language hints, managed
 
 ## SDK and documentation
 
-MiniMax's SDK constructor without a key uses the `minimax_speech_2_8_turbo` session preset; model and credential defaults are provided by the preset. Cartesia accepts `credentialMode: CredentialMode.Managed`, emits `tts.credential_mode: "managed"`, and omits `api_key`. A difference in wire encoding is not itself a bug.
+MiniMax's SDK constructor without a key emits `tts.credential.mode: "managed"` with `params.model: speech-2.8-turbo`. Cartesia accepts `credentialMode: CredentialMode.Managed`, emits `tts.credential.mode: "managed"` with `params.model_id: sonic-3.6`, and omits `api_key`. A difference in wire encoding is not itself a bug.
 
 - [Agora managed mode](https://docs.agora.io/en/ai/build/managed-mode)
 - [Agora Cartesia Engine integration](https://docs.agora.io/en/ai/models/tts/cartesia)

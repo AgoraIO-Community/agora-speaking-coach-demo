@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { AgoraClient, Agent, AresSTT, Area } from 'agora-agents';
+import { AgoraClient, Agent, AresSTT } from 'agora-agents';
 import { ConvoAITokenBuilder } from 'agora-token';
 import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { TOKEN_LIFETIME_SECONDS } from '@/lib/agora';
@@ -84,16 +84,15 @@ export async function POST(request: NextRequest) {
       agentUid = String(randomInt(10_000_000, 0x8000_0000));
     } while (Number(agentUid) === Number(requester_id));
 
-    // The explicit builder avoids the SDK 2.14 / agora-token 2.0.7
-    // positional-argument mismatch that otherwise creates a one-second token.
+    // One short-lived token signs both the v3 REST request and the agent's
+    // RTC + RTM join, so neither outlives TOKEN_LIFETIME_SECONDS.
     const token = ConvoAITokenBuilder.buildToken(
       appId, appCertificate, channel_name, agentUid,
       TOKEN_LIFETIME_SECONDS, TOKEN_LIFETIME_SECONDS,
     );
-    // AgoraClient authenticates API calls to the Agora Conversational AI service.
-    // area: change to Area.EU or Area.AP for European or Asia-Pacific deployments.
+    // AgoraClient authenticates API calls to the Agora Conversational AI v3 API
+    // (https://agents.api.agora.io by default).
     const client = new AgoraClient({
-      area: Area.US,
       appId,
       appCertificate,
       authToken: token,
@@ -118,43 +117,26 @@ export async function POST(request: NextRequest) {
 
     const agent = new Agent({
       client,
-      // RTM is required for transcript events in the browser client.
-      // enable_tools lets Agora execute the inline REST tools in llm.tools.
-      advancedFeatures: { enable_rtm: true, enable_tools: tools.length > 0 },
-      // Required for browser RTM events:
-      // - data_channel: 'rtm' enables RTM delivery path for state/metrics/errors
-      // - enable_error_message emits AGENT_ERROR payloads
-      // - enable_metrics emits AGENT_METRICS latency payloads
-      parameters: {
-        // web client → ultra-low-latency chorus profile
-        audio_scenario: 'chorus',
-        data_channel: 'rtm',
-        enable_error_message: true,
-        enable_metrics: true,
-      },
+      // The coach prompt and greeting. Agora formats the prompt for the selected
+      // LLM's message style (OpenAI, Anthropic or Gemini).
+      instructions: getScenarioPrompt(selection, mode, { reviewTerms, coachTool: Boolean(progress), learnerName, directSpeech: !speakConfig }),
+      greeting: scenario.greeting,
+      // v3 sessions always deliver transcripts, state, metrics and errors over RTM,
+      // and Agora executes the inline REST tools whenever llm.tools is set.
       // VAD turn detection. With more than one ARES language Agora uses VAD for
       // end of speech (semantic end-of-speech is English/Chinese only).
       turnDetection: {
-        config: {
-          start_of_speech: {
-            mode: 'vad',
-            vad_config: {
-              interrupt_duration_ms: RUNTIME_PROFILE.turnDetection.interruptDurationMs,
-              prefix_padding_ms: RUNTIME_PROFILE.turnDetection.prefixPaddingMs,
-            },
-          },
-          end_of_speech: {
-            mode: 'vad',
-            vad_config: { silence_duration_ms: RUNTIME_PROFILE.turnDetection.silenceDurationMs },
-          },
+        startOfSpeech: {
+          type: 'vad',
+          interruptDurationMs: RUNTIME_PROFILE.turnDetection.interruptDurationMs,
+          prefixPaddingMs: RUNTIME_PROFILE.turnDetection.prefixPaddingMs,
         },
+        endOfSpeech: { type: 'vad', silenceDurationMs: RUNTIME_PROFILE.turnDetection.silenceDurationMs },
       },
     })
       // Agora-managed ARES; the lesson's six expressions are recognition keywords.
       .withStt(new AresSTT({ keywords: recognitionKeywords(selection) }))
       .withLlm(buildLlm(llmSelection, {
-        systemPrompt: getScenarioPrompt(selection, mode, { reviewTerms, coachTool: Boolean(progress), learnerName, directSpeech: !speakConfig }),
-        greeting: scenario.greeting,
         failureMessage: FAILURE_MESSAGE,
         tools,
       }))
@@ -171,7 +153,8 @@ export async function POST(request: NextRequest) {
       agentUid,
       remoteUids: [requester_id],
       idleTimeout: 30,
-      expiresIn: TOKEN_LIFETIME_SECONDS,
+      maxDuration: TOKEN_LIFETIME_SECONDS, // the agent's token expires with this session
+      audioScenario: 'chorus', // web client → ultra-low-latency chorus profile
       debug: false, // enable debug to show restful API calls in the console
     });
 

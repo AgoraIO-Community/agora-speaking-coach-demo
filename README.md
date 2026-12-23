@@ -9,6 +9,8 @@ Run `pnpm run verify:managed` for intercepted SDK serialization checks. `node --
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md)
 
+> This demo uses Agora Conversational AI v3 (`agora-agents` 3.x, Platform API `https://agents.api.agora.io`). The v2 implementation is kept on the [`v2` branch](https://github.com/AgoraIO-Community/agora-speaking-coach-demo/tree/v2).
+
 A curriculum-driven speaking coach for English-speaking learners. Choose one of eight languages, a level and a lesson, then practice out loud with a voice coach that teaches toward that lesson's objective, corrects what you actually said and ends with a written recap.
 
 **[Explore more voice AI demos on Agora Recipes →](https://recipes.agora.io/topics/popular-use-cases?utm_source=github&utm_medium=referral&utm_campaign=recipes_top10&utm_content=readme_topics_v1#recipes)**
@@ -106,7 +108,7 @@ NEXT_AGORA_APP_CERTIFICATE=your_agora_app_certificate
 | `PROGRESS_STORE` | Server only | No | `off` (default), `memory` or `file`: an optional server mirror of the browser-saved progress per anonymous cookie. Not a login. `memory` is per server instance; `file` needs a writable disk, so neither suits serverless or multi-instance hosts |
 | `PROGRESS_STORE_DIR` | Server only | No | Directory for `PROGRESS_STORE=file` (default `.scenario-data/progress`) |
 | `NEXT_TASK_JUDGE` | Server only | No | `1` lets the recap text model mark a task done from the meaning of a finished learner turn, in addition to card matches |
-| `NEXT_COACH_TOOLS` | Server only | No | Experimental and untested in a live session: `1` adds a read-only `get_lesson_progress` tool beside `speak` |
+| `NEXT_COACH_TOOLS` | Server only | No | Experimental and untested in a live session: `1` adds a read-only `getLessonProgress` tool beside `speak` |
 
 The voice is deliberately not an environment setting: change `RUNTIME_PROFILE.tts.voice` in `lib/runtime-profile.ts` or set `voice` on a language pack. Never put the App Certificate or any provider key in browser code. See [env.local.example](env.local.example) for the template. Preserve any existing `.env.local`.
 
@@ -177,7 +179,7 @@ Set `NEXT_PUBLIC_BASE_URL` to a public HTTPS endpoint to enable the following op
 1. ARES transcribes the learner (English plus the practice language only, with the lesson's six expressions as keywords).
 2. The coach model writes its English reply, for example "Here's the phrase for good morning. Listen, then say it back.", and calls `speak` with `{ "text": "Καλημέρα", "language": "el" }`.
 3. Agora runs the tool as an inline REST call: `POST <NEXT_PUBLIC_BASE_URL>/api/coach-speak?channel=…&lang=el` with a per-session bearer token bound to the channel and the language.
-4. The route checks the token, accepts only the session's language, at most 160 characters, and for Greek, Hindi, Japanese and Korean only text that is in that script (romanization is rejected). It then calls Agora's agent `speak` endpoint with priority `APPEND`, which Agora documents as "announces the message after the current interaction ends", and tells the model to end its turn.
+4. The route checks the token, accepts only the session's language, at most 160 characters, and for Greek, Hindi, Japanese and Korean only text that is in that script (romanization is rejected). It then calls the Conversational AI v3 session `speak` endpoint with `if_busy: queue`, which queues the message after the current utterance, and tells the model to end its turn.
 5. Agora speaks the English reply, then the queued Greek phrase.
 6. The route also records the line. The browser polls `GET /api/coach-speak` and shows the line in the transcript as a coach turn in native script unless Agora's own transcript already shows it, so "Coach said it" marks work either way.
 
@@ -203,7 +205,7 @@ flowchart TB
   Agent <-->|Text| LLM[Coach model: Managed GPT-4.1 mini]
   Agent -->|Text to speech| TTS[MiniMax TTS]
   Agent -->|speak tool call| Speak[Next.js /api/coach-speak]
-  Speak -->|speak endpoint, APPEND| Agent
+  Speak -->|session speak, if_busy queue| Agent
   Agent -->|Transcript and events over RTM| Browser
   Browser -->|Spoken lines poll| Speak
   Browser -->|Token, invite, stop| Server[Next.js server]
@@ -269,7 +271,7 @@ Static and mocked checks; they do not contact Agora or Google. All pass: `lint`,
 
 ### 2. Mocked behavior
 
-- `verify:api` exercises the real `agora-agents` SDK serialization with intercepted network transport and checks the invite, stop and token behavior, including the 600-second token lifetime. It pins the cascading start body (`asr.vendor: ares` with `asr.language` `en-US,<locale>` and the lesson keywords; Gemini `llm` with the prompt in `system_messages` and exactly the `speak` tool; Gemini `tts`) and runs `/api/coach-speak` against intercepted Agora `speak` and `list` endpoints: token binding, validation, `APPEND`, failure handling and the browser read.
+- `verify:api` exercises the real `agora-agents` SDK serialization with intercepted network transport and checks the invite, stop and token behavior, including the 600-second token lifetime. It pins the cascading start body (`asr.vendor: ares` with `asr.language` `en-US,<locale>` and the lesson keywords; Gemini `llm` with a BYOK credential and exactly the `speak` tool; the prompt in `agent.instructions`; Gemini `tts`) and runs `/api/coach-speak` against intercepted Agora v3 session `speak` and `list` endpoints: token binding, validation, `if_busy: queue`, failure handling and the browser read.
 - `verify:conversation` pins the request shape of all four coach model providers and the missing-key errors.
 - `verify:coaching` checks how speak lines merge into the transcript and that they mark "Coach said it" and the card tier exactly like coach speech.
 - `verify:coaching` calls the recap route with an intercepted transport: no learner turns make no request, failures return an unavailable recap, and ungrounded quotes are dropped.
@@ -284,7 +286,7 @@ Not verified:
 - How any language sounds through MiniMax TTS.
 - That Agora accepts the comma-separated ARES language list from this SDK version (Agora documents the format; the SDK writes a single tag, so the app completes the request) and how well ARES hears an accented beginner.
 - That each coach model calls `speak` reliably, keeps the English reply free of practice-language words, and ends its turn after the tool result.
-- The order of speech: whether Agora's `APPEND` waits for the model's text after the tool call, as the docs' wording suggests.
+- The order of speech: whether Agora's `if_busy: queue` waits for the model's text after the tool call.
 - Whether Agora emits a transcript event for `speak` broadcasts (the browser fallback covers both cases).
 - Tool calling with the optional Gemini and Anthropic styles (Agora's provider pages do not mention tools).
 - Interruption and barge-in.

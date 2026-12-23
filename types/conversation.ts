@@ -33,7 +33,7 @@ export interface ClientStartRequest {
   /**
    * Optional display name the coach calls the learner (landing page; kept in the
    * browser). Trimmed, whitespace collapsed, control/bidi characters, newlines
-   * and `<` `>` backtick stripped, capped at 40 characters, any script. Invalid
+   * and `<` `>` `[` `]` backtick stripped, capped at 40 characters, any script. Invalid
    * or empty is treated as absent (no 400). Used in this session's prompt and
    * greeting only; never logged or stored on the server.
    */

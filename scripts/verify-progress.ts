@@ -7,7 +7,6 @@ import { NextRequest } from 'next/server';
 import type { InspectionMessage } from '../lib/inspection';
 import { getLesson, lessonKey, type LessonSelection } from '../lib/lessons';
 import { getScenarioPrompt, parseReviewTerms, PROGRESS_TOOL_NAME } from '../lib/agent-config';
-import { systemPromptText } from '../lib/llm-providers';
 import { BADGES, BADGE_IDS, awardBadges } from '../lib/badges';
 import { getSessionGame, getShareCard, mergeHistory, type GameSegment } from '../lib/game';
 import { EMPTY_HISTORY, mergeHistories, parseHistory, practiceWeek, reviewTermsFor, type LocalHistory } from '../lib/history';
@@ -323,8 +322,10 @@ async function main() {
   const savedEnv = Object.fromEntries(envKeys.map((key) => [key, process.env[key]]));
   const originalCreate = Agent.prototype.createSession;
   let captured: Agent | null = null;
-  Agent.prototype.createSession = (function (this: Agent) {
+  let capturedOptions: Parameters<typeof originalCreate>[0] | null = null;
+  Agent.prototype.createSession = (function (this: Agent, options: Parameters<typeof originalCreate>[0]) {
     captured = this;
+    capturedOptions = options;
     return { start: async () => 'agent-1' };
   }) as unknown as typeof Agent.prototype.createSession;
   try {
@@ -343,19 +344,18 @@ async function main() {
       return { status: response.status, json: await response.json() as Record<string, unknown>, agent };
     };
     type ToolShape = ReturnType<typeof buildProgressTool>;
-    const serialized = (agent: Agent) => JSON.parse(JSON.stringify({ advanced: agent.advancedFeatures, llm: agent.llm })) as { advanced: { enable_tools: boolean }; llm: { tools?: ToolShape[]; system_messages: Record<string, unknown>[] } };
+    const serialized = (agent: Agent) => JSON.parse(JSON.stringify({ instructions: agent.instructions, llm: agent.llm })) as { instructions?: string; llm: { tools?: ToolShape[] } };
     const toolNames = (shape: ReturnType<typeof serialized>) => (shape.llm.tools ?? []).map((entry) => entry.function.name);
     const progressToolOf = (shape: ReturnType<typeof serialized>) => shape.llm.tools!.find((entry) => entry.function.name === PROGRESS_TOOL_NAME)!;
     const off = await start({});
     const offShape = serialized(off.agent);
     assert.equal(off.status, 200);
-    assert.equal(offShape.advanced.enable_tools, true, 'enable_tools is on for the speak tool');
     assert.deepEqual(toolNames(offShape), ['speak'], 'progress tool off: only the speak tool');
-    assert.equal(systemPromptText(offShape.llm.system_messages), getScenarioPrompt(es), 'progress tool off: prompt unchanged');
+    assert.equal(offShape.instructions, getScenarioPrompt(es), 'progress tool off: prompt unchanged');
     assert.equal(off.json.progress_token, undefined);
     // review_terms
     const reviewed = await start({ review_terms: [2, 0] });
-    assert.equal(systemPromptText(serialized(reviewed.agent).llm.system_messages), getScenarioPrompt(es, 'practice', { reviewTerms: [0, 2] }));
+    assert.equal(serialized(reviewed.agent).instructions, getScenarioPrompt(es, 'practice', { reviewTerms: [0, 2] }));
     for (const bad of [[7], 'x', [0, 0.5], [1, 2, 3, 4, 5, 0, 1]]) {
       const rejected = await start({ review_terms: bad });
       assert.equal(rejected.status, 400, `review_terms ${JSON.stringify(bad)}`);
@@ -366,11 +366,29 @@ async function main() {
     process.env.NEXT_PUBLIC_BASE_URL = 'https://coach.example.ngrok.app';
     const on = await start({});
     const onShape = serialized(on.agent);
-    assert.equal(onShape.advanced.enable_tools, true);
     assert.deepEqual(toolNames(onShape), ['speak', PROGRESS_TOOL_NAME]);
+    // v3 function-tool names: letters and digits only, starting with a letter.
+    assert.match(PROGRESS_TOOL_NAME, /^[A-Za-z][A-Za-z0-9]{0,63}$/, 'progress tool name must be a valid v3 tool name');
+    // Run the real agora-agents v3 serializer on the tool-mode agent with an intercepted transport.
+    const v3Starts: { agent: { pipeline: { llm: { tools?: { name: string; server?: { url?: string } }[] } } } }[] = [];
+    const fetchBeforeV3 = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      assert.ok(new URL(url).pathname.endsWith('/sessions/ephemeral'), 'only the v3 start request is expected');
+      v3Starts.push(JSON.parse(String(init?.body)));
+      return Response.json({ agent_session_id: 'agent-v3', status: 'running', create_ts: 1 }, { status: 201 });
+    };
+    try {
+      assert.equal(await originalCreate.call(on.agent, capturedOptions!).start(), 'agent-v3', 'the v3 serializer accepts the tool-mode agent');
+    } finally {
+      globalThis.fetch = fetchBeforeV3;
+    }
+    assert.equal(v3Starts.length, 1);
+    assert.deepEqual(v3Starts[0].agent.pipeline.llm.tools?.map((entry) => entry.name), ['speak', PROGRESS_TOOL_NAME], 'v3 wire carries both tools');
+    assert.equal(v3Starts[0].agent.pipeline.llm.tools?.[1].server?.url, 'https://coach.example.ngrok.app/api/session-progress?channel=tool-chan');
     const sentTool = progressToolOf(onShape);
     assert.equal(sentTool.server.url, 'https://coach.example.ngrok.app/api/session-progress?channel=tool-chan');
-    assert.equal(systemPromptText(onShape.llm.system_messages), getScenarioPrompt(es, 'practice', { coachTool: true }));
+    assert.equal(onShape.instructions, getScenarioPrompt(es, 'practice', { coachTool: true }));
     assert.ok(typeof on.json.progress_token === 'string' && typeof on.json.progress_expires_at === 'number');
     const toolToken = bearerOf(sentTool.server.headers!.Authorization);
     assert.notEqual(toolToken, on.json.progress_token, 'browser and tool tokens differ');

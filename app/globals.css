@@ -3977,14 +3977,3 @@ html[data-recipe-embed] .demo-shell .hm-header,
 html[data-recipe-embed] .app-shell .app-header {
   display: none;
 }
-
-/* Let the recipe host measure content even when the previous frame was taller. */
-html[data-recipe-embed] .app-shell[data-recipe-fit] {
-  min-height: 0;
-}
-
-.app-shell[data-recipe-fit] .app-footer {
-  height: auto;
-  min-height: 34px;
-  flex-wrap: wrap;
-}

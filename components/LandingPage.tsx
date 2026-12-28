@@ -1,6 +1,5 @@
 'use client';
 
-import { observeRecipePreview } from '@/lib/recipe-embed';
 import { useState, useRef, useMemo, Suspense, useEffect, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { FeedbackDrawer } from './DemoFeedback';
@@ -778,7 +777,7 @@ export default function LandingPage() {
       : null;
 
   return (
-    <div ref={showConversation ? undefined : observeRecipePreview} className="app-shell" data-mode={mode}>
+    <div className="app-shell" data-mode={mode}>
       <div className="stage-backdrop" aria-hidden="true">
         <i />
         <i />
